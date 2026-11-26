@@ -12,7 +12,7 @@
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.0.0';
+var FRESHNESS_VERSION = '1.1.0';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
@@ -22,7 +22,7 @@ var COL = {
 };
 var LOG_HEADERS = ['Date', 'Time', 'Mode', 'Rows', 'Checked', 'Live', 'Sold', 'Gone', 'NotJudged', 'Expired', 'Archived', 'Waiting', 'ReAdded', 'SitesBlocked', 'Note'];
 var PREVIEW_HEADERS = ['PuppyID-', 'Breed-', 'ListingURL-', 'Reason', 'UnconfirmedSince', 'Status'];
-var STATE_HEADERS = ['Key', 'LastTried', 'Strikes', 'LastVerdict', 'LastBad'];
+var STATE_HEADERS = ['Key', 'LastTried', 'Strikes', 'LastVerdict', 'LastBad', 'LastLive', 'OwnerHold'];
 var SITE_KEY = '#site ';
 var MAX_REDIRECTS = 3;
 // Formulas that fill a whole column from one cell. Deleting the row that holds one would
@@ -121,11 +121,11 @@ function mail_(subject, body) {
   MailApp.sendEmail(to, subject, body + '\n\n--\nSent by the listing freshness script inside your overseas listings sheet.\nTo switch it off, set MODE to OFF in the "' + TAB.SETTINGS + '" tab.');
 }
 
-// Runs one job under the document lock. A failure is written to the log tab, emailed
+// Runs one job under the script lock. A failure is written to the log tab, emailed
 // (unless quiet) and thrown again so it also shows in the Apps Script execution list.
 function guarded_(what, quiet, job) {
   var ss = SpreadsheetApp.getActive();
-  var lock = LockService.getDocumentLock();
+  var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) {
     console.log('Listing freshness: another run is in progress, skipped the ' + what + '.');
     return null;
@@ -139,7 +139,7 @@ function guarded_(what, quiet, job) {
     } catch (ignored) {}
     if (!quiet) {
       try {
-        mail_('Listing freshness: the ' + what + ' failed', 'The ' + what + ' stopped with this message:\n\n  ' + message + '\n\nNothing was removed by the failed run. It will try again at the next scheduled time.');
+        mail_('Listing freshness: the ' + what + ' failed', 'The ' + what + ' stopped with this message:\n\n  ' + message + '\n\nIt will try again at the next scheduled time. To see whether any row was moved before it stopped, look for today\'s date in the ArchivedOn- column of the "' + TAB.ARCHIVE + '" tab.');
       } catch (ignored2) {}
     }
     throw err;
@@ -193,7 +193,8 @@ function ensureSettings_(ss) {
 // ---- the listings tab ---------------------------------------------------------------------------------------
 
 // Finds the listings tab by its ListingURL- header, never by name or position. Once install
-// has chosen a tab its id is remembered, so a backup copy of the tab is never touched.
+// has chosen a tab its id is remembered. If that tab later disappears the script stops: it
+// never moves on to another tab by itself, because that tab could be a backup copy.
 function findLiveTab_(ss, settings) {
   var wantId = settings && settings.raw ? text_(settings.raw.LIVE_TAB_ID) : '';
   var sheets = ss.getSheets();
@@ -210,6 +211,9 @@ function findLiveTab_(ss, settings) {
       return { sheet: sheet, headers: headers, col: colMap_(headers), candidates: 1 };
     }
     if (hasListings) candidates.push({ sheet: sheet, headers: headers });
+  }
+  if (wantId) {
+    throw new Error('The listings tab chosen at install (LIVE_TAB_ID ' + wantId + ') is no longer in this spreadsheet, so nothing was done. If the listings now live in another tab, clear LIVE_TAB_ID in the "' + TAB.SETTINGS + '" tab, move that tab to the far left and run install again.');
   }
   if (!candidates.length) throw new Error('No tab has a ' + COL.URL + ' header in row 1, so the listings tab cannot be found. Nothing was changed.');
   return { sheet: candidates[0].sheet, headers: candidates[0].headers, col: colMap_(candidates[0].headers), candidates: candidates.length };
@@ -236,13 +240,13 @@ function ensureColumns_(live) {
   }
 }
 
-// Every data row of the listings tab. table.values is the raw grid (row 2 down); a change to a
-// row is made in that grid and written back one whole column at a time by writeColumn_.
+// Every data row of the listings tab, as it is right now. Nothing here is written back
+// directly: a change is recorded with setCell_ and written by writeChanges_.
 function readTab_(live, tz) {
   var sheet = live.sheet;
   var c = live.col;
   var last = sheet.getLastRow();
-  var table = { values: [], rows: [] };
+  var table = { values: [], rows: [], changes: [] };
   if (last < 2) return table;
   table.values = sheet.getRange(2, 1, last - 1, live.headers.length).getValues();
   for (var i = 0; i < table.values.length; i++) {
@@ -255,39 +259,70 @@ function readTab_(live, tz) {
     if (!url && !id) continue; // a blank line in the middle of the tab
     table.rows.push({
       r: i + 2, id: id, url: url, breed: text_(cell(COL.BREED)),
-      firstSeen: cellDate_(cell(COL.FIRST), tz), lastChecked: cellDate_(cell(COL.LAST), tz), check: text_(cell(COL.CHECK)),
+      firstSeen: cellDate_(cell(COL.FIRST), tz),
+      // An unreadable LastChecked- keeps its text, so Core can refuse to expire the row on it.
+      lastChecked: cellDate_(cell(COL.LAST), tz) || text_(cell(COL.LAST)),
+      check: text_(cell(COL.CHECK)),
       dob: cellDate_(cell(COL.DOB), tz), age: text_(cell(COL.AGE))
     });
   }
   return table;
 }
 
-function setCell_(live, table, row, name, value) {
-  table.values[row.r - 2][live.col[name] - 1] = value;
-  table.dirty = table.dirty || {};
-  table.dirty[name] = true;
+function setCell_(table, row, name, value) {
+  table.changes.push({ row: row, name: name, value: value });
 }
 
-function writeDirty_(live, table) {
-  for (var name in table.dirty || {}) {
-    var c = live.col[name];
-    var column = table.values.map(function (v) {
-      return [v[c - 1]];
-    });
-    live.sheet.getRange(2, c, column.length, 1).setValues(column);
+function isSameRow_(live, values, row) {
+  var idCol = live.col[COL.ID];
+  return !!values && text_(values[live.col[COL.URL] - 1]) === row.url && (!idCol || text_(values[idCol - 1]) === row.id);
+}
+
+// Writes the recorded changes. The tab is read again first: if any row is no longer where it
+// was read, nothing is written and false comes back (a shifted write would put one puppy's
+// date or mark on another). The date columns are written whole, built from that fresh read,
+// so a newer edit by someone else is not undone. A Check- cell is cleared one cell at a time,
+// and only if it still holds what was read.
+function writeChanges_(live, table) {
+  var changes = table.changes;
+  table.changes = [];
+  if (!changes.length) return true;
+  var sheet = live.sheet;
+  var n = table.values.length;
+  if (sheet.getLastRow() < n + 1) return false;
+  var fresh = sheet.getRange(2, 1, n, live.headers.length).getValues();
+  for (var i = 0; i < table.rows.length; i++) {
+    if (!isSameRow_(live, fresh[table.rows[i].r - 2], table.rows[i])) return false;
   }
-  table.dirty = {};
+  var columns = {};
+  for (var k = 0; k < changes.length; k++) {
+    var ch = changes[k];
+    var c = live.col[ch.name];
+    if (ch.name === COL.CHECK) {
+      if (text_(fresh[ch.row.r - 2][c - 1]).toLowerCase() === ch.row.check.toLowerCase()) sheet.getRange(ch.row.r, c).setValue(ch.value);
+      continue;
+    }
+    fresh[ch.row.r - 2][c - 1] = ch.value;
+    columns[ch.name] = c;
+  }
+  for (var name in columns) {
+    var col = columns[name];
+    sheet.getRange(2, col, fresh.length, 1).setValues(fresh.map(function (v) {
+      return [v[col - 1]];
+    }));
+  }
+  return true;
 }
 
 // Gives every row without a first-seen date one. seeding = the rows were already in the
 // sheet at install, so the oldest puppies get the shortest remaining shelf life.
-function stampFirstSeen_(live, table, today, cfg, seeding, archivedLinks) {
+function stampFirstSeen_(table, today, cfg, seeding, archivedLinks) {
   var result = { stamped: 0, readded: 0 };
   for (var i = 0; i < table.rows.length; i++) {
     var row = table.rows[i];
     if (row.firstSeen) continue;
     row.firstSeen = seeding ? seedFirstSeen(ageWeeksOf(row.dob, row.age, today), today, cfg) : today;
-    setCell_(live, table, row, COL.FIRST, row.firstSeen);
+    setCell_(table, row, COL.FIRST, row.firstSeen);
     result.stamped++;
     if (!seeding && archivedLinks && row.url && archivedLinks[row.url]) result.readded++;
   }
@@ -352,35 +387,46 @@ function spillRows_(live) {
   return found;
 }
 
-// Copies the rows to the Archive tab, then deletes them from the listings tab, bottom-up.
-// items = [{ row, reason }]. Returns { moved, protectedRows, changed }: rows moved, rows left
-// in place because they hold a column-filling formula, and whether the tab had changed under
-// us (in which case nothing is moved this time).
-function archiveRows_(ss, live, items, today) {
-  var result = { moved: 0, protectedRows: 0, changed: false };
+// Moves rows to the Archive tab: copies them there, then deletes them from the listings tab.
+// items = [{ row, reason }]. deadline = clock time (ms) after which no more is deleted; 0 = none.
+//
+// A row is deleted only if, in the call just before the delete, it is still the row that was
+// copied (same PuppyID- and ListingURL- at the same place). The script lock does not stop a
+// person or another tool from inserting, deleting or sorting rows meanwhile, and deleting by
+// a stale row number would remove the wrong puppy with no copy. On the first mismatch the
+// script stops, and the copies of rows it did not delete are taken back out of Archive.
+//
+// Returns { moved, protectedRows, changed, timedOut, left }: rows moved; rows never touched
+// because they hold a column-filling formula; whether the tab changed under us; whether the
+// deadline cut the work short; and the items still in the listings tab.
+function archiveRows_(ss, live, items, today, deadline) {
+  var result = { moved: 0, protectedRows: 0, changed: false, timedOut: false, left: [] };
   if (!items.length) return result;
   var sheet = live.sheet;
+  var width = live.headers.length;
   var spill = spillRows_(live);
-  items = items.filter(function (item) {
+  var todo = items.filter(function (item) {
     if (!spill[item.row.r]) return true;
     result.protectedRows++;
     return false;
   });
-  if (!items.length) return result;
+  if (!todo.length) return result;
+  todo.sort(function (a, b) {
+    return b.row.r - a.row.r; // bottom-up: deleting a row never moves the rows still to go
+  });
+
+  // 1. Copy, in the order the rows will be deleted.
   var last = sheet.getLastRow();
-  var fresh = last >= 2 ? sheet.getRange(2, 1, last - 1, live.headers.length).getValues() : [];
-  var idCol = live.col[COL.ID];
-  var urlCol = live.col[COL.URL];
-  // The tab may have been edited since it was read. Only move a row that is still the row judged.
-  for (var k = 0; k < items.length; k++) {
-    var now = fresh[items[k].row.r - 2];
-    if (!now || text_(now[urlCol - 1]) !== items[k].row.url || (idCol && text_(now[idCol - 1]) !== items[k].row.id)) {
+  var fresh = last >= 2 ? sheet.getRange(2, 1, last - 1, width).getValues() : [];
+  for (var k = 0; k < todo.length; k++) {
+    if (!isSameRow_(live, fresh[todo[k].row.r - 2], todo[k].row)) {
       result.changed = true;
+      result.left = todo;
       return result;
     }
   }
   var archive = ensureArchive_(ss, live.headers);
-  var lines = items.map(function (item) {
+  var lines = todo.map(function (item) {
     var from = fresh[item.row.r - 2];
     var line = archive.headers.map(function () {
       return '';
@@ -393,28 +439,40 @@ function archiveRows_(ss, live, items, today) {
     line[archive.col[COL.REASON] - 1] = item.reason;
     return line;
   });
-  writeBlock_(archive.sheet, archive.sheet.getLastRow() + 1, 1, lines);
+  var firstLine = archive.sheet.getLastRow() + 1;
+  writeBlock_(archive.sheet, firstLine, 1, lines);
 
-  var numbers = items.map(function (item) {
-    return item.row.r;
-  }).sort(function (a, b) {
-    return b - a;
-  });
+  // 2. Delete, one run of neighbouring rows at a time.
   // Sheets refuses to delete every row under the header, so keep one spare row in the grid.
-  var spare = sheet.getMaxRows() - numbers.length;
+  var spare = sheet.getMaxRows() - todo.length;
   if (spare < 2) sheet.insertRowsAfter(sheet.getMaxRows(), 2 - spare);
   var i = 0;
-  while (i < numbers.length) {
-    var end = numbers[i];
-    var start = end;
-    while (i + 1 < numbers.length && numbers[i + 1] === start - 1) {
-      start = numbers[i + 1];
-      i++;
+  while (i < todo.length) {
+    var j2 = i;
+    while (j2 + 1 < todo.length && todo[j2 + 1].row.r === todo[j2].row.r - 1) j2++;
+    var start = todo[j2].row.r;
+    var count = j2 - i + 1;
+    if (deadline && Date.now() > deadline) {
+      result.timedOut = true;
+      break;
     }
-    sheet.deleteRows(start, end - start + 1);
-    i++;
+    var now = sheet.getLastRow() >= start + count - 1 ? sheet.getRange(start, 1, count, width).getValues() : null;
+    var unmoved = !!now;
+    for (var g = i; unmoved && g <= j2; g++) unmoved = isSameRow_(live, now[todo[g].row.r - start], todo[g].row);
+    if (!unmoved) {
+      result.changed = true;
+      break;
+    }
+    sheet.deleteRows(start, count);
+    result.moved += count;
+    i = j2 + 1;
   }
-  result.moved = items.length;
+
+  // 3. Rows copied but not deleted are still listed: take their copies back out of Archive.
+  if (i < todo.length) {
+    result.left = todo.slice(i);
+    archive.sheet.getRange(firstLine + i, 1, todo.length - i, archive.headers.length).clearContent();
+  }
   return result;
 }
 
@@ -423,11 +481,16 @@ function loadState_(ss, tz) {
   var state = { links: {}, sites: {} };
   var sheet = ss.getSheetByName(TAB.STATE);
   if (!sheet || sheet.getLastRow() < 2) return state;
+  ensureGrid_(sheet, 2, STATE_HEADERS.length);
   var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, STATE_HEADERS.length).getValues();
   for (var i = 0; i < values.length; i++) {
     var key = text_(values[i][0]);
     if (!key) continue;
-    var entry = { lastTried: cellDate_(values[i][1], tz) || null, strikes: Number(values[i][2]) || 0, lastVerdict: text_(values[i][3]) || null, lastBad: text_(values[i][4]) || null };
+    var entry = {
+      lastTried: cellDate_(values[i][1], tz) || null, strikes: Number(values[i][2]) || 0,
+      lastVerdict: text_(values[i][3]) || null, lastBad: text_(values[i][4]) || null,
+      lastLive: cellDate_(values[i][5], tz) || null, ownerHold: cellDate_(values[i][6], tz) || null
+    };
     if (key.indexOf(SITE_KEY) === 0) state.sites[key.slice(SITE_KEY.length)] = entry;
     else state.links[key] = entry;
   }
@@ -437,15 +500,18 @@ function loadState_(ss, tz) {
 function saveState_(ss, state, linksInTab) {
   var sheet = tab_(ss, TAB.STATE, STATE_HEADERS);
   var line = function (key, s) {
-    return [key, s.lastTried || '', s.strikes || 0, s.lastVerdict || '', s.lastBad || ''];
+    return [key, s.lastTried || '', s.strikes || 0, s.lastVerdict || '', s.lastBad || '', s.lastLive || '', s.ownerHold || ''];
   };
-  var out = [];
+  var out = [STATE_HEADERS];
   for (var site in state.sites) out.push(line(SITE_KEY + site, state.sites[site]));
   for (var url in state.links) if (linksInTab[url]) out.push(line(url, state.links[url])); // forget links that left the tab
   var last = sheet.getLastRow();
-  if (last > 1) sheet.getRange(2, 1, last - 1, STATE_HEADERS.length).clearContent();
-  sheet.getRange(1, 2, sheet.getMaxRows(), 1).setNumberFormat('@');
-  writeBlock_(sheet, 2, 1, out);
+  ensureGrid_(sheet, Math.max(last, out.length), STATE_HEADERS.length);
+  if (last > 0) sheet.getRange(1, 1, last, STATE_HEADERS.length).clearContent();
+  [2, 6, 7].forEach(function (col) {
+    sheet.getRange(1, col, sheet.getMaxRows(), 1).setNumberFormat('@');
+  });
+  writeBlock_(sheet, 1, 1, out);
 }
 
 function appendLog_(ss, line) {
@@ -465,12 +531,12 @@ function hadRun_(ss) {
 }
 
 // The rows that are due to leave but have not left: all of them in a dry run, or the ones
-// held back by the nightly limit when live. Rewritten on every run.
+// held back when live. Rewritten on every run.
 function writePreview_(ss, waiting, mode) {
   var sheet = tab_(ss, TAB.PREVIEW, PREVIEW_HEADERS);
   var last = sheet.getLastRow();
   if (last > 1) sheet.getRange(2, 1, last - 1, PREVIEW_HEADERS.length).clearContent();
-  var status = mode === 'LIVE' ? 'waiting its turn (nightly limit)' : 'would be archived (dry run)';
+  var status = mode === 'LIVE' ? 'waiting its turn' : 'would be archived (dry run)';
   writeBlock_(sheet, 2, 1, waiting.map(function (w) {
     return [w.row.id, w.row.breed, w.row.url, w.reason, w.base || '', status];
   }));
@@ -478,86 +544,102 @@ function writePreview_(ss, waiting, mode) {
 
 // ---- fetching, politely ---------------------------------------------------------------------------------------------
 
+function headerValue_(headers, name) {
+  for (var key in headers) if (String(key).toLowerCase() === name) return headers[key];
+  return '';
+}
+
 // One GET. Redirects are not followed here and nothing is thrown: no answer is status 0.
 // No headers are set, so the request carries Apps Script's own user agent.
 function httpGet_(url) {
   try {
     var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: false });
-    var headers = res.getHeaders() || {};
-    return { status: res.getResponseCode(), body: res.getContentText() || '', location: headers.Location || headers.location || '' };
+    return { status: res.getResponseCode(), body: res.getContentText() || '', location: String(headerValue_(res.getHeaders() || {}, 'location') || '') };
   } catch (err) {
     return { status: 0, body: '', location: '' };
   }
 }
 
-function newVisit_(cfg) {
-  return { cfg: cfg, sites: {}, started: Date.now() };
+function newVisit_(cfg, startedAt) {
+  return { cfg: cfg, hosts: {}, origins: {}, started: startedAt };
 }
 
-// What one run knows about one site: its robots.txt, whether it refused us, when we last asked.
-function site_(visit, url) {
+// What one run knows about one site, whatever address it is reached by (www or not, http or
+// https): when we last asked it anything, whether it refused us, how it has been answering.
+// The spacing rule and "a refusal ends the visit" are per site, so they live here.
+function hostInfo_(visit, url) {
+  var name = hostOf(url);
+  if (!visit.hosts[name]) visit.hosts[name] = { host: name, lastAt: 0, blocked: false, stopped: false, answered: false, errors: 0, robotsUnreadable: false };
+  return visit.hosts[name];
+}
+
+// robots.txt belongs to one exact address (scheme and host), so it is kept per address.
+function originInfo_(visit, url) {
   var p = splitUrl_(url);
-  var origin = p.scheme + '://' + p.authority;
-  if (!visit.sites[origin]) visit.sites[origin] = { origin: origin, host: hostOf(url), robots: '', robotsState: 'unread', blocked: false, answered: false, lastAt: 0 };
-  return visit.sites[origin];
+  var key = p.scheme + '://' + p.authority;
+  if (!visit.origins[key]) visit.origins[key] = { origin: key, robots: '', robotsState: 'unread' };
+  return visit.origins[key];
 }
 
-function politeGet_(visit, site, url) {
-  if (site.lastAt) {
-    var wait = site.lastAt + visit.cfg.SPACING_MS - Date.now();
+function politeGet_(visit, host, url) {
+  if (host.lastAt) {
+    var wait = host.lastAt + visit.cfg.SPACING_MS - Date.now();
     if (wait > 0) Utilities.sleep(wait);
   }
   var res = httpGet_(url);
-  site.lastAt = Date.now();
+  host.lastAt = Date.now();
   return res;
 }
 
-// Reads robots.txt once per site per run: 'ok', 'blocked' (the site refused) or 'unreadable'.
-function loadRobots_(visit, site) {
-  var url = site.origin + '/robots.txt';
-  site.robotsState = 'unreadable';
+// Reads robots.txt once per address per run: 'ok', 'blocked' (the site refused) or 'unreadable'.
+function loadRobots_(visit, origin, host) {
+  var url = origin.origin + '/robots.txt';
+  origin.robotsState = 'unreadable';
   for (var hop = 0; hop < 3; hop++) {
-    var res = politeGet_(visit, site, url);
+    var res = politeGet_(visit, host, url);
     if (res.status >= 300 && res.status < 400) {
       var next = resolveUrl(url, res.location);
-      if (!next || hostOf(next) !== site.host) return; // robots.txt moved to another site: do not follow
+      if (!next || hostOf(next) !== host.host) break; // robots.txt moved to another site: do not follow
       url = next;
       continue;
     }
     if (res.status === 401 || res.status === 403 || res.status === 429) {
-      site.robotsState = 'blocked';
-      site.blocked = true;
+      origin.robotsState = 'blocked';
+      host.blocked = true;
     } else if (res.status >= 200 && res.status < 300) {
-      site.robots = res.body;
-      site.robotsState = 'ok';
-      site.answered = true;
+      origin.robots = res.body;
+      origin.robotsState = 'ok';
+      host.answered = true;
     } else if (res.status >= 400 && res.status < 500) {
-      site.robots = ''; // no robots.txt: nothing is disallowed
-      site.robotsState = 'ok';
-      site.answered = true;
+      origin.robots = ''; // no robots.txt: nothing is disallowed
+      origin.robotsState = 'ok';
+      host.answered = true;
     }
-    return; // 5xx or no answer stays 'unreadable': the site is skipped tonight
+    break; // 5xx or no answer stays 'unreadable': the site is skipped tonight
   }
+  if (origin.robotsState === 'unreadable') host.robotsUnreadable = true;
 }
 
 // Checks one listing link. verdict is one of judgeFetch's, or 'skipped' when no request for a
-// listing page was allowed (robots.txt says no, or the site already refused us tonight).
+// listing page was allowed (robots.txt says no, or the site is being left alone tonight).
 function checkListing_(visit, url) {
   var current = url;
   var status = 0;
   for (var hop = 0; hop <= MAX_REDIRECTS; hop++) {
     // A redirect may only be followed to a site this script is allowed to check.
     if (classifyUrl(current, visit.cfg) !== 'check') return { verdict: 'error', status: status };
-    var site = site_(visit, current);
-    if (site.blocked) return { verdict: hop ? 'error' : 'skipped', status: status };
-    if (site.robotsState === 'unread') {
-      loadRobots_(visit, site);
-      if (site.blocked) return { verdict: 'blocked', status: 403 };
+    var host = hostInfo_(visit, current);
+    if (host.blocked || host.stopped) return { verdict: hop ? 'error' : 'skipped', status: status };
+    if (hop && Date.now() - visit.started > visit.cfg.RUN_SECONDS * 1000) return { verdict: 'error', status: status };
+    var origin = originInfo_(visit, current);
+    if (origin.robotsState === 'unread') {
+      loadRobots_(visit, origin, host);
+      if (host.blocked) return { verdict: 'blocked', status: 403 };
     }
-    if (site.robotsState !== 'ok') return { verdict: 'skipped', status: status };
+    if (origin.robotsState !== 'ok') return { verdict: 'skipped', status: status };
     var p = splitUrl_(current);
-    if (!robotsAllows(site.robots, p.path + p.query)) return { verdict: 'skipped', status: status };
-    var res = politeGet_(visit, site, current);
+    if (!robotsAllows(origin.robots, p.path + p.query)) return { verdict: 'skipped', status: status };
+    var res = politeGet_(visit, host, current);
     status = res.status;
     if (status >= 300 && status < 400) {
       var next = resolveUrl(current, res.location);
@@ -566,8 +648,15 @@ function checkListing_(visit, url) {
       continue;
     }
     var verdict = judgeFetch(hostOf(url), { status: status, requestedUrl: url, finalUrl: current, title: extractTitle(res.body) });
-    if (verdict === 'blocked') site.blocked = true; // stop this site for the run: no retry, no workaround
-    else if (status) site.answered = true;
+    if (verdict === 'blocked') {
+      host.blocked = true; // stop this site for the run: no retry, no workaround
+    } else if (status === 0 || status >= 500) {
+      host.errors++; // a site in trouble is not hammered with the rest of the batch
+      if (host.errors >= visit.cfg.HOST_ERROR_LIMIT) host.stopped = true;
+    } else {
+      host.errors = 0;
+      host.answered = true;
+    }
     return { verdict: verdict, status: status };
   }
   return { verdict: 'error', status: status }; // too many redirects
@@ -580,6 +669,7 @@ function nightly() {
 }
 
 function runNightly_(ss) {
+  var startedAt = Date.now();
   var settings = loadSettings_(ss);
   if (!settings) {
     console.log('Listing freshness is not installed in this spreadsheet yet. Run install first.');
@@ -598,8 +688,8 @@ function runNightly_(ss) {
 
   // Slow part first: look at the listing pages. Then read the tab afresh and act on it in one
   // quick pass, so an edit made while pages were loading is never overwritten.
-  var looked = lookAtListings_(ss, live, tz, settings.cfg, today);
-  var done = decideAndApply_(ss, live, tz, settings, today, looked.state);
+  var looked = lookAtListings_(ss, live, tz, settings.cfg, today, startedAt);
+  var done = decideAndApply_(ss, live, tz, settings, today, looked.state, startedAt + settings.cfg.HARD_STOP_SECONDS * 1000);
 
   var line = {
     Date: today, Time: clock_(), Mode: settings.mode, Rows: done.rows,
@@ -609,14 +699,14 @@ function runNightly_(ss) {
   };
   appendLog_(ss, line);
 
-  for (var i = 0; i < looked.alerts.length; i++) mail_(looked.alerts[i].subject, looked.alerts[i].body);
-  if (done.alarm) mail_('Listing freshness: more removals than the nightly limit', done.alarm);
+  var mails = looked.alerts.concat(done.alarms);
+  for (var i = 0; i < mails.length; i++) mail_(mails[i].subject, mails[i].body);
   if (firstRun) mail_("Listing freshness: first night's result", firstNightBody_(settings, line, done));
   return line;
 }
 
 // Part 1 of the run: check tonight's batch of links and update the per-link memory.
-function lookAtListings_(ss, live, tz, cfg, today) {
+function lookAtListings_(ss, live, tz, cfg, today, startedAt) {
   var state = loadState_(ss, tz);
   var table = readTab_(live, tz);
   var linksInTab = {};
@@ -628,7 +718,7 @@ function lookAtListings_(ss, live, tz, cfg, today) {
     if (classifyUrl(url, cfg) === 'check') due[url] = { lastTried: state.links[url] ? state.links[url].lastTried : null };
   }
   var batch = pickBatch(due, today, cfg);
-  var visit = newVisit_(cfg);
+  var visit = newVisit_(cfg, startedAt);
   var out = { state: state, counts: { checked: 0, live: 0, sold: 0, gone: 0, notJudged: 0 }, blocked: [], notes: [], alerts: [] };
   var verdicts = {};
   for (var b = 0; b < batch.length; b++) {
@@ -645,17 +735,18 @@ function lookAtListings_(ss, live, tz, cfg, today) {
     out.counts.checked++;
   }
 
-  // Site trouble: when most of the links that were live last time are gone tonight, believe
-  // none of it. Those links keep their memory untouched and fall back on the shelf life.
-  var wasLive = {};
+  // Site trouble: when most of the links that were live at their last clear answer are gone
+  // tonight, believe none of it. Those links keep their memory untouched and fall back on
+  // the shelf life.
+  var wereLive = {};
   for (var u in verdicts) {
-    if (state.links[u] && state.links[u].lastVerdict === 'live') {
+    if (wasLive(state.links[u])) {
       var h = hostOf(u);
-      (wasLive[h] = wasLive[h] || []).push(verdicts[u]);
+      (wereLive[h] = wereLive[h] || []).push(verdicts[u]);
     }
   }
   var down = {};
-  for (var host in wasLive) if (hostLooksDown(wasLive[host], cfg)) down[host] = true;
+  for (var host in wereLive) if (hostLooksDown(wereLive[host], cfg)) down[host] = true;
 
   for (var link in verdicts) {
     var verdict = verdicts[link];
@@ -669,37 +760,33 @@ function lookAtListings_(ss, live, tz, cfg, today) {
   }
 
   // Per-site memory: how many nights in a row a site refused us or looked down.
-  var seen = {};
-  for (var origin in visit.sites) {
-    var s = visit.sites[origin];
-    var mark = s.blocked ? 'blocked' : down[s.host] ? 'down' : s.answered ? 'ok' : s.robotsState === 'unreadable' ? 'unreadable' : '';
-    if (mark === 'blocked' || (mark === 'down' && seen[s.host] !== 'blocked') || (mark && !seen[s.host])) seen[s.host] = mark;
-  }
-  for (var name in seen) {
+  for (var name in visit.hosts) {
+    var s = visit.hosts[name];
+    var mark = s.blocked ? 'blocked' : down[name] ? 'down' : s.stopped ? 'failing' : s.answered ? 'ok' : s.robotsUnreadable ? 'unreadable' : '';
+    if (mark === 'blocked') out.blocked.push(name);
+    if (mark === 'down') out.notes.push(name + ' looks down: most links that were live are gone tonight, so no strikes were recorded');
+    if (mark === 'failing') out.notes.push(name + ' gave no usable answer ' + cfg.HOST_ERROR_LIMIT + ' times in a row and was left alone for the rest of the run');
+    if (mark === 'unreadable') out.notes.push(name + ': robots.txt could not be read, site skipped tonight');
+    if (mark !== 'blocked' && mark !== 'down' && mark !== 'ok') continue;
     var before = state.sites[name] || { lastTried: null, strikes: 0, lastVerdict: null, lastBad: null };
-    var bad = seen[name] === 'blocked' || seen[name] === 'down';
-    if (seen[name] === 'blocked') out.blocked.push(name);
-    if (seen[name] === 'down') out.notes.push(name + ' looks down: most links that were live are gone tonight, so no strikes were recorded');
-    if (seen[name] === 'unreadable') out.notes.push(name + ': robots.txt could not be read, site skipped tonight');
-    if (seen[name] === 'unreadable') continue;
-    var sameDay = before.lastTried === today;
-    var strikes = !bad ? 0 : sameDay && before.strikes ? before.strikes : before.strikes + 1;
+    var bad = mark !== 'ok';
+    var strikes = !bad ? 0 : before.lastTried === today && before.strikes ? before.strikes : before.strikes + 1;
     if (bad && strikes === 3 && before.strikes !== 3) {
-      out.alerts.push(seen[name] === 'blocked'
+      out.alerts.push(mark === 'blocked'
         ? { subject: 'Listing freshness: ' + name + ' has refused the check 3 nights running', body: name + ' has turned the script away three nights in a row. The script does not work around a refusal.\n\nListings from ' + name + ' now stay up only for the shelf life (' + cfg.SHELF_DAYS + ' days) unless you confirm them with Live in the Check- column.' }
         : { subject: 'Listing freshness: ' + name + ' looks down, 3 nights running', body: 'For three nights in a row most listing pages on ' + name + ' that used to be live answered "not found". That looks like trouble at the site, or a change to its web addresses, more than like sales, so the script has archived nothing because of it.\n\nPlease open one or two of those listings by hand. If they really are gone, mark them Gone in the Check- column, or leave them: they leave by themselves after the shelf life (' + cfg.SHELF_DAYS + ' days).' });
     }
-    state.sites[name] = { lastTried: today, strikes: strikes, lastVerdict: seen[name], lastBad: bad ? seen[name] : null };
+    state.sites[name] = { lastTried: today, strikes: strikes, lastVerdict: mark, lastBad: bad ? mark : null, lastLive: null, ownerHold: null };
   }
   saveState_(ss, state, linksInTab);
   return out;
 }
 
 // Part 2 of the run: read the tab afresh, decide every row, write the dates back, archive.
-function decideAndApply_(ss, live, tz, settings, today, state) {
+function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   var cfg = settings.cfg;
   var mode = settings.mode;
-  var out = { rows: 0, expired: 0, archived: 0, readded: 0, waiting: [], notes: [], alarm: '' };
+  var out = { rows: 0, expired: 0, archived: 0, readded: 0, waiting: [], notes: [], alarms: [] };
   var table = readTab_(live, tz);
   out.rows = table.rows.length;
 
@@ -707,51 +794,89 @@ function decideAndApply_(ss, live, tz, settings, today, state) {
   var past = readArchive_(ss, tz);
   for (var a = 0; a < past.length; a++) if (past[a].url) archivedLinks[past[a].url] = true;
   var seeding = !text_(settings.raw.SEEDED_ON);
-  out.readded = stampFirstSeen_(live, table, today, cfg, seeding, archivedLinks).readded;
+  out.readded = stampFirstSeen_(table, today, cfg, seeding, archivedLinks).readded;
   if (seeding) setSetting_(ss, 'SEEDED_ON', today);
+
+  // An owner Live confirms the whole listing page and holds the checker off it for the
+  // shelf life. Record that before deciding, so a litter-mate is not archived the same night.
+  var confirmed = {};
+  var linksInTab = {};
+  var anyConfirmed = false;
+  for (var i = 0; i < table.rows.length; i++) {
+    var r = table.rows[i];
+    if (r.url) linksInTab[r.url] = true;
+    if (r.url && r.check.toLowerCase() === 'live') confirmed[r.url] = true;
+  }
+  for (var link in confirmed) {
+    state.links[link] = ownerConfirms(state.links[link], today);
+    anyConfirmed = true;
+  }
+  if (anyConfirmed) saveState_(ss, state, linksInTab);
 
   var owner = [];
   var rest = [];
-  for (var i = 0; i < table.rows.length; i++) {
-    var row = table.rows[i];
-    var act = rowAction(row, state.links[row.url], today, cfg);
+  var unreadable = 0;
+  for (var k = 0; k < table.rows.length; k++) {
+    var row = table.rows[k];
+    var mark = row.check.toLowerCase();
+    var pageConfirmed = mark !== 'sold' && mark !== 'gone' && row.url && confirmed[row.url];
+    var act = rowAction(pageConfirmed ? { url: row.url, firstSeen: row.firstSeen, lastChecked: row.lastChecked, check: 'Live' } : row, state.links[row.url], today, cfg);
     if (act.action === 'archive') {
       (act.reason.indexOf('owner-') === 0 ? owner : rest).push({ row: row, reason: act.reason, base: shelfBase(row) });
       if (act.reason === 'expired-unverified') out.expired++;
       continue;
     }
-    if (act.lastChecked !== row.lastChecked) {
-      row.lastChecked = act.lastChecked;
-      setCell_(live, table, row, COL.LAST, act.lastChecked);
-    }
-    if (act.reason === 'owner-live') setCell_(live, table, row, COL.CHECK, ''); // the confirmation is used up
+    if (act.reason === 'unreadable-last-checked') unreadable++;
+    if (act.lastChecked !== row.lastChecked) setCell_(table, row, COL.LAST, act.lastChecked);
+    if (mark === 'live') setCell_(table, row, COL.CHECK, ''); // the confirmation is used up
   }
-  writeDirty_(live, table);
+  if (unreadable) out.notes.push(unreadable + ' row(s) have a LastChecked- value the script cannot read as a date; they are kept until it is corrected or cleared');
+  rest = sortArchive(rest);
 
-  // What the owner marked always goes. Everything else passes the nightly limit, source
-  // findings first, then the rows nobody has confirmed for longest.
-  var capped = capArchive(sortArchive(rest), table.rows.length, cfg);
-  if (mode === 'LIVE') {
-    var moved = archiveRows_(ss, live, owner.concat(capped.allowed), today);
-    if (moved.protectedRows) {
-      out.notes.push(moved.protectedRows + ' row(s) due to leave hold a formula that fills a whole column and were left in place; move that formula into the header row and they can be archived');
-    }
-    if (moved.changed) {
-      out.notes.push('the listings tab changed while the check was running, so nothing was archived tonight');
-      out.waiting = owner.concat(capped.allowed, capped.held);
-    } else {
-      out.archived = moved.moved;
-      out.waiting = capped.held;
-      var heldBySource = capped.held.filter(function (w) {
-        return w.reason.indexOf('source-') === 0;
-      }).length;
-      if (heldBySource) {
-        out.alarm = heldBySource + ' rows whose listing pages are sold or gone are still waiting, because the script never removes more than ' + cfg.MAX_ARCHIVE_PER_RUN + ' rows, or a quarter of the sheet, in one night.\n\n'
-          + 'That many at once is unusual. They are listed in the "' + TAB.PREVIEW + '" tab and will go over the next nights. If the list looks wrong, set MODE to DRY-RUN in the "' + TAB.SETTINGS + '" tab and nothing more is removed.';
-      }
-    }
-  } else {
+  if (!writeChanges_(live, table)) {
+    out.notes.push('the listings tab changed while the check was running, so nothing was written or archived tonight');
+    out.waiting = owner.concat(rest);
+    writePreview_(ss, out.waiting, mode);
+    return out;
+  }
+
+  // The nightly limits. Rows found sold or gone at the source go first, then the rows nobody
+  // has confirmed for longest. Rows the owner marked go ahead of the limit, but only
+  // OWNER_MARK_LIMIT of them a night: more than that at once looks like a slip.
+  var capped = capArchive(rest, table.rows.length, cfg);
+  var ownerNow = owner.slice(0, cfg.OWNER_MARK_LIMIT);
+  var ownerLater = owner.slice(cfg.OWNER_MARK_LIMIT);
+  if (mode !== 'LIVE') {
     out.waiting = owner.concat(capped.allowed, capped.held);
+    writePreview_(ss, out.waiting, mode);
+    return out;
+  }
+
+  var moved = archiveRows_(ss, live, ownerNow.concat(capped.allowed), today, deadline);
+  out.archived = moved.moved;
+  out.waiting = moved.left.concat(ownerLater, capped.held);
+  if (moved.protectedRows) out.notes.push(moved.protectedRows + ' row(s) due to leave hold a formula that fills a whole column and were left in place; move that formula into the header row and they can be archived');
+  if (moved.changed) out.notes.push('the listings tab changed while rows were being archived; ' + moved.moved + ' row(s) were moved and the rest wait for the next run');
+  if (moved.timedOut) out.notes.push('time ran out while archiving; ' + moved.left.length + ' row(s) wait for the next run');
+
+  if (ownerLater.length) {
+    out.alarms.push({
+      subject: 'Listing freshness: ' + owner.length + ' rows are marked Sold or Gone',
+      body: owner.length + ' rows had Sold or Gone in their Check- cell tonight. The script archives at most ' + cfg.OWNER_MARK_LIMIT + ' marked rows a night, so ' + ownerNow.length + ' were archived and ' + ownerLater.length + ' wait for the next nights.\n\n'
+        + 'If you marked them on purpose, nothing to do. If this was a slip (a fill-down, a paste), clear those Check- cells now, and put the archived rows back from the "' + TAB.ARCHIVE + '" tab: they carry today\'s date in ArchivedOn-.'
+    });
+  }
+  var heldBySource = capped.held.filter(function (w) {
+    return w.reason.indexOf('source-') === 0;
+  }).length;
+  var seededOn = cellDate_(settings.raw.SEEDED_ON, tz);
+  var backlogOver = !!seededOn && daysBetween(seededOn, today) > cfg.BACKLOG_DAYS;
+  if (heldBySource || (capped.held.length && backlogOver)) {
+    out.alarms.push({
+      subject: 'Listing freshness: more removals than the nightly limit',
+      body: capped.held.length + ' rows that are due to leave are still waiting (' + heldBySource + ' of them because their listing page is sold or gone). The script never removes more than ' + cfg.MAX_ARCHIVE_PER_RUN + ' rows, or a quarter of the sheet, in one night by itself.\n\n'
+        + 'That many at once is unusual. They are listed in the "' + TAB.PREVIEW + '" tab and will go over the next nights. If the list looks wrong, set MODE to DRY-RUN in the "' + TAB.SETTINGS + '" tab and nothing more is removed.'
+    });
   }
   writePreview_(ss, out.waiting, mode);
   return out;
@@ -775,14 +900,19 @@ function firstNightBody_(settings, line, done) {
     lines.push('');
   }
   lines.push('A link needs to look gone on two nights before its rows are archived, so more may appear tomorrow.');
+  lines.push('If the script is wrong about a listing, pick Live in its Check- cell: that keeps it, and holds the checker off that listing for ' + settings.cfg.SHELF_DAYS + ' days.');
   if (line.Note) lines.push('Notes: ' + line.Note);
   return lines.join('\n');
 }
 
 // ---- the owner's Check- dropdown -----------------------------------------------------------------------------------------
 
-// Runs when a cell is edited. Live: stamps today on every row of that listing page and clears
-// the cell. Sold or Gone: archives that one row at once (in a dry run it waits for LIVE).
+// Runs when a cell is edited.
+//   Live          stamps today on every row of that listing page, clears the cell, and holds
+//                 the checker off that listing for the shelf life (the owner outranks it).
+//   Sold or Gone  archives that one row at once (in a dry run it waits for LIVE).
+// More than OWNER_MARK_LIMIT Sold / Gone cells in one edit looks like a slip: nothing is
+// removed and the owner is told.
 function onCheckEdit(e) {
   if (!e || !e.range) return null;
   var range = e.range;
@@ -798,21 +928,25 @@ function onCheckEdit(e) {
     if (!settings || settings.mode === 'OFF') return null;
     var live = findLiveTab_(ss, settings);
     if (live.sheet.getSheetId() !== sheet.getSheetId()) return null;
+    var cfg = settings.cfg;
     var tz = ss.getSpreadsheetTimeZone() || FRESHNESS_TZ;
     var today = today_();
     var table = readTab_(live, tz);
     var confirmed = {};
+    var linksInTab = {};
     var anyConfirmed = false;
     var leaving = [];
+    // The row's own Check- cell is read here, not taken from the event, so a row that has
+    // moved since the edit cannot pass its mark to a neighbour.
     for (var i = 0; i < table.rows.length; i++) {
       var row = table.rows[i];
+      if (row.url) linksInTab[row.url] = true;
       if (row.r < firstRow || row.r > lastRow) continue;
       var mark = row.check.toLowerCase();
       if (mark === 'live') {
-        if (row.url) confirmed[row.url] = true;
-        row.confirmed = true;
+        row.confirmedHere = true;
         anyConfirmed = true;
-        setCell_(live, table, row, COL.CHECK, '');
+        if (row.url) confirmed[row.url] = true;
       } else if (mark === 'sold' || mark === 'gone') {
         leaving.push({ row: row, reason: 'owner-' + mark });
       }
@@ -820,17 +954,30 @@ function onCheckEdit(e) {
     if (anyConfirmed) {
       for (var j = 0; j < table.rows.length; j++) {
         var other = table.rows[j];
-        if (other.confirmed || (other.url && confirmed[other.url])) setCell_(live, table, other, COL.LAST, today);
+        if (other.confirmedHere || (other.url && confirmed[other.url])) setCell_(table, other, COL.LAST, today);
+        if (other.confirmedHere) setCell_(table, other, COL.CHECK, '');
       }
-      writeDirty_(live, table);
+      if (!writeChanges_(live, table)) {
+        ss.toast('The tab changed while this was being handled. Please pick Live again.', 'Listing freshness', 10);
+        return null;
+      }
+      var state = loadState_(ss, tz);
+      for (var link in confirmed) state.links[link] = ownerConfirms(state.links[link], today);
+      saveState_(ss, state, linksInTab);
     }
-    if (leaving.length && settings.mode === 'LIVE') {
-      var moved = archiveRows_(ss, live, leaving, today);
-      if (moved.changed) ss.toast('The tab changed while this was being handled. The nightly run will archive the row.', 'Listing freshness', 10);
-      else if (moved.protectedRows) ss.toast('This row holds a formula that fills a whole column, so it was left in place. Move that formula into the header row first.', 'Listing freshness', 15);
-    } else if (leaving.length) {
+    if (!leaving.length) return null;
+    if (settings.mode !== 'LIVE') {
       ss.toast('Dry run: the row stays for now. It is archived once MODE is LIVE.', 'Listing freshness', 10);
+      return null;
     }
+    if (leaving.length > cfg.OWNER_MARK_LIMIT) {
+      ss.toast(leaving.length + ' rows were marked at once, so nothing was removed. If you meant it, mark ' + cfg.OWNER_MARK_LIMIT + ' or fewer at a time. If it was a slip, clear those cells.', 'Listing freshness', 30);
+      mail_('Listing freshness: ' + leaving.length + ' rows were marked Sold or Gone at once', leaving.length + ' Check- cells were set to Sold or Gone in a single edit. That looks like a slip (a fill-down or a paste), so the script removed nothing.\n\nIf it was a slip, clear those cells now: cells still marked tonight are archived by the nightly run, ' + cfg.OWNER_MARK_LIMIT + ' a night.\nIf you meant it, mark ' + cfg.OWNER_MARK_LIMIT + ' rows or fewer at a time and each batch is archived at once.');
+      return null;
+    }
+    var moved = archiveRows_(ss, live, leaving, today, 0);
+    if (moved.changed) ss.toast('The tab changed while this was being handled. The nightly run will archive the row.', 'Listing freshness', 10);
+    else if (moved.protectedRows) ss.toast('This row holds a formula that fills a whole column, so it was left in place. Move that formula into the header row first.', 'Listing freshness', 15);
     return null;
   });
 }
@@ -850,11 +997,13 @@ function weeklyEmail() {
 
     var due = [];
     var unconfirmed = [];
+    var unreadable = [];
     for (var i = 0; i < table.rows.length; i++) {
       var row = table.rows[i];
       var act = rowAction(row, state.links[row.url], today, cfg);
       var base = shelfBase(row);
       if (act.action === 'archive') due.push({ row: row, reason: act.reason, base: base });
+      else if (act.reason === 'unreadable-last-checked') unreadable.push(row);
       else if (base) unconfirmed.push({ row: row, base: base });
     }
     unconfirmed.sort(function (a, b) {
@@ -894,15 +1043,19 @@ function weeklyEmail() {
       for (var d = 0; d < due.length && d < 300; d++) lines.push('  PuppyID ' + due[d].row.id + ' - ' + due[d].reason + ' - ' + due[d].row.url);
       if (due.length > 300) lines.push('  ... and ' + (due.length - 300) + ' more, see the "' + TAB.PREVIEW + '" tab');
     }
+    if (unreadable.length) {
+      lines.push('', 'LastChecked- holds something that is not a date on these rows. They are kept until it is corrected or cleared:');
+      for (var q = 0; q < unreadable.length && q < 50; q++) lines.push('  PuppyID ' + unreadable[q].id + ' - "' + unreadable[q].lastChecked + '"');
+    }
     if (back.length) {
-      lines.push('', 'Back in the sheet after you marked them Sold or Gone (the daily intake added them again):');
+      lines.push('', 'Listing pages back in the sheet after you marked a row on them Sold or Gone (the daily intake added a row again):');
       for (var k = 0; k < back.length && k < 50; k++) lines.push('  PuppyID ' + back[k].id + ' - ' + back[k].url);
     }
     if (unconfirmed.length) {
       lines.push('', 'Longest without anyone confirming them (they leave ' + cfg.SHELF_DAYS + ' days after the date shown):');
       for (var n = 0; n < unconfirmed.length && n < 20; n++) lines.push('  PuppyID ' + unconfirmed[n].row.id + ' - since ' + unconfirmed[n].base + ' - ' + unconfirmed[n].row.url);
     }
-    lines.push('', 'To keep a listing, pick Live in its Check- cell. To remove one now, pick Sold or Gone.');
+    lines.push('', 'To keep a listing, pick Live in its Check- cell (that also overrules the checker for ' + cfg.SHELF_DAYS + ' days). To remove one now, pick Sold or Gone.');
     mail_('Listing freshness: weekly summary', lines.join('\n'));
     return lines.join('\n');
   });
@@ -918,25 +1071,26 @@ function selfTest() {
   var cfg = settings ? settings.cfg : FRESHNESS_DEFAULTS;
   var live = findLiveTab_(ss, settings);
   var table = readTab_(live, ss.getSpreadsheetTimeZone() || FRESHNESS_TZ);
-  var visit = newVisit_(cfg);
+  var visit = newVisit_(cfg, Date.now());
   var lines = [];
   for (var i = 0; i < cfg.CHECK_HOSTS.length; i++) {
-    var host = cfg.CHECK_HOSTS[i];
+    var name = cfg.CHECK_HOSTS[i];
     var sample = '';
     for (var j = 0; j < table.rows.length && !sample; j++) {
       var url = table.rows[j].url;
-      if (classifyUrl(url, cfg) === 'check' && hostListed_(hostOf(url), [host])) sample = url;
+      if (classifyUrl(url, cfg) === 'check' && hostListed_(hostOf(url), [name])) sample = url;
     }
     if (!sample) {
-      lines.push(host + ': NOT TRIED - no listing from this site is in the tab.');
+      lines.push(name + ': NOT TRIED - no listing from this site is in the tab.');
       continue;
     }
     var got = checkListing_(visit, sample);
-    var site = site_(visit, sample);
-    if (site.blocked) lines.push(host + ': REFUSED - this site turns the script away (HTTP ' + got.status + '). Its listings will run on the shelf life only. Nothing to fix: the script does not work around a refusal.');
-    else if (got.verdict === 'skipped') lines.push(host + ': NOT CHECKED - ' + (site.robotsState === 'ok' ? 'its robots.txt does not allow listing pages' : 'its robots.txt could not be read just now') + '. Its listings run on the shelf life until that changes.');
-    else if (got.verdict === 'error') lines.push(host + ': NO CLEAR ANSWER (HTTP ' + got.status + '). The nightly run will try again.');
-    else lines.push(host + ': OK - robots.txt read, a sample listing answered HTTP ' + got.status + ' (' + got.verdict + ').');
+    var host = hostInfo_(visit, sample);
+    var origin = originInfo_(visit, sample);
+    if (host.blocked) lines.push(name + ': REFUSED - this site turns the script away (HTTP ' + got.status + '). Its listings will run on the shelf life only. Nothing to fix: the script does not work around a refusal.');
+    else if (got.verdict === 'skipped') lines.push(name + ': NOT CHECKED - ' + (origin.robotsState === 'ok' ? 'its robots.txt does not allow listing pages' : 'its robots.txt could not be read just now') + '. Its listings run on the shelf life until that changes.');
+    else if (got.verdict === 'error') lines.push(name + ': NO CLEAR ANSWER (HTTP ' + got.status + '). The nightly run will try again.');
+    else lines.push(name + ': OK - robots.txt read, a sample listing answered HTTP ' + got.status + ' (' + got.verdict + ').');
   }
   var text = lines.join('\n');
   console.log(text);
@@ -971,17 +1125,18 @@ function install() {
     var settings = loadSettings_(ss);
     var table = readTab_(live, tz);
     var stamped = 0;
+    var seedNote = '';
     if (!text_(settings.raw.SEEDED_ON)) {
-      stamped = stampFirstSeen_(live, table, today, settings.cfg, true, null).stamped;
-      writeDirty_(live, table);
-      setSetting_(ss, 'SEEDED_ON', today);
+      stamped = stampFirstSeen_(table, today, settings.cfg, true, null).stamped;
+      if (writeChanges_(live, table)) setSetting_(ss, 'SEEDED_ON', today);
+      else seedNote = ' The tab changed while the dates were being written, so none were; the nightly run will add them.';
     }
     installTriggers_(ss);
 
     var lines = [
       'Listing freshness ' + FRESHNESS_VERSION + ' is installed. Mode: ' + settings.mode + (settings.mode === 'DRY-RUN' ? ' (it reports only and removes nothing).' : '.'),
       'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + (live.candidates > 1 ? ' ' + live.candidates + ' tabs have a ' + COL.URL + ' header; the leftmost was chosen. If that is wrong, clear LIVE_TAB_ID in "' + TAB.SETTINGS + '", move the right tab to the left and run install again.' : ''),
-      stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.',
+      (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
       'It runs by itself every night between 05:00 and 06:00 Singapore time, and emails a summary on Mondays.'
     ];
     var spill = Object.keys(spillRows_(live));

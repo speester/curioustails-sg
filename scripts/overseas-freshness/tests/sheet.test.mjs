@@ -608,6 +608,298 @@ test('a failed run is logged, emailed and rethrown, and removes nothing', () => 
   assert.equal(subjects(env, /failed/i), 1);
   assert.match(String(env.lastLog().Note), /ListingURL-/);
   assert.equal(env.ids().length, 8);
+  // The email must not promise more than the script can know at the point of failure.
+  const body = env.mails.find((m) => /failed/i.test(m.subject)).body;
+  assert.doesNotMatch(body, /nothing was removed/i);
+  assert.match(body, /Archive/);
+});
+
+// ---- the tab changing under the script (review C1) ------------------------------------------------------
+
+// Every row that left the listings tab is in Archive, and nothing in Archive is still listed.
+const leftEqualsArchived = (env, before) => {
+  const now = new Set(env.ids());
+  const left = before.filter((id) => !now.has(id)).sort();
+  assert.deepEqual(env.archive().map((a) => a.id).sort(), left, 'rows that left the tab = rows in Archive');
+};
+
+test('a row inserted above while rows are being archived stops the run before a wrong row is deleted', () => {
+  const env = installed({ mode: 'LIVE' });
+  const before = env.ids();
+  let fired = false;
+  env.hooks.afterWrite = (sheet) => {
+    if (fired || sheet.name !== 'Archive' || !env.data(sheet).length) return;
+    fired = true;
+    env.insertAtTop(puppy('99999', DOGZ(99))); // another writer puts a row above ours
+  };
+  env.gs.nightly();
+  assert.ok(fired);
+  leftEqualsArchived(env, before);
+  assert.deepEqual(env.ids().filter((id) => id !== '99999'), before, 'no row left the tab');
+  assert.match(String(env.lastLog().Note), /changed/);
+});
+
+test('a row inserted above between two deletions stops the rest and loses nothing', () => {
+  const env = installed({ mode: 'LIVE' });
+  env.set('10008', 'FirstSeen-', '2026-10-01'); // a third row due to leave, not next to the others
+  const before = env.ids();
+  let fired = false;
+  env.hooks.afterDelete = (sheet) => {
+    if (fired || sheet !== env.live) return;
+    fired = true;
+    env.insertAtTop(puppy('99999', DOGZ(99)));
+  };
+  env.gs.nightly();
+  assert.ok(fired);
+  leftEqualsArchived(env, before);
+  assert.deepEqual(env.archive().map((a) => a.id), ['10008'], 'only the group deleted before the change is archived');
+  assert.equal(env.lastLog().Archived, 1);
+  assert.equal(env.lastLog().Waiting, 2);
+});
+
+test('a row inserted above between the read and the write-back shifts no date and no mark', () => {
+  const env = installed({ mode: 'LIVE' });
+  env.set('10005', 'Check-', 'Live');
+  const snapshot = (id) => ['FirstSeen-', 'LastChecked-', 'Check-'].map((c) => env.get(id, c));
+  const before = Object.fromEntries(env.ids().map((id) => [id, snapshot(id)]));
+  let dataReads = 0;
+  env.hooks.afterRead = (sheet, range) => {
+    if (sheet !== env.live || range.getRow() !== 2 || range.getNumColumns() < 14) return;
+    if (++dataReads === 2) env.insertAtTop(puppy('99999', DOGZ(99))); // right after the run's second full read
+  };
+  env.gs.nightly();
+  for (const id of Object.keys(before)) assert.deepEqual(snapshot(id), before[id], `row ${id} keeps its own cells`);
+  assert.deepEqual(snapshot('99999'), ['', '', '']);
+  assert.deepEqual(env.archive(), []);
+  assert.match(String(env.lastLog().Note), /changed/);
+});
+
+// ---- one site, several addresses (review C2) ---------------------------------------------------------------
+
+test('the www and the bare address of one site share the two-second spacing', () => {
+  const www = (i) => `https://www.dogsforsaleireland.ie/ad/pup-0${i}/`;
+  const web = { ...WEB, 'https://www.dogsforsaleireland.ie/robots.txt': { status: 200, body: '' } };
+  for (let i = 0; i < 3; i++) {
+    web[www(i)] = { status: 301, location: irish(i) };
+    web[irish(i)] = page('Pup - Dogs For Sale Ireland');
+  }
+  const env = makeEnv({ rows: [0, 1, 2].map((i) => puppy(String(i + 1), www(i))), web });
+  env.gs.install();
+  env.nextDay();
+  const stamps = [];
+  const realFetch = env.gs.UrlFetchApp.fetch;
+  env.gs.UrlFetchApp.fetch = (url, o) => { stamps.push(env.clock.ms); return realFetch(url, o); };
+  env.gs.nightly();
+  assert.equal(stamps.length, 8); // two robots.txt files, three listings, three redirect targets
+  for (let i = 1; i < stamps.length; i++) assert.ok(stamps[i] - stamps[i - 1] >= 2000 + env.fetchMs, `gap ${stamps[i] - stamps[i - 1]} ms before request ${i + 1}`);
+  assert.equal(env.get('1', 'LastChecked-'), '2026-11-27');
+});
+
+test('a refusal on one address of a site stops its other address too', () => {
+  const bare = 'https://dogsforsaleireland.ie/ad/a-first/';
+  const www = 'https://www.dogsforsaleireland.ie/ad/b-second/';
+  const web = { ...WEB, 'https://www.dogsforsaleireland.ie/robots.txt': { status: 200, body: '' }, [bare]: page('', 403), [www]: page('Pup - Dogs For Sale Ireland') };
+  const env = makeEnv({ rows: [puppy('1', bare), puppy('2', www)], web });
+  env.gs.install();
+  env.requests.length = 0;
+  env.nextDay();
+  env.gs.nightly();
+  assert.deepEqual(env.requests, [ROBOTS_IE, bare]);
+});
+
+// ---- outage after an error night (review I1) -------------------------------------------------------------------
+
+test('an error night does not disarm the outage guard', () => {
+  const { rows, web } = irishOnly(8, () => page('Pup - Dogs For Sale Ireland'));
+  const env = makeEnv({ rows, web });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  env.nextDay();
+  env.gs.nightly(); // all eight live
+  for (let i = 0; i < 8; i++) env.web[irish(i)] = page('', 503);
+  env.nextDay();
+  env.gs.nightly(); // a night of server errors
+  for (let i = 0; i < 8; i++) env.web[irish(i)] = page('Page not found - Dogs For Sale Ireland', 404);
+  for (let night = 0; night < 2; night++) {
+    env.nextDay();
+    env.gs.nightly();
+    assert.match(String(env.lastLog().Note), /looks down/);
+  }
+  assert.equal(env.ids().length, 8);
+  assert.deepEqual(env.archive(), []);
+});
+
+test('a site that keeps failing is left alone after three errors in a row', () => {
+  const env = makeEnv(irishOnly(8, () => page('', 500)));
+  env.gs.install();
+  env.requests.length = 0;
+  env.nextDay();
+  env.gs.nightly();
+  assert.equal(env.listingRequests().length, 3);
+  assert.match(String(env.lastLog().Note), /no usable answer/);
+});
+
+// ---- the owner overrules the checker (review I2) -------------------------------------------------------------------
+
+const SOLDISH = 'https://dogsforsaleireland.ie/ad/cavapoo-litter/';
+const soldish = () => {
+  const env = makeEnv({
+    rows: [puppy('1', SOLDISH), puppy('2', SOLDISH), puppy('3', DOGZ(1))],
+    web: { ...WEB, [SOLDISH]: page('Cavapoo pups, 2 sold 3 left - Dogs For Sale Ireland') },
+  });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  return env;
+};
+
+test('without the owner, a title that says sold archives the rows', () => {
+  const env = soldish();
+  env.gs.nightly();
+  assert.deepEqual(reasons(env), ['1:source-sold', '2:source-sold']);
+});
+
+test('an owner Live overrules the checker for the shelf life, for every row of that page', () => {
+  const env = soldish();
+  env.set('1', 'Check-', 'Live'); // typed, or written by the intake: handled by the nightly run
+  for (let night = 0; night < 4; night++) {
+    env.gs.nightly();
+    assert.deepEqual(env.ids(), ['1', '2', '3'], `night ${night + 1}`);
+    env.nextDay();
+  }
+  assert.equal(env.get('1', 'LastChecked-'), '2026-11-26');
+  assert.equal(env.get('2', 'LastChecked-'), '2026-11-26', 'the litter-mate is confirmed too');
+  assert.equal(env.get('1', 'Check-'), '');
+  env.nextDay(20); // the hold runs out with the shelf life, and the checker counts again
+  env.gs.nightly();
+  assert.deepEqual(reasons(env).filter((r) => /^[12]:/.test(r)), ['1:source-sold', '2:source-sold']);
+});
+
+test('an owner Live picked in the dropdown holds the checker off as well', () => {
+  const env = soldish();
+  env.set('2', 'Check-', 'Live');
+  env.gs.onCheckEdit(env.editEvent('2', 'Check-'));
+  env.gs.nightly();
+  env.nextDay();
+  env.gs.nightly();
+  assert.deepEqual(env.ids(), ['1', '2', '3']);
+});
+
+test('an ad redirected to a different ad is not confirmed live', () => {
+  const other = 'https://dogsforsaleireland.ie/ad/some-other-ad/';
+  const env = makeEnv({ rows: [puppy('1', IRISH_LIVE)], web: { ...WEB, [IRISH_LIVE]: { status: 301, location: other }, [other]: page('Some other ad - Dogs For Sale Ireland') } });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  env.nextDay();
+  env.gs.nightly();
+  env.nextDay();
+  env.gs.nightly();
+  assert.equal(env.get('1', 'LastChecked-'), '');
+  assert.deepEqual(env.ids(), ['1']);
+});
+
+test('a redirect header in any letter case is followed', () => {
+  const category = 'https://dogsforsaleireland.ie/dogs/labrador/';
+  const env = makeEnv({ rows: [puppy('1', IRISH_LIVE)], web: { ...WEB, [IRISH_LIVE]: { status: 301, headers: { LOCATION: '/dogs/labrador/' } }, [category]: page('Labradors - Dogs For Sale Ireland') } });
+  env.gs.install();
+  env.nextDay();
+  env.gs.nightly();
+  assert.ok(env.requests.includes(category));
+});
+
+// ---- many owner marks at once (review I4) ------------------------------------------------------------------------------
+
+const thirty = () => {
+  const env = makeEnv({ rows: Array.from({ length: 30 }, (_, i) => puppy(String(100 + i), DOGZ(i))), web: WEB });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  return env;
+};
+
+test('a fill-down of Sold over many rows removes nothing and warns the owner', () => {
+  const env = thirty();
+  for (const id of env.ids()) env.set(id, 'Check-', 'Sold');
+  env.gs.onCheckEdit({ range: env.live.getRange(2, env.col('Check-') + 1, 30, 1) });
+  assert.equal(env.ids().length, 30);
+  assert.deepEqual(env.archive(), []);
+  assert.equal(subjects(env, /marked Sold or Gone/i), 1);
+});
+
+test('up to ten owner marks in one edit are archived at once', () => {
+  const env = thirty();
+  for (const id of env.ids().slice(0, 10)) env.set(id, 'Check-', 'Gone');
+  env.gs.onCheckEdit({ range: env.live.getRange(2, env.col('Check-') + 1, 10, 1) });
+  assert.equal(env.ids().length, 20);
+  assert.equal(env.archive().length, 10);
+  assert.equal(subjects(env, /marked Sold or Gone/i), 0);
+});
+
+test('the nightly run archives at most ten owner-marked rows a night and says so', () => {
+  const env = thirty();
+  for (const id of env.ids().slice(0, 25)) env.set(id, 'Check-', 'Sold');
+  env.gs.nightly();
+  assert.equal(env.archive().length, 10);
+  assert.equal(env.lastLog().Waiting, 15);
+  assert.equal(subjects(env, /marked Sold or Gone/i), 1);
+  env.nextDay();
+  env.gs.nightly();
+  assert.equal(env.archive().length, 20);
+});
+
+// ---- time limit (review I5) ------------------------------------------------------------------------------------------------
+
+test('archiving stops before the time limit and the rest waits for tomorrow', () => {
+  const env = makeEnv({ rows: Array.from({ length: 300 }, (_, i) => puppy(String(1000 + i), DOGZ(i))), web: WEB });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  env.ids().forEach((id, i) => { if (i % 5 === 0) env.set(id, 'FirstSeen-', '2026-10-01'); }); // 60 scattered rows
+  const before = env.ids();
+  env.costs.deleteMs = 8000; // a slow night at Google
+  env.nextDay();
+  const start = env.clock.ms;
+  env.gs.nightly();
+  assert.ok(env.clock.ms - start < 330000, `run took ${(env.clock.ms - start) / 1000} s`);
+  const moved = env.archive().length;
+  assert.ok(moved > 0 && moved < 60, `moved ${moved}`);
+  assert.equal(env.lastLog().Waiting, 60 - moved);
+  leftEqualsArchived(env, before);
+  env.costs.deleteMs = 0;
+  env.nextDay();
+  env.gs.nightly();
+  assert.equal(env.archive().length, 60);
+});
+
+// ---- unreadable dates, missing tab, late alarms (review I6, I7, R14) ----------------------------------------------------------
+
+test('a LastChecked- the script cannot read keeps the row and is reported', () => {
+  const env = installed({ mode: 'LIVE' });
+  env.set('10005', 'FirstSeen-', '2026-09-01');
+  env.set('10005', 'LastChecked-', 'last Tuesday');
+  env.gs.nightly();
+  assert.ok(env.ids().includes('10005'));
+  assert.equal(env.get('10005', 'LastChecked-'), 'last Tuesday', 'the owner text is left as typed');
+  assert.match(String(env.lastLog().Note), /cannot read/);
+});
+
+test('if the tab chosen at install is deleted, the script stops instead of adopting a copy', () => {
+  const env = makeEnv({ rows: eightRows(), web: WEB, extraTabs: [['Backup 2026-11', [HEADERS, puppy('90001', DOGZ(50))]]] });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  env.ss.sheets.splice(env.ss.sheets.indexOf(env.live), 1);
+  assert.throws(() => env.gs.nightly(), /LIVE_TAB_ID/);
+  const backup = env.tab('Backup 2026-11');
+  assert.deepEqual(env.headers(backup), HEADERS);
+  assert.deepEqual(env.ids(backup), ['90001']);
+});
+
+test('after the backlog weeks, any row held back by the limit emails the owner', () => {
+  const env = makeEnv({ rows: Array.from({ length: 100 }, (_, i) => puppy(String(1000 + i), DOGZ(i))), web: WEB });
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  env.setting('SEEDED_ON', '2026-10-01'); // installed eight weeks ago
+  for (const id of env.ids()) env.set(id, 'FirstSeen-', '2026-10-20');
+  env.gs.nightly();
+  assert.equal(env.archive().length, 25);
+  assert.equal(subjects(env, /limit/i), 1);
 });
 
 test('onOpen adds a menu whose items are real functions', () => {

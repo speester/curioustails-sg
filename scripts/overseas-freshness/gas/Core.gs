@@ -21,7 +21,11 @@ var FRESHNESS_DEFAULTS = {
   MAX_ARCHIVE_SHARE: 0.25,   // ...or more than this share of the sheet
   MIN_ARCHIVE_PER_RUN: 10,   // ...but a small sheet may always lose up to this many
   OUTAGE_SHARE: 0.5,         // more than this share of a site suddenly gone = site trouble, not sales
-  RUN_SECONDS: 270           // stop fetching after this long; the rest waits for tomorrow
+  HOST_ERROR_LIMIT: 3,       // server errors in a row before a site is left alone for the night
+  OWNER_MARK_LIMIT: 10,      // Sold / Gone marks acted on at once; more than this looks like a slip
+  BACKLOG_DAYS: 30,          // after this many days the install backlog is over: any held row is unusual
+  RUN_SECONDS: 210,          // stop fetching after this long; the rest waits for tomorrow
+  HARD_STOP_SECONDS: 320     // stop archiving after this long (Apps Script ends a run at 360)
 };
 
 // ---- dates ------------------------------------------------------------------------------
@@ -41,8 +45,19 @@ function isDate_(v) {
   return Object.prototype.toString.call(v) === '[object Date]';
 }
 
-// Reads a date in any shape the sheet or its feed hands over: a Sheets serial number,
-// a Date, day-first text (10/08/2026) or ISO text. Returns 'YYYY-MM-DD' or null.
+var MONTH_NAMES_ = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+// 1 to 12 for "Nov", "nov." or "November"; 0 for anything else.
+function monthNumber_(word) {
+  var w = String(word).toLowerCase().replace(/\.$/, '');
+  if (w.length < 3) return 0;
+  for (var i = 0; i < MONTH_NAMES_.length; i++) if (MONTH_NAMES_[i].indexOf(w) === 0) return i + 1;
+  return 0;
+}
+
+// Reads a date in any shape the sheet, its feed or a person's typing hands over: a Sheets
+// serial number, a Date, ISO text, day-first text (10/08/2026; month-first only when day-first
+// is impossible) or a month name (25 Nov 2026, Nov 25, 2026). Returns 'YYYY-MM-DD' or null.
 function parseSheetDate(value) {
   if (value === null || value === undefined) return null;
   if (isDate_(value)) {
@@ -54,7 +69,14 @@ function parseSheetDate(value) {
   var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(s);
   if (m) return ymd_(+m[1], +m[2], +m[3]);
   m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})$/.exec(s);
-  if (m) return ymd_(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  if (m) {
+    var year = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    return ymd_(year, +m[2], +m[1]) || ymd_(year, +m[1], +m[2]);
+  }
+  m = /^(\d{1,2})(?:st|nd|rd|th)?[\s\-]+([A-Za-z]{3,9}\.?),?[\s\-]+(\d{4})$/.exec(s);
+  if (m) return monthNumber_(m[2]) ? ymd_(+m[3], monthNumber_(m[2]), +m[1]) : null;
+  m = /^([A-Za-z]{3,9}\.?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/.exec(s);
+  if (m) return monthNumber_(m[1]) ? ymd_(+m[3], monthNumber_(m[1]), +m[2]) : null;
   if (/^\d{5}(\.\d+)?$/.test(s)) {
     var serial = Math.floor(Number(s));
     if (serial < 20000 || serial > 80000) return null;
@@ -236,7 +258,18 @@ function extractTitle(html) {
 }
 
 var CHALLENGE_TITLE_ = /just a moment|browser challenge|attention required|access denied|verify you are human/i;
+// A removed page that still answers 200. On the Irish site ad titles are free text and the
+// removed-ad title was observed ("Page not found - ..."), so only that exact opening counts.
 var NOT_FOUND_TITLE_ = /\bnot found\b|^\s*404\b/i;
+var IRISH_NOT_FOUND_TITLE_ = /^\s*page not found\b/i;
+
+// Two paths of one site that differ only by letter case or a trailing slash are one page.
+function samePage_(a, b) {
+  var tidy = function (p) {
+    return String(p).toLowerCase().replace(/\/+$/, '');
+  };
+  return tidy(a) === tidy(b);
+}
 
 // Same rule as scripts/imports/adapters/dfsi.mjs hasSoldToken: the whole word "sold" in the
 // title, or a slug segment that is exactly "sold". "Unsold" and "soldier" do not count.
@@ -264,45 +297,82 @@ function judgeFetch(host, r) {
   var requestedHost = hostOf(requested);
   var finalHost = hostOf(finalUrl);
   if (requestedHost && finalHost && requestedHost !== finalHost) return 'error'; // landed on another site
-  if (NOT_FOUND_TITLE_.test(title)) return 'gone'; // removed ad that still answers 200
+  var irish = String(host || '').toLowerCase().replace(/^www\./, '') === 'dogsforsaleireland.ie';
+  if ((irish ? IRISH_NOT_FOUND_TITLE_ : NOT_FOUND_TITLE_).test(title)) return 'gone'; // removed page that still answers 200
   var requestedPath = pathOf(requested) || '/';
   var finalPath = pathOf(finalUrl) || '/';
   if (requestedPath !== '/' && finalPath === '/') return 'gone'; // redirected to the home page
-
-  if (String(host || '').toLowerCase().replace(/^www\./, '') === 'dogsforsaleireland.ie') {
-    if (finalPath.indexOf('/ad/') !== 0) return 'gone'; // redirected to a category page
-    if (hasSoldToken_(title, finalUrl) || hasSoldToken_('', requested)) return 'sold';
-  }
+  // An Irish ad lives under /ad/. Sent anywhere else, the ad is gone. (A page that never
+  // was under /ad/ is not judged by this rule.)
+  var irishAd = irish && requestedPath.toLowerCase().indexOf('/ad/') === 0;
+  if (irishAd && finalPath.toLowerCase().indexOf('/ad/') !== 0) return 'gone';
+  // Sent to some other page of the same site: this is not the listing we asked for, so it
+  // proves nothing. The row then relies on its shelf life.
+  if (!samePage_(requestedPath, finalPath)) return 'error';
+  if (irish && (hasSoldToken_(title, finalUrl) || hasSoldToken_('', requested))) return 'sold';
   return 'live';
 }
 
 // ---- verdicts into row actions ----------------------------------------------------------------
 
-// Per-link memory kept between runs: { lastTried, strikes, lastVerdict, lastBad }.
-// lastBad remembers why the strikes are there ('sold' | 'gone'), so a later error night
-// does not blur the archive reason.
+// Per-link memory kept between runs:
+//   lastTried    day of the last attempt
+//   strikes      nights in a row the page looked gone (a sold page counts as enough at once)
+//   lastVerdict  what the last attempt said
+//   lastBad      why the strikes are there ('sold' | 'gone'), so a later error night does
+//                not blur the archive reason
+//   lastLive     last day the page was seen live; an error night does not erase it
+//   ownerHold    day the owner said "Live": for SHELF_DAYS the checker cannot strike the link
+
+// Is the owner's own confirmation still in force for this link?
+function holdActive_(state, today, cfg) {
+  if (!state || !state.ownerHold) return false;
+  var days = daysBetween(state.ownerHold, today);
+  return days >= 0 && days <= cfg.SHELF_DAYS;
+}
+
 function nextUrlState(prev, verdict, today, cfg) {
   var c = cfg || FRESHNESS_DEFAULTS;
   var s = {
     lastTried: today,
     strikes: Number(prev && prev.strikes) || 0,
     lastVerdict: verdict,
-    lastBad: (prev && prev.lastBad) || null
+    lastBad: (prev && prev.lastBad) || null,
+    lastLive: (prev && prev.lastLive) || null,
+    ownerHold: (prev && prev.ownerHold) || null
   };
   if (verdict === 'live') {
     s.strikes = 0;
     s.lastBad = null;
-  } else if (verdict === 'gone') {
-    s.strikes += 1;
-    s.lastBad = 'gone';
-  } else if (verdict === 'sold') {
-    s.strikes = Math.max(s.strikes, c.STRIKES_TO_ARCHIVE); // explicit: no second look needed
-    s.lastBad = 'sold';
+    s.lastLive = today;
+  } else if ((verdict === 'gone' || verdict === 'sold') && !holdActive_(s, today, c)) {
+    if (verdict === 'gone') s.strikes += 1;
+    else s.strikes = Math.max(s.strikes, c.STRIKES_TO_ARCHIVE); // explicit: no second look needed
+    s.lastBad = verdict;
   }
   return s; // 'blocked' and 'error' change nothing but lastTried and lastVerdict
 }
 
-// verdicts: tonight's verdicts for links on one site that were live at their last check.
+// Was this link live the last time it gave a clear answer? (Seen live, and not struck since.)
+function wasLive(state) {
+  return !!(state && state.lastLive && !(Number(state.strikes) > 0));
+}
+
+// The owner looked and says the listing is live. That outranks the checker: the strikes are
+// cleared and the link is held for the shelf life. Without this a wrong "sold" or "gone"
+// (a title like "2 sold, 3 left") could never be overruled.
+function ownerConfirms(prev, today) {
+  return {
+    lastTried: (prev && prev.lastTried) || null,
+    strikes: 0,
+    lastVerdict: (prev && prev.lastVerdict) || null,
+    lastBad: null,
+    lastLive: (prev && prev.lastLive) || null,
+    ownerHold: today
+  };
+}
+
+// verdicts: tonight's verdicts for links on one site that were live at their last clear answer.
 // More than OUTAGE_SHARE of them gone at once is site trouble; the caller records no strikes.
 function hostLooksDown(verdicts, cfg) {
   var total = verdicts ? verdicts.length : 0;
@@ -353,7 +423,7 @@ function rowAction(row, urlState, today, cfg) {
   if (check === 'live') return { action: 'keep', reason: 'owner-live', lastChecked: today };
 
   if (urlState && classifyUrl(row.url, cfg) === 'check') {
-    if (Number(urlState.strikes) >= cfg.STRIKES_TO_ARCHIVE) {
+    if (Number(urlState.strikes) >= cfg.STRIKES_TO_ARCHIVE && !holdActive_(urlState, today, cfg)) {
       return { action: 'archive', reason: urlState.lastBad === 'sold' ? 'source-sold' : 'source-gone', lastChecked: lastChecked };
     }
     if (urlState.lastVerdict === 'live' && urlState.lastTried === today) {
@@ -363,6 +433,9 @@ function rowAction(row, urlState, today, cfg) {
 
   var base = shelfBase(row);
   if (!base) return { action: 'keep', reason: 'no-first-seen', lastChecked: lastChecked }; // never archive on a missing date
+  // Something is written in LastChecked- but it is not a date we can read (typed by hand,
+  // perhaps). It may well be recent, so the row never expires on it.
+  if (String(lastChecked).trim() && !parseSheetDate(lastChecked)) return { action: 'keep', reason: 'unreadable-last-checked', lastChecked: lastChecked };
   if (daysBetween(base, today) > cfg.SHELF_DAYS) return { action: 'archive', reason: 'expired-unverified', lastChecked: lastChecked };
   return { action: 'keep', reason: 'within-shelf-life', lastChecked: lastChecked };
 }

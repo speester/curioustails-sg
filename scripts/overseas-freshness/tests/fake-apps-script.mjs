@@ -27,11 +27,13 @@ class FakeRange {
   getNumRows() { return this.numRows; }
   getNumColumns() { return this.numCols; }
   getValues() {
-    return Array.from({ length: this.numRows }, (_, i) =>
+    const values = Array.from({ length: this.numRows }, (_, i) =>
       Array.from({ length: this.numCols }, (_, j) => {
         const v = this.sheet.rows[this.row - 1 + i]?.[this.col - 1 + j];
         return blank(v) ? '' : v;
       }));
+    this.sheet.hooks.afterRead?.(this.sheet, this); // lets a test change the tab right after a read
+    return values;
   }
   getValue() { return this.getValues()[0][0]; }
   getFormulas() {
@@ -49,6 +51,7 @@ class FakeRange {
       const target = (this.sheet.rows[this.row - 1 + i] ??= []);
       r.forEach((v, j) => { target[this.col - 1 + j] = v; });
     });
+    this.sheet.hooks.afterWrite?.(this.sheet, this);
     return this;
   }
   setValue(v) { return this.setValues(Array.from({ length: this.numRows }, () => Array(this.numCols).fill(v))); }
@@ -69,6 +72,9 @@ class FakeSheet {
     this.formats = {};
     this.validations = {};
     this.deleted = []; // [start, count] of every deleteRows call
+    this.hooks = {}; // shared with the env: afterRead, afterWrite, afterDelete
+    this.costs = { deleteMs: 0 }; // shared with the env: clock time one deleteRows call takes
+    this.clock = null;
   }
   getName() { return this.name; }
   getSheetId() { return this.id; }
@@ -92,6 +98,8 @@ class FakeSheet {
     this.rows.splice(start - 1, howMany);
     this.maxRows -= howMany;
     this.deleted.push([start, howMany]);
+    if (this.clock) this.clock.ms += this.costs.deleteMs;
+    this.hooks.afterDelete?.(this, start, howMany);
     return this;
   }
   deleteRow(row) { return this.deleteRows(row, 1); }
@@ -108,8 +116,13 @@ class FakeSheet {
 }
 
 class FakeSpreadsheet {
-  constructor() { this.sheets = []; this.nextId = 100; this.toasts = []; }
-  add(name, rows, opts) { const s = new FakeSheet(name, this.nextId++, rows, opts); this.sheets.push(s); return s; }
+  constructor() { this.sheets = []; this.nextId = 100; this.toasts = []; this.hooks = {}; this.costs = { deleteMs: 0 }; this.clock = null; }
+  add(name, rows, opts) {
+    const s = new FakeSheet(name, this.nextId++, rows, opts);
+    Object.assign(s, { hooks: this.hooks, costs: this.costs, clock: this.clock });
+    this.sheets.push(s);
+    return s;
+  }
   getSheets() { return this.sheets.slice(); }
   getSheetByName(name) { return this.sheets.find((s) => s.name === name) ?? null; }
   insertSheet(name) {
@@ -143,10 +156,11 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   }
 
   const ss = new FakeSpreadsheet();
+  ss.clock = clock;
   const live = liveTab === null ? null : ss.add(liveTab, [HEADERS, ...rows], { maxRows: rows.length + 6, maxColumns });
   for (const [name, tabRows] of extraTabs) ss.add(name, tabRows);
 
-  const env = { ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], logs: [], fetchMs: 300 };
+  const env = { ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], logs: [], fetchMs: 300, hooks: ss.hooks, costs: ss.costs };
 
   const shift = (d) => new RealDate(d.getTime() + 8 * 3600e3).toISOString(); // Asia/Singapore, no DST
   const Utilities = {
@@ -170,7 +184,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
       return {
         getResponseCode: () => res.status,
         getContentText: () => res.body ?? '',
-        getHeaders: () => (res.location ? { Location: res.location } : {}),
+        getHeaders: () => res.headers ?? (res.location ? { Location: res.location } : {}),
       };
     },
   };
@@ -219,7 +233,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
     UrlFetchApp,
     Utilities,
     ScriptApp,
-    LockService: { getDocumentLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }) },
     MailApp: { sendEmail(to, subject, body) { env.mails.push({ to, subject, body }); } },
   };
@@ -239,6 +253,8 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   // A formula lives on its row, so it moves with the row when rows above are deleted.
   env.setFormula = (id, name, formula) => { const r = env.rowOf(id); (r.formulas ??= {})[env.col(name)] = formula; };
   env.append = (row) => { const padded = env.headers().map((_, i) => row[i] ?? ''); env.live.appendRow(padded); };
+  // What an insert, a sort or another writer does to the tab while the script is working.
+  env.insertAtTop = (row) => { env.live.rows.splice(1, 0, env.headers().map((_, i) => row[i] ?? '')); env.live.maxRows += 1; };
   env.archive = () => { const a = env.tab('Archive'); return env.data(a).map((r) => ({ id: String(r[env.col('PuppyID-', a)]), reason: r[env.col('Reason-', a)], on: r[env.col('ArchivedOn-', a)] })); };
   env.table = (name) => { const t = env.tab(name); const h = env.headers(t); return env.data(t).map((r) => Object.fromEntries(h.map((k, i) => [k, blank(r[i]) ? '' : r[i]]))); };
   env.lastLog = () => env.table('Freshness log').at(-1);

@@ -26,6 +26,10 @@ test('config: built-in defaults carry the owner decisions and both host lists', 
   assert.equal(d.DAILY_BUDGET, 60);
   assert.equal(d.SPACING_MS, 2000);
   assert.equal(d.STRIKES_TO_ARCHIVE, 2);
+  assert.equal(d.OWNER_MARK_LIMIT, 10);
+  assert.equal(d.HOST_ERROR_LIMIT, 3);
+  // Apps Script stops a run at 360 seconds: fetching must end early enough to archive and log.
+  assert.ok(d.RUN_SECONDS <= 220 && d.RUN_SECONDS < d.HARD_STOP_SECONDS && d.HARD_STOP_SECONDS <= 330);
   assert.deepEqual(d.CHECK_HOSTS, ['dogsforsaleireland.ie', 'doggo.com.au']);
   assert.deepEqual(d.NEVER_FETCH_HOSTS, ['dogzonline.com.au', 'gumtree.com.au', 'petsforhomes.com.au', 'rightpaw.com.au']);
 });
@@ -50,6 +54,16 @@ test('parseSheetDate reads day-first text and ISO text', () => {
   assert.equal(core.parseSheetDate('10/08/2026'), '2026-08-10');
   assert.equal(core.parseSheetDate('1-2-26'), '2026-02-01');
   assert.equal(core.parseSheetDate(' 2026-08-10 '), '2026-08-10');
+});
+
+test('parseSheetDate reads month-first text when day-first is impossible, and month names', () => {
+  assert.equal(core.parseSheetDate('11/25/2026'), '2026-11-25');
+  assert.equal(core.parseSheetDate('25 Nov 2026'), '2026-11-25');
+  assert.equal(core.parseSheetDate('Nov 25, 2026'), '2026-11-25');
+  assert.equal(core.parseSheetDate('3 September 2026'), '2026-09-03');
+  assert.equal(core.parseSheetDate('10/08/2026'), '2026-08-10'); // either order is possible: day first wins
+  assert.equal(core.parseSheetDate('13/13/2026'), null);
+  assert.equal(core.parseSheetDate('31 Foo 2026'), null);
 });
 
 test('parseSheetDate returns null for blank, words, small numbers and impossible dates', () => {
@@ -229,6 +243,25 @@ test('judgeFetch: an Irish ad redirected away from /ad/ is gone', () => {
   assert.equal(core.judgeFetch(IE, page({ finalUrl: 'https://dogsforsaleireland.ie/', title: 'Dogs For Sale Ireland' })), 'gone');
 });
 
+test('judgeFetch: an Irish page that never lived under /ad/ is not judged by the /ad/ rule', () => {
+  const other = 'https://dogsforsaleireland.ie/listing/cavapoo-pups/';
+  assert.equal(core.judgeFetch(IE, page({ requestedUrl: other, finalUrl: other, title: 'Cavapoo pups - Dogs For Sale Ireland' })), 'live');
+});
+
+test('judgeFetch: a redirect to a different page of the same site cannot be judged', () => {
+  assert.equal(core.judgeFetch(IE, page({ finalUrl: 'https://dogsforsaleireland.ie/ad/some-other-ad/', title: 'Some other ad - Dogs For Sale Ireland' })), 'error');
+  assert.equal(core.judgeFetch('doggo.com.au', { status: 200, requestedUrl: DOGGO, finalUrl: 'https://doggo.com.au/search?breed=cavoodle', title: 'Cavoodle puppies - Doggo' }), 'error');
+});
+
+test('judgeFetch: a redirect that only tidies the address (www, slash, letter case) is the same page', () => {
+  assert.equal(core.judgeFetch(IE, page({ requestedUrl: 'http://www.dogsforsaleireland.ie/ad/Labrador-Puppy-3', finalUrl: IRISH })), 'live');
+});
+
+test('judgeFetch: on the Irish site only the exact "Page not found" title is a soft 404', () => {
+  assert.equal(core.judgeFetch(IE, page({ title: 'Lost collie not found yet, pups for sale - Dogs For Sale Ireland' })), 'live');
+  assert.equal(core.judgeFetch(IE, page({ title: 'Page Not Found - Dogs For Sale Ireland' })), 'gone');
+});
+
 test('judgeFetch: any listing redirected to the site home page is gone', () => {
   assert.equal(core.judgeFetch('doggo.com.au', { status: 200, requestedUrl: DOGGO, finalUrl: 'https://doggo.com.au/', title: 'Doggo' }), 'gone');
 });
@@ -272,32 +305,62 @@ test('judgeFetch: an ordinary 200 page is live', () => {
 
 // ---- Task 1.4: verdicts into row actions -------------------------------------------------
 
-const fresh = () => ({ lastTried: null, strikes: 0, lastVerdict: null, lastBad: null });
+const fresh = () => ({ lastTried: null, strikes: 0, lastVerdict: null, lastBad: null, lastLive: null, ownerHold: null });
 
-test('nextUrlState: live clears the strikes', () => {
-  const prev = { lastTried: '2026-11-25', strikes: 1, lastVerdict: 'gone', lastBad: 'gone' };
-  assert.deepEqual(plain(core.nextUrlState(prev, 'live', TODAY, cfg())), { lastTried: TODAY, strikes: 0, lastVerdict: 'live', lastBad: null });
+test('nextUrlState: live clears the strikes and records the day', () => {
+  const prev = { ...fresh(), lastTried: '2026-11-25', strikes: 1, lastVerdict: 'gone', lastBad: 'gone', lastLive: '2026-11-20' };
+  assert.deepEqual(plain(core.nextUrlState(prev, 'live', TODAY, cfg())), { lastTried: TODAY, strikes: 0, lastVerdict: 'live', lastBad: null, lastLive: TODAY, ownerHold: null });
 });
 
 test('nextUrlState: gone adds one strike each time', () => {
   const one = plain(core.nextUrlState(fresh(), 'gone', '2026-11-25', cfg()));
-  assert.deepEqual(one, { lastTried: '2026-11-25', strikes: 1, lastVerdict: 'gone', lastBad: 'gone' });
+  assert.deepEqual(one, { lastTried: '2026-11-25', strikes: 1, lastVerdict: 'gone', lastBad: 'gone', lastLive: null, ownerHold: null });
   assert.equal(core.nextUrlState(one, 'gone', TODAY, cfg()).strikes, 2);
 });
 
 test('nextUrlState: sold needs no second look', () => {
-  assert.deepEqual(plain(core.nextUrlState(fresh(), 'sold', TODAY, cfg())), { lastTried: TODAY, strikes: 2, lastVerdict: 'sold', lastBad: 'sold' });
+  assert.deepEqual(plain(core.nextUrlState(fresh(), 'sold', TODAY, cfg())), { lastTried: TODAY, strikes: 2, lastVerdict: 'sold', lastBad: 'sold', lastLive: null, ownerHold: null });
   assert.equal(core.nextUrlState(fresh(), 'sold', TODAY, cfg({ STRIKES_TO_ARCHIVE: 3 })).strikes, 3);
 });
 
-test('nextUrlState: blocked and error leave the strikes and their cause alone', () => {
-  const prev = { lastTried: '2026-11-25', strikes: 1, lastVerdict: 'gone', lastBad: 'gone' };
-  assert.deepEqual(plain(core.nextUrlState(prev, 'error', TODAY, cfg())), { lastTried: TODAY, strikes: 1, lastVerdict: 'error', lastBad: 'gone' });
-  assert.deepEqual(plain(core.nextUrlState(prev, 'blocked', TODAY, cfg())), { lastTried: TODAY, strikes: 1, lastVerdict: 'blocked', lastBad: 'gone' });
+test('nextUrlState: blocked and error leave the strikes, their cause and the last live day alone', () => {
+  const prev = { ...fresh(), lastTried: '2026-11-25', strikes: 1, lastVerdict: 'gone', lastBad: 'gone', lastLive: '2026-11-20' };
+  assert.deepEqual(plain(core.nextUrlState(prev, 'error', TODAY, cfg())), { lastTried: TODAY, strikes: 1, lastVerdict: 'error', lastBad: 'gone', lastLive: '2026-11-20', ownerHold: null });
+  assert.deepEqual(plain(core.nextUrlState(prev, 'blocked', TODAY, cfg())), { lastTried: TODAY, strikes: 1, lastVerdict: 'blocked', lastBad: 'gone', lastLive: '2026-11-20', ownerHold: null });
 });
 
 test('nextUrlState: a link with no history starts from zero', () => {
-  assert.deepEqual(plain(core.nextUrlState(undefined, 'gone', TODAY, cfg())), { lastTried: TODAY, strikes: 1, lastVerdict: 'gone', lastBad: 'gone' });
+  assert.deepEqual(plain(core.nextUrlState(undefined, 'gone', TODAY, cfg())), { lastTried: TODAY, strikes: 1, lastVerdict: 'gone', lastBad: 'gone', lastLive: null, ownerHold: null });
+});
+
+test('wasLive: a link seen live with no strike since, even after an error night', () => {
+  const live = core.nextUrlState(fresh(), 'live', '2026-11-24', cfg());
+  assert.equal(core.wasLive(live), true);
+  assert.equal(core.wasLive(core.nextUrlState(live, 'error', '2026-11-25', cfg())), true);
+  assert.equal(core.wasLive(core.nextUrlState(live, 'gone', '2026-11-25', cfg())), false);
+  assert.equal(core.wasLive(fresh()), false);
+  assert.equal(core.wasLive(core.nextUrlState(fresh(), 'error', TODAY, cfg())), false);
+  assert.equal(core.wasLive(undefined), false);
+});
+
+test('ownerConfirms clears the strikes and starts a hold', () => {
+  const struck = { ...fresh(), lastTried: '2026-11-25', strikes: 2, lastVerdict: 'sold', lastBad: 'sold' };
+  assert.deepEqual(plain(core.ownerConfirms(struck, TODAY)), { lastTried: '2026-11-25', strikes: 0, lastVerdict: 'sold', lastBad: null, lastLive: null, ownerHold: TODAY });
+  assert.deepEqual(plain(core.ownerConfirms(undefined, TODAY)), { ...fresh(), ownerHold: TODAY });
+});
+
+test('nextUrlState: while the owner hold lasts, sold and gone add no strike', () => {
+  const held = core.ownerConfirms(undefined, '2026-11-20');
+  const sold = plain(core.nextUrlState(held, 'sold', TODAY, cfg()));
+  assert.deepEqual([sold.strikes, sold.lastBad, sold.lastVerdict, sold.ownerHold], [0, null, 'sold', '2026-11-20']);
+  assert.equal(core.nextUrlState(held, 'gone', TODAY, cfg()).strikes, 0);
+  assert.equal(core.nextUrlState(core.ownerConfirms(undefined, '2026-11-05'), 'gone', TODAY, cfg()).strikes, 0); // day 21: still held
+});
+
+test('nextUrlState: once the owner hold has run out, the checker counts again', () => {
+  const lapsed = core.ownerConfirms(undefined, '2026-11-04'); // 22 days ago
+  assert.equal(core.nextUrlState(lapsed, 'gone', TODAY, cfg()).strikes, 1);
+  assert.equal(core.nextUrlState(lapsed, 'sold', TODAY, cfg()).strikes, 2);
 });
 
 const verdicts = (gone, live) => [...Array(gone).fill('gone'), ...Array(live).fill('live')];
@@ -403,6 +466,23 @@ test('rowAction: a missing or unreadable first-seen date never archives', () => 
 
 test('rowAction: an unreadable last-checked date is ignored, not treated as old', () => {
   assert.equal(core.rowAction(row({ firstSeen: '2026-11-20', lastChecked: 'yesterday' }), undefined, TODAY, cfg()).action, 'keep');
+});
+
+test('rowAction: a last-checked value that is there but unreadable never lets the row expire', () => {
+  const got = plain(core.rowAction(row({ firstSeen: '2026-09-01', lastChecked: 'last Tuesday' }), undefined, TODAY, cfg()));
+  assert.deepEqual(got, { action: 'keep', reason: 'unreadable-last-checked', lastChecked: 'last Tuesday' });
+});
+
+test('rowAction: a hand-typed last-checked date is understood', () => {
+  assert.equal(core.rowAction(row({ firstSeen: '2026-09-01', lastChecked: '25 Nov 2026' }), undefined, TODAY, cfg()).reason, 'within-shelf-life');
+  assert.equal(core.rowAction(row({ firstSeen: '2026-09-01', lastChecked: '11/25/2026' }), undefined, TODAY, cfg()).reason, 'within-shelf-life');
+});
+
+test('rowAction: strikes do not archive a link the owner is holding', () => {
+  const held = state({ strikes: 2, lastVerdict: 'sold', lastBad: 'sold', ownerHold: '2026-11-20' });
+  assert.equal(core.rowAction(row({ url: IRISH, lastChecked: '2026-11-20' }), held, TODAY, cfg()).action, 'keep');
+  const lapsed = state({ strikes: 2, lastVerdict: 'sold', lastBad: 'sold', ownerHold: '2026-11-01' });
+  assert.equal(core.rowAction(row({ url: IRISH, lastChecked: '2026-11-20' }), lapsed, TODAY, cfg()).reason, 'source-sold');
 });
 
 const archives = (n, reason = 'expired-unverified') => Array.from({ length: n }, (_, i) => ({ id: i, reason }));

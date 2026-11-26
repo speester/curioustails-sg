@@ -1,0 +1,440 @@
+// Overseas listing freshness: decision logic.
+//
+// Pure functions only. No SpreadsheetApp, no UrlFetchApp, no Node APIs and no URL class
+// (Apps Script has none). Main.gs supplies the sheet, the network and the clock.
+// Tested from Node: npm run test:overseas-freshness
+//
+// Dates are 'YYYY-MM-DD' text everywhere.
+
+var FRESHNESS_DEFAULTS = {
+  // Sites whose servers and robots.txt let a plain script read a listing page.
+  CHECK_HOSTS: ['dogsforsaleireland.ie', 'doggo.com.au'],
+  // Sites that block scripts or disallow them in robots.txt. Never requested, even if a
+  // later edit puts one of them in CHECK_HOSTS by mistake.
+  NEVER_FETCH_HOSTS: ['dogzonline.com.au', 'gumtree.com.au', 'petsforhomes.com.au', 'rightpaw.com.au'],
+  DAILY_BUDGET: 60,          // links checked per night, oldest-checked first
+  SPACING_MS: 2000,          // pause between two requests to one site
+  STRIKES_TO_ARCHIVE: 2,     // nights a link must look gone before its rows are archived
+  SHELF_DAYS: 21,            // days a row may stay with nobody confirming it (owner, 2026-11-26)
+  BACKLOG: 'STAGGER',        // rows already in the sheet at install: oldest puppies leave first
+  MAX_ARCHIVE_PER_RUN: 60,   // a bad night can never remove more than this
+  MAX_ARCHIVE_SHARE: 0.25,   // ...or more than this share of the sheet
+  OUTAGE_SHARE: 0.5,         // more than this share of a site suddenly gone = site trouble, not sales
+  RUN_SECONDS: 270           // stop fetching after this long; the rest waits for tomorrow
+};
+
+// ---- dates ------------------------------------------------------------------------------
+
+function pad2_(n) {
+  return (n < 10 ? '0' : '') + n;
+}
+
+// 'YYYY-MM-DD' when y-m-d is a real calendar date, else null.
+function ymd_(y, m, d) {
+  var t = new Date(Date.UTC(y, m - 1, d));
+  if (isNaN(t.getTime()) || t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return y + '-' + pad2_(m) + '-' + pad2_(d);
+}
+
+function isDate_(v) {
+  return Object.prototype.toString.call(v) === '[object Date]';
+}
+
+// Reads a date in any shape the sheet or its feed hands over: a Sheets serial number,
+// a Date, day-first text (10/08/2026) or ISO text. Returns 'YYYY-MM-DD' or null.
+function parseSheetDate(value) {
+  if (value === null || value === undefined) return null;
+  if (isDate_(value)) {
+    if (isNaN(value.getTime())) return null;
+    return ymd_(value.getFullYear(), value.getMonth() + 1, value.getDate());
+  }
+  var s = String(value).trim();
+  if (!s) return null;
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(s);
+  if (m) return ymd_(+m[1], +m[2], +m[3]);
+  m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})$/.exec(s);
+  if (m) return ymd_(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    var serial = Math.floor(Number(s));
+    if (serial < 20000 || serial > 80000) return null;
+    var t = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+    return ymd_(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+  }
+  return null;
+}
+
+function dateMs_(value) {
+  var p = parseSheetDate(value);
+  if (!p) return NaN;
+  var a = p.split('-');
+  return Date.UTC(+a[0], +a[1] - 1, +a[2]);
+}
+
+// Whole days from a to b. NaN when either date is unreadable.
+function daysBetween(a, b) {
+  return Math.round((dateMs_(b) - dateMs_(a)) / 86400000);
+}
+
+function addDays(ymd, n) {
+  var t = new Date(dateMs_(ymd) + n * 86400000);
+  return ymd_(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}
+
+// ---- URLs (no URL class in Apps Script) ---------------------------------------------------
+
+// Splits an http(s) URL into its parts. Returns null for anything else.
+function splitUrl_(url) {
+  var m = /^(https?):\/\/([^\/?#]*)([^?#]*)(\?[^#]*)?/i.exec(String(url === null || url === undefined ? '' : url).trim());
+  if (!m) return null;
+  var authority = m[2];
+  var at = authority.lastIndexOf('@');
+  if (at !== -1) authority = authority.slice(at + 1);
+  authority = authority.toLowerCase();
+  var host = authority.replace(/:\d*$/, '');
+  if (!/^[a-z0-9.-]+$/.test(host) || host.indexOf('.') === -1) return null;
+  return { scheme: m[1].toLowerCase(), authority: authority, host: host, path: m[3] || '/', query: m[4] || '' };
+}
+
+// Host name in lower case without "www.", or null.
+function hostOf(url) {
+  var p = splitUrl_(url);
+  return p ? p.host.replace(/^www\./, '') : null;
+}
+
+function pathOf(url) {
+  var p = splitUrl_(url);
+  return p ? p.path : null;
+}
+
+function hostListed_(host, list) {
+  for (var i = 0; i < list.length; i++) {
+    var h = String(list[i]).toLowerCase();
+    if (host === h || host.slice(-(h.length + 1)) === '.' + h) return true;
+  }
+  return false;
+}
+
+// 'check' when a script may open this listing, else 'shelf-only'. Never-fetch always wins.
+function classifyUrl(url, cfg) {
+  var host = hostOf(url);
+  if (!host) return 'shelf-only';
+  if (hostListed_(host, cfg.NEVER_FETCH_HOSTS)) return 'shelf-only';
+  return hostListed_(host, cfg.CHECK_HOSTS) ? 'check' : 'shelf-only';
+}
+
+// Where a redirect points, as an absolute http(s) URL, or null.
+function resolveUrl(base, location) {
+  var loc = String(location === null || location === undefined ? '' : location).trim();
+  var b = splitUrl_(base);
+  if (!loc || !b) return null;
+  if (/^https?:\/\//i.test(loc)) return splitUrl_(loc) ? loc : null;
+  if (/^[a-z][a-z0-9+.\-]*:/i.test(loc)) return null; // mailto:, javascript:, ...
+  var origin = b.scheme + '://' + b.authority;
+  if (loc.slice(0, 2) === '//') return splitUrl_(b.scheme + ':' + loc) ? b.scheme + ':' + loc : null;
+  if (loc.charAt(0) === '/') return origin + loc;
+  if (loc.charAt(0) === '?') return origin + b.path + loc;
+  return origin + b.path.replace(/[^\/]*$/, '') + loc;
+}
+
+// ---- which links tonight ------------------------------------------------------------------
+
+// states: { [url]: { lastTried } } for 'check' links only. Never-tried links first, then the
+// longest-untried; a link already tried today waits for tomorrow. At most DAILY_BUDGET.
+// With more links than the budget this is the rotation: budget 60 covers 420 links a week.
+function pickBatch(states, today, cfg) {
+  var due = [];
+  for (var url in states) {
+    if (!Object.prototype.hasOwnProperty.call(states, url)) continue;
+    var tried = parseSheetDate(states[url] && states[url].lastTried);
+    if (tried === today) continue;
+    due.push({ url: url, tried: tried || '' });
+  }
+  due.sort(function (a, b) {
+    if (a.tried !== b.tried) return a.tried < b.tried ? -1 : 1;
+    return a.url < b.url ? -1 : a.url > b.url ? 1 : 0;
+  });
+  return due.slice(0, cfg.DAILY_BUDGET).map(function (d) {
+    return d.url;
+  });
+}
+
+// ---- robots.txt ---------------------------------------------------------------------------
+
+// Allow / Disallow rules of the generic "User-agent: *" group.
+function robotsRules_(robotsTxt) {
+  var rules = [];
+  var lines = String(robotsTxt === null || robotsTxt === undefined ? '' : robotsTxt).split(/\r?\n/);
+  var agents = [];
+  var groupHasRules = false;
+  for (var i = 0; i < lines.length; i++) {
+    var m = /^([A-Za-z\-]+)\s*:\s*(.*)$/.exec(lines[i].replace(/#.*$/, '').trim());
+    if (!m) continue;
+    var key = m[1].toLowerCase();
+    var value = m[2].trim();
+    if (key === 'user-agent') {
+      if (groupHasRules) {
+        agents = [];
+        groupHasRules = false;
+      }
+      agents.push(value.toLowerCase());
+    } else if (key === 'allow' || key === 'disallow') {
+      groupHasRules = true;
+      if (value && agents.indexOf('*') !== -1) rules.push({ allow: key === 'allow', pattern: value });
+    }
+  }
+  return rules;
+}
+
+function robotsPatternMatches_(pattern, path) {
+  var anchored = pattern.charAt(pattern.length - 1) === '$';
+  var body = anchored ? pattern.slice(0, -1) : pattern;
+  var source = body.split('*').map(function (part) {
+    return part.replace(/[.+?^${}()|[\]\\\/]/g, '\\$&');
+  }).join('.*');
+  return new RegExp('^' + source + (anchored ? '$' : '')).test(path);
+}
+
+// May a generic client request this path? Longest matching rule wins; Allow wins a tie.
+function robotsAllows(robotsTxt, path) {
+  var rules = robotsRules_(robotsTxt);
+  var best = null;
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    if (!robotsPatternMatches_(r.pattern, path)) continue;
+    if (!best || r.pattern.length > best.pattern.length || (r.pattern.length === best.pattern.length && r.allow)) best = r;
+  }
+  return best ? best.allow : true;
+}
+
+// ---- judging one fetched page ---------------------------------------------------------------
+
+var ENTITY_NAMES_ = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '-', mdash: '-', rsquo: "'", lsquo: "'" };
+
+function entityChar_(code) {
+  if (code === 8216 || code === 8217) return "'";
+  if (code === 8211 || code === 8212) return '-';
+  if (code === 8220 || code === 8221) return '"';
+  if (code === 160) return ' ';
+  return String.fromCharCode(code);
+}
+
+// Text of the page <title>, entities decoded, spaces collapsed. '' when there is none.
+function extractTitle(html) {
+  var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html === null || html === undefined ? '' : html).slice(0, 200000));
+  if (!m) return '';
+  return m[1]
+    .replace(/&#(\d+);/g, function (_, n) {
+      return entityChar_(+n);
+    })
+    .replace(/&([a-z]+);/gi, function (whole, name) {
+      var c = ENTITY_NAMES_[name.toLowerCase()];
+      return c === undefined ? whole : c;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+var CHALLENGE_TITLE_ = /just a moment|browser challenge|attention required|access denied|verify you are human/i;
+var NOT_FOUND_TITLE_ = /\bnot found\b|^\s*404\b/i;
+
+// Same rule as scripts/imports/adapters/dfsi.mjs hasSoldToken: the whole word "sold" in the
+// title, or a slug segment that is exactly "sold". "Unsold" and "soldier" do not count.
+function hasSoldToken_(title, url) {
+  if (/\bsold\b/i.test(title || '')) return true;
+  var segments = (pathOf(url) || '').split('/').filter(function (s) {
+    return s;
+  });
+  var slug = segments.length ? segments[segments.length - 1] : '';
+  return slug.toLowerCase().split(/[^a-z0-9]+/).indexOf('sold') !== -1;
+}
+
+// What one fetched listing page tells us. r = { status, finalUrl, title, requestedUrl }.
+// 'blocked' means the site refused the script: the caller stops that site for the run.
+function judgeFetch(host, r) {
+  var status = Number(r && r.status) || 0;
+  var title = String((r && r.title) || '');
+  if (status === 401 || status === 403 || status === 429 || status === 451) return 'blocked';
+  if (CHALLENGE_TITLE_.test(title)) return 'blocked';
+  if (status === 404 || status === 410) return 'gone';
+  if (status < 200 || status >= 300) return 'error';
+
+  var requested = (r && r.requestedUrl) || '';
+  var finalUrl = (r && r.finalUrl) || requested;
+  var requestedHost = hostOf(requested);
+  var finalHost = hostOf(finalUrl);
+  if (requestedHost && finalHost && requestedHost !== finalHost) return 'error'; // landed on another site
+  if (NOT_FOUND_TITLE_.test(title)) return 'gone'; // removed ad that still answers 200
+  var requestedPath = pathOf(requested) || '/';
+  var finalPath = pathOf(finalUrl) || '/';
+  if (requestedPath !== '/' && finalPath === '/') return 'gone'; // redirected to the home page
+
+  if (String(host || '').toLowerCase().replace(/^www\./, '') === 'dogsforsaleireland.ie') {
+    if (finalPath.indexOf('/ad/') !== 0) return 'gone'; // redirected to a category page
+    if (hasSoldToken_(title, finalUrl) || hasSoldToken_('', requested)) return 'sold';
+  }
+  return 'live';
+}
+
+// ---- verdicts into row actions ----------------------------------------------------------------
+
+// Per-link memory kept between runs: { lastTried, strikes, lastVerdict, lastBad }.
+// lastBad remembers why the strikes are there ('sold' | 'gone'), so a later error night
+// does not blur the archive reason.
+function nextUrlState(prev, verdict, today, cfg) {
+  var c = cfg || FRESHNESS_DEFAULTS;
+  var s = {
+    lastTried: today,
+    strikes: Number(prev && prev.strikes) || 0,
+    lastVerdict: verdict,
+    lastBad: (prev && prev.lastBad) || null
+  };
+  if (verdict === 'live') {
+    s.strikes = 0;
+    s.lastBad = null;
+  } else if (verdict === 'gone') {
+    s.strikes += 1;
+    s.lastBad = 'gone';
+  } else if (verdict === 'sold') {
+    s.strikes = Math.max(s.strikes, c.STRIKES_TO_ARCHIVE); // explicit: no second look needed
+    s.lastBad = 'sold';
+  }
+  return s; // 'blocked' and 'error' change nothing but lastTried and lastVerdict
+}
+
+// verdicts: tonight's verdicts for links on one site that were live at their last check.
+// More than OUTAGE_SHARE of them gone at once is site trouble; the caller records no strikes.
+function hostLooksDown(verdicts, cfg) {
+  var total = verdicts ? verdicts.length : 0;
+  if (total < 6) return false;
+  var gone = 0;
+  for (var i = 0; i < total; i++) if (verdicts[i] === 'gone') gone++;
+  return gone / total > cfg.OUTAGE_SHARE;
+}
+
+// Puppy age in weeks: from the date of birth when there is one, else from text like "8 weeks".
+function ageWeeksOf(dobValue, ageText, today) {
+  var dob = parseSheetDate(dobValue);
+  if (dob) {
+    var days = daysBetween(dob, today);
+    return days >= 0 ? days / 7 : null;
+  }
+  var m = /^\s*(\d+(?:\.\d+)?)\s*w/i.exec(String(ageText === null || ageText === undefined ? '' : ageText));
+  return m ? Number(m[1]) : null;
+}
+
+// First-seen date for a row that was already in the sheet at install (it has no real one).
+// STAGGER: 16 weeks and older get 7 days, 12 to 16 weeks get 14, the rest the full shelf life.
+function seedFirstSeen(ageWeeks, today, cfg) {
+  if (cfg.BACKLOG !== 'STAGGER') return today;
+  var age = Number(ageWeeks);
+  if (ageWeeks === null || ageWeeks === undefined || isNaN(age)) return today;
+  var daysLeft = age >= 16 ? 7 : age >= 12 ? 14 : cfg.SHELF_DAYS;
+  var daysUsed = Math.max(0, cfg.SHELF_DAYS - daysLeft);
+  return daysUsed ? addDays(today, -daysUsed) : today;
+}
+
+// The date the shelf-life clock runs from: the later of first seen and last confirmed.
+// null when the row has no readable first-seen date.
+function shelfBase(row) {
+  var first = parseSheetDate(row.firstSeen);
+  if (!first) return null;
+  var last = parseSheetDate(row.lastChecked);
+  return last && last > first ? last : first;
+}
+
+// What to do with one row tonight. row = { url, firstSeen, lastChecked, check };
+// urlState is the per-link memory of its listing page (undefined when never checked).
+function rowAction(row, urlState, today, cfg) {
+  var check = String(row.check === null || row.check === undefined ? '' : row.check).trim().toLowerCase();
+  var lastChecked = row.lastChecked === null || row.lastChecked === undefined ? '' : row.lastChecked;
+  if (check === 'sold') return { action: 'archive', reason: 'owner-sold', lastChecked: lastChecked };
+  if (check === 'gone') return { action: 'archive', reason: 'owner-gone', lastChecked: lastChecked };
+  if (check === 'live') return { action: 'keep', reason: 'owner-live', lastChecked: today };
+
+  if (urlState && classifyUrl(row.url, cfg) === 'check') {
+    if (Number(urlState.strikes) >= cfg.STRIKES_TO_ARCHIVE) {
+      return { action: 'archive', reason: urlState.lastBad === 'sold' ? 'source-sold' : 'source-gone', lastChecked: lastChecked };
+    }
+    if (urlState.lastVerdict === 'live' && urlState.lastTried === today) {
+      return { action: 'keep', reason: 'checked-live', lastChecked: today };
+    }
+  }
+
+  var base = shelfBase(row);
+  if (!base) return { action: 'keep', reason: 'no-first-seen', lastChecked: lastChecked }; // never archive on a missing date
+  if (daysBetween(base, today) > cfg.SHELF_DAYS) return { action: 'archive', reason: 'expired-unverified', lastChecked: lastChecked };
+  return { action: 'keep', reason: 'within-shelf-life', lastChecked: lastChecked };
+}
+
+var ARCHIVE_ORDER_ = { 'owner-sold': 0, 'owner-gone': 0, 'source-sold': 1, 'source-gone': 2, 'expired-unverified': 3 };
+
+// Archive candidates in the order they should go when a cap applies: what the source said
+// first, then the rows nobody has confirmed for longest. items = [{ reason, base, ... }].
+function sortArchive(list) {
+  return list
+    .map(function (item, i) {
+      return { item: item, i: i };
+    })
+    .sort(function (a, b) {
+      var ra = ARCHIVE_ORDER_[a.item.reason];
+      var rb = ARCHIVE_ORDER_[b.item.reason];
+      if (ra === undefined) ra = 9;
+      if (rb === undefined) rb = 9;
+      if (ra !== rb) return ra - rb;
+      var ba = a.item.base || '';
+      var bb = b.item.base || '';
+      if (ba !== bb) return ba < bb ? -1 : 1;
+      return a.i - b.i;
+    })
+    .map(function (w) {
+      return w.item;
+    });
+}
+
+// The nightly safety limit. A bug or a bad night can remove at most MAX_ARCHIVE_PER_RUN rows
+// and at most MAX_ARCHIVE_SHARE of the sheet; the rest is held for the next run.
+function capArchive(actions, totalRows, cfg) {
+  var limit = Math.min(cfg.MAX_ARCHIVE_PER_RUN, Math.max(1, Math.floor(totalRows * cfg.MAX_ARCHIVE_SHARE)));
+  return { allowed: actions.slice(0, limit), held: actions.slice(limit), capHit: actions.length > limit };
+}
+
+// ---- settings typed by the owner ----------------------------------------------------------------
+
+function intSetting_(raw, key, min, max, fallback, notes) {
+  if (!Object.prototype.hasOwnProperty.call(raw, key)) return fallback;
+  var text = String(raw[key] === null || raw[key] === undefined ? '' : raw[key]).trim();
+  if (!text) return fallback;
+  var n = Number(text);
+  if (isNaN(n) || Math.floor(n) !== n || n < min || n > max) {
+    notes.push(key + ' "' + text + '" is not a whole number from ' + min + ' to ' + max + '; using ' + fallback);
+    return fallback;
+  }
+  return n;
+}
+
+// pairs: [[name, value], ...] from the settings tab. Anything unreadable falls back to the
+// built-in value, and an unreadable MODE falls back to DRY-RUN (the one that removes nothing).
+function readSettings(pairs, defaults) {
+  var cfg = {};
+  for (var k in defaults) if (Object.prototype.hasOwnProperty.call(defaults, k)) cfg[k] = defaults[k];
+  var raw = {};
+  for (var i = 0; i < (pairs ? pairs.length : 0); i++) {
+    var name = String(pairs[i][0] === null || pairs[i][0] === undefined ? '' : pairs[i][0]).trim().toUpperCase();
+    if (name) raw[name] = pairs[i][1];
+  }
+  var notes = [];
+  var mode = 'DRY-RUN';
+  if (Object.prototype.hasOwnProperty.call(raw, 'MODE')) {
+    var m = String(raw.MODE).trim().toUpperCase().replace(/[\s_]+/g, '-');
+    if (m === 'LIVE' || m === 'OFF' || m === 'DRY-RUN') mode = m;
+    else notes.push('MODE "' + String(raw.MODE).trim() + '" is not DRY-RUN, LIVE or OFF; using DRY-RUN');
+  }
+  cfg.SHELF_DAYS = intSetting_(raw, 'SHELF_DAYS', 7, 90, defaults.SHELF_DAYS, notes);
+  cfg.DAILY_BUDGET = intSetting_(raw, 'DAILY_BUDGET', 1, 200, defaults.DAILY_BUDGET, notes);
+  if (Object.prototype.hasOwnProperty.call(raw, 'BACKLOG')) {
+    var b = String(raw.BACKLOG === null || raw.BACKLOG === undefined ? '' : raw.BACKLOG).trim().toUpperCase();
+    if (b === 'STAGGER' || b === 'FULL') cfg.BACKLOG = b;
+    else if (b) notes.push('BACKLOG "' + b + '" is not STAGGER or FULL; using ' + defaults.BACKLOG);
+  }
+  return { mode: mode, cfg: cfg, notes: notes };
+}

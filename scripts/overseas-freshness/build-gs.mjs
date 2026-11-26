@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './load-gs.mjs';
 
-export const DIST = join(ROOT, 'dist', 'overseas-freshness.gs');
+// Not "dist/": the repo's .gitignore ignores every dist folder, and this file must be committed.
+export const DIST = join(ROOT, 'paste', 'overseas-freshness.gs');
 
 export function buildText() {
   const read = (name) => readFileSync(join(ROOT, 'gas', name), 'utf8').replace(/\r\n/g, '\n').trimEnd();

@@ -428,6 +428,13 @@ test('capArchive: never more than a quarter of the sheet in one run', () => {
   assert.equal(got.capHit, true);
 });
 
+test('capArchive: on a small sheet the limit is 10 rows, not a quarter of very little', () => {
+  const got = core.capArchive(archives(12), 20, cfg()); // a quarter of 20 is only 5
+  assert.equal(got.allowed.length, 10);
+  assert.equal(got.held.length, 2);
+  assert.equal(core.capArchive(archives(2), 6, cfg()).allowed.length, 2);
+});
+
 test('capArchive: a tiny sheet can still lose one row a night', () => {
   assert.equal(core.capArchive(archives(1), 3, cfg()).allowed.length, 1);
   assert.equal(core.capArchive([], 690, cfg()).capHit, false);

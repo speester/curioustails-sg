@@ -19,6 +19,7 @@ var FRESHNESS_DEFAULTS = {
   BACKLOG: 'STAGGER',        // rows already in the sheet at install: oldest puppies leave first
   MAX_ARCHIVE_PER_RUN: 60,   // a bad night can never remove more than this
   MAX_ARCHIVE_SHARE: 0.25,   // ...or more than this share of the sheet
+  MIN_ARCHIVE_PER_RUN: 10,   // ...but a small sheet may always lose up to this many
   OUTAGE_SHARE: 0.5,         // more than this share of a site suddenly gone = site trouble, not sales
   RUN_SECONDS: 270           // stop fetching after this long; the rest waits for tomorrow
 };
@@ -392,9 +393,11 @@ function sortArchive(list) {
 }
 
 // The nightly safety limit. A bug or a bad night can remove at most MAX_ARCHIVE_PER_RUN rows
-// and at most MAX_ARCHIVE_SHARE of the sheet; the rest is held for the next run.
+// and at most MAX_ARCHIVE_SHARE of the sheet; the rest is held for the next run. A quarter
+// of a very small sheet is next to nothing, so the share never limits below MIN_ARCHIVE_PER_RUN.
 function capArchive(actions, totalRows, cfg) {
-  var limit = Math.min(cfg.MAX_ARCHIVE_PER_RUN, Math.max(1, Math.floor(totalRows * cfg.MAX_ARCHIVE_SHARE)));
+  var share = Math.max(cfg.MIN_ARCHIVE_PER_RUN || 1, Math.floor(totalRows * cfg.MAX_ARCHIVE_SHARE));
+  var limit = Math.min(cfg.MAX_ARCHIVE_PER_RUN, share);
   return { allowed: actions.slice(0, limit), held: actions.slice(limit), capHit: actions.length > limit };
 }
 

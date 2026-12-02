@@ -22,9 +22,15 @@ import budgetFlatlay from '../../assets/guides/4-puppy-budget-planning-flatlay.w
 import kitFlatlay from '../../assets/pricing/2-puppy-starter-kit-value-flatlay-home.webp';
 import ExpertQuote from '../../components/ExpertQuote.astro';
 
-const title = 'Puppy Cost Singapore: Full First-Year Budget | Curious Tails';
+import { OVERALL_LOW, fmtPrice } from '../../data/pricing';
+
+// War room 2026-12-02 (Phase 4): retitled to the ownership-cost query "how much does a dog cost in
+// singapore"; /pricing/ keeps "puppy price singapore". Old title: research/warroom/title-log.md.
+const title = 'How Much Does a Dog Cost in Singapore (2026) | Curious Tails';
 const description =
-  'How much does a puppy really cost in Singapore? From $70 adoption to a licensed shop at $3,288 all-in, plus the honest first-year budget on top.';
+  `A dog in Singapore costs its purchase price plus $1,200 to $3,500 in year-one running costs, about $100 to $290 a month. Buying: $70 adoption to $${fmtPrice(OVERALL_LOW)} all-in.`;
+const answerFirst =
+  `A dog in Singapore costs its purchase price plus $1,200 to $3,500 in first-year running costs, which is about $100 to $290 a month for a small breed. The purchase itself runs from a $70 adoption package to $${fmtPrice(OVERALL_LOW)} all-in at our licensed shop. This planner budgets both halves, line by line.`;
 
 const jumpLinks = [
   { label: 'Short Answer', href: '#short-answer' },
@@ -87,9 +93,9 @@ const schemas = [
 <BaseLayout updated={lastUpdated} {title} {description} canonicalPath="/first-time-owners/budget-guide" ogImage="/assets/guides/og-budget-guide.jpg">
   <Hero
     eyebrow="First-time owner guide · Decision 2"
-    h1="How Much Does a Puppy Cost in Singapore? The Full Year"
-    h1Accent="Full Year"
-    subhead="The purchase is one number; the first year is the budget. Here is the whole picture with real figures: purchase paths from $70 adoption to a licensed shop from $3,288 all-in, then $1,200 to $3,500 of running costs, structured so nothing later is a surprise."
+    h1="How Much Does a Dog Cost in Singapore? Your First-Year Budget"
+    h1Accent="First-Year Budget"
+    subhead={answerFirst}
     ctaLabel="WhatsApp us"
     ctaMessage="Hi! Budgeting for a puppy. Could you share current prices and what's included?"
     secondaryCtaLabel="See the year totals"

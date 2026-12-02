@@ -26,11 +26,25 @@ import { LISTED } from '../../data/hdb-checker';
 
 const monthStamp = new Date().toLocaleString('en-SG', { month: 'long', year: 'numeric' });
 
-const title = 'HDB-Approved Dog Breeds List (2026): Every Breed + Rules';
+// War room 2026-12-02 (Phase 3): the breed count is read from the HDB table data, never typed.
+const LISTED_COUNT = LISTED.length;
+const title = `HDB-Approved Dog Breeds List (2026): All ${LISTED_COUNT} Breeds + Rules`;
 const description =
-  'Full HDB-approved dog breeds list for 2026, grouped so you can check yours fast. Plus the one-dog rule, the $4,000 fine, Project ADORE and what to do next.';
+  `HDB flats allow one dog from ${LISTED_COUNT} approved small breeds and their crosses. Golden Retrievers, Corgis, Border Collies and Beagles are not allowed. Full 2026 list.`;
+const answerFirst =
+  `HDB flats may keep one dog, and it must be one of the ${LISTED_COUNT} small breeds on HDB's approved list or a cross of two of them, such as a Cavapoo or Maltipoo. Golden Retrievers, Border Collies, Corgis, Beagles and Shiba Inus are not allowed, and breaking the rule risks a fine of up to $4,000.`;
 
 const faqItems = [
+  {
+    question: 'What dogs are allowed in HDB flats?',
+    answer:
+      `Only the ${LISTED_COUNT} small breeds on HDB's approved table, and crosses of two of them, one dog per flat. The full A-to-Z table is on this page. Popular picks include the Maltese, Toy Poodle, Shih Tzu, Miniature Dachshund, Chihuahua, and crosses such as the Cavapoo and Maltipoo.`,
+  },
+  {
+    question: 'Is a Shiba Inu allowed in HDB?',
+    answer:
+      'No. The Shiba Inu is not on HDB\'s approved list at any size, so it needs private housing. If you want the Shiba\'s calm, clean, independent character in a flat, look at an approved breed with a similar temperament instead, or ask us to match one to your weekday routine.',
+  },
   {
     question: 'Why is a Beagle not allowed in HDB?',
     answer:
@@ -110,7 +124,7 @@ const schemas = [
     eyebrow="First-time owner guide · Decision 1"
     h1="The Complete HDB-Approved Dog Breeds List, Explained"
     h1Accent="HDB-Approved"
-    subhead="One dog per flat, from an approved list of small breeds and crosses, with fines up to $4,000 for getting it wrong. Here's the list made usable: grouped, explained, with honest answers on crosses, appeals, and what to do when your dream breed isn't on it."
+    subhead={answerFirst}
     ctaLabel="WhatsApp us"
     ctaMessage="Hi! I'm in an HDB flat. Which of your breeds would suit us?"
     secondaryCtaLabel="Jump to the list"
@@ -131,7 +145,7 @@ const schemas = [
     <ScatterFloat />
     <DefBox
       term="What are the HDB dog rules?"
-      definition="HDB flats may keep one dog, and it must be from HDB's approved list of around 62 small breeds and their crosses, such as the Bichon Frise, Toy Poodle, Maltese, Miniature Dachshund, and Chihuahua. Non-approved breeds like Corgis, Shiba Inus, and Golden Retrievers are not allowed in flats, and non-compliance can draw a fine of up to $4,000."
+      definition={`HDB flats may keep one dog, and it must be from HDB's approved list of ${LISTED_COUNT} small breeds and their crosses, such as the Bichon Frise, Toy Poodle, Maltese, Miniature Dachshund, and Chihuahua. Non-approved breeds like Corgis, Shiba Inus, and Golden Retrievers are not allowed in flats, and non-compliance can draw a fine of up to $4,000.`}
       bridge="The official list lives on HDB's site and is linked below; this page's job is to make it usable: what the groups mean, where the popular crosses stand, and the honest options when your heart is set on a breed that isn't on it."
       citationLabel="See the official list on HDB's keeping-pets page"
       citationHref="https://www.hdb.gov.sg/managing-my-home/home-ownership/keeping-pets"
@@ -164,7 +178,7 @@ const schemas = [
     <ComparisonSplit
       heading="The Approved List, Grouped So It’s Actually Usable"
       headingAccent="Usable"
-      subhead="Around 62 breeds qualify. Instead of an A-to-Z dump, here they are by what they're like to live with."
+      subhead={`${LISTED_COUNT} breeds qualify. Instead of an A-to-Z dump, here they are by what they're like to live with.`}
       mode="table"
       tableHeaders={['Group', 'Familiar examples', 'Live-with notes']}
       rows={[
@@ -183,7 +197,7 @@ const schemas = [
   </div>
 
   <SortableTable
-    heading="All 61 HDB-Approved Breeds, A to Z"
+    heading={`All ${LISTED_COUNT} HDB-Approved Breeds, A to Z`}
     headingAccent="HDB-Approved"
     subhead="The full HDB table in one place. Click a column to sort. Breed names link to our own page wherever we carry the breed."
     headers={['Breed', 'Notes on the HDB table', 'Our breed page']}
@@ -199,6 +213,13 @@ const schemas = [
       The table also covers crosses of any two breeds on it. To check a specific cross, or a size such as Toy versus Standard Poodle, use the <a href="/first-time-owners/hdb-breed-checker/" class="underline underline-offset-2 text-[var(--color-accent-hover)]">HDB breed checker</a>.
     </p>
   </div>
+
+  <BannerRibbon
+    heading="HDB-approved puppies in our care today"
+    body="Every puppy on our live list shows its breed, age and all-in price, and our small breeds and crosses (Cavapoo, Maltipoo, Maltese, Mini Dachshund, Chihuahua and more) are all on the HDB table."
+    ctaLabel="See available puppies"
+    ctaHref="/available-puppies/"
+  />
 
   <CloudDivider fillClass="fill-[var(--color-mint-100)]" />
   <CaptionedBlock heading="Where the Popular Crosses Stand" imageAlt="Mini Dachshund puppy, an HDB-approved breed for Singapore flats" imageSrc={dachshundPortrait} variant="mid" imagePosition="right">

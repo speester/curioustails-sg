@@ -72,9 +72,11 @@ import cockapooPortrait from '../assets/cockapoo/2-cockapoo-apricot-portrait.web
 import ExpertQuote from '../components/ExpertQuote.astro';
 import '../styles/diecut.css';
 
-const title = 'Puppies for Sale Singapore | AVS Licensed, From $3,288 All-In';
+// War room 2026-12-02 (Task 2.1): exact-match "Puppies for Sale in Singapore"; the price-from
+// figure is read from src/data/pricing.ts, never typed. Old title: research/warroom/title-log.md.
+const title = `Puppies for Sale in Singapore | AVS Licensed, From $${fmtPrice(OVERALL_LOW)}`;
 const description =
-  'AVS licensed puppies for sale in Singapore, from $3,288 all-in: Cavapoo, Maltipoo, Corgi and 45 more breeds. $500+ starter kit and free delivery included.';
+  `AVS licensed puppies for sale in Singapore, from $${fmtPrice(OVERALL_LOW)} all-in: Cavapoo, Maltipoo, Corgi and ${BREED_COUNT - 3} more breeds. $500+ starter kit and free delivery included.`;
 
 const breeds = [
   {
@@ -365,7 +367,7 @@ const schemas = [
     ctaMessage="Hi! I'd like to ask about your puppies."
     secondaryCtaLabel="See available puppies & pricing"
     secondaryCtaHref="#puppies"
-    priceAnchor="From $3,288, all-in - starter kit, home delivery and first training lesson included."
+    priceAnchor={`${liveTotal > 0 ? `${liveTotal} puppies in our care today. ` : ''}From $${fmtPrice(OVERALL_LOW)}, all-in - starter kit, home delivery and first training lesson included.`}
     rating={site.reviews.rating}
     reviewCount={site.reviews.count}
     trustBadges={[`AVS licensed · ${site.license.avsNumber}`, `${site.reviews.count} five-star reviews`, '2+ years in Balestier']}

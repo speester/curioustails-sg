@@ -1,0 +1,353 @@
+---
+import { fileURLToPath } from 'node:url';
+import RelatedPosts from '../../components/RelatedPosts.astro';
+import { updatedFor } from '../../lib/page-updated';
+const lastUpdated = updatedFor(fileURLToPath(import.meta.url));
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import DefBox from '../../components/DefBox.astro';
+import CaptionedBlock from '../../components/CaptionedBlock.astro';
+import FinalCta from '../../components/FinalCta.astro';
+import FAQ from '../../components/FAQ.astro';
+import Schema from '../../components/Schema.astro';
+import PawTrail from '../../components/decor/PawTrail.astro';
+import { localBusinessSchema, personSchema, webPageSchema, faqPageSchema } from '../../lib/schema';
+import socialisationWalk from '../../assets/free-training/2-puppy-socialisation-window-walk.webp';
+import twoPuppiesPlay from '../../assets/about-us/4-two-puppies-play-socialised.webp';
+import hdbLivingRoom from '../../assets/home/9-small-breed-puppy-hdb-flat-living-room.webp';
+
+const title = 'Dog-Friendly Cafés in Singapore for a New Puppy (2026)';
+const description =
+  'Carry a new puppy into cafés from week one, paws down after the week-12 jab, dog runs after week 16. Plus 13 dog-friendly spots checked open in Dec 2026.';
+const datePublished = '2026-12-02';
+
+const linkClass = 'underline underline-offset-2 text-[var(--color-accent-hover)]';
+
+const cafes = [
+  {
+    name: 'Surrey Hills Grocer, One Holland Village',
+    address: '7 Holland Village Way, #03-29 to 33',
+    policy: 'Dogs may join you at indoor and outdoor tables.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'Sun Ray Cafe, Serangoon Gardens',
+    address: '79 Brighton Crescent',
+    policy: 'All pets, not just dogs, may dine indoors.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'Tembusu, Singapore Botanic Gardens',
+    address: '1 Cluny Road, Ginger Garden',
+    policy: 'Pets are allowed in the air-conditioned dining room. Newly opened in 2026.',
+    sourceLabel: 'Little Big Red Dot, Oct 2026',
+    sourceHref: 'https://littlebigreddot.com/botanic-gardens-ginger-garden-tembusu-bloomhouse-menus-prices-2026/',
+  },
+  {
+    name: 'The Garden Slug, Telok Kurau',
+    address: '55 Lorong L Telok Kurau, Bright Centre',
+    policy: 'Alfresco and air-conditioned seating for guests with pets.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'Wildseed Cafe at The Alkaff Mansion',
+    address: '10 Telok Blangah Green',
+    policy: 'Dogs welcome on the garden terrace and in the outdoor greenhouse. Ask for the terrace when booking.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'PRAIRIE by Craftsmen, Joo Chiat',
+    address: '462 Joo Chiat Road',
+    policy: 'Dogs welcome in the shaded alfresco area, with dog bowls provided.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'Nassim Hill Bakery Bistro Bar',
+    address: '56 Tanglin Road, #01-03, Tanglin Post Office',
+    policy: 'Pets in the alfresco area only. Note your dog when you book.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'Fico, East Coast Park',
+    address: '1300 East Coast Parkway, Area F',
+    policy: 'Pets welcome on the sheltered alfresco terrace only.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+  {
+    name: 'Tanjong Beach Club, Sentosa',
+    address: '120 Tanjong Beach Walk',
+    policy: 'Pets of all sizes on the beach and outdoor sections, on a leash.',
+    sourceLabel: 'Chope guide, Oct 2026',
+    sourceHref: 'https://www.chope.co/singapore-restaurants/pages/sg-guide-dog-friendly',
+  },
+];
+
+const parks = [
+  {
+    name: 'Jurong Lake Gardens Dog Run',
+    detail: 'In Lakeside Garden: a 2,200 sqm grass field with washing areas and bins. Open daily, 8am to 10pm.',
+    sourceLabel: 'NParks, Jurong Lake Gardens',
+    sourceHref: 'https://juronglakegardens.nparks.gov.sg/plan-your-visit/operating-hours-and-services/',
+  },
+  {
+    name: 'Bishan-Ang Mo Kio Park dog runs',
+    detail: 'The park is open 24 hours; dog run lights go off at 10.30pm. The run reopened after improvement works that began in November 2025.',
+    sourceLabel: 'NParks park page',
+    sourceHref: 'https://www.nparks.gov.sg/visit/parks/park-detail/bishan-ang-mo-kio-park/',
+  },
+  {
+    name: 'West Coast Park dog run',
+    detail: 'NParks describes it as a huge dog run. The only current notice is a footpath repair in Area 1.',
+    sourceLabel: 'NParks park page',
+    sourceHref: 'https://www.nparks.gov.sg/visit/parks/park-detail/west-coast-park/',
+  },
+  {
+    name: 'East Coast Park dog run, Parkland Green',
+    detail: 'About 0.2 hectares, the largest dog run in the east, reached via the underpass or the nearby carpark.',
+    sourceLabel: 'NParks',
+    sourceHref: 'https://www.nparks.gov.sg/news/news-detail/nparks-opens-largest-dog-run-in-the-east-at-east-coast-park',
+  },
+];
+
+const faqItems = [
+  {
+    question: 'When can my puppy go to a dog-friendly café in Singapore?',
+    answer:
+      'From week one, if you carry it. Carried outings should start immediately because the socialisation window is open. Paws on the ground in busy dog areas wait until after the week-12 vaccination, per your vet, so keep the puppy in your arms or a carrier until then.',
+  },
+  {
+    question: 'Which cafés in Singapore allow dogs indoors?',
+    answer:
+      'As of December 2026, Surrey Hills Grocer at One Holland Village, Sun Ray Cafe in Serangoon Gardens, Tembusu at the Singapore Botanic Gardens and The Garden Slug in Telok Kurau all allow pets in indoor or air-conditioned seating. Policies change, so mention your puppy when you book.',
+  },
+  {
+    question: 'When can a puppy go to an NParks dog run?',
+    answer:
+      'Treat the dog run as the last step. NParks asks that dogs entering a run are up to date with vaccinations and well-socialised. The core puppy course completes at week 16, so wait until then and until your vet says yes.',
+  },
+  {
+    question: 'What should I bring to a café with a puppy?',
+    answer:
+      'A carrier or sling, a lead, a wee pad, poo bags, wipes, a collapsible water bowl, a few treats and a small towel or mat for the puppy to settle on. Your own puppy\'s water is better than a shared bowl until vaccinations are complete.',
+  },
+  {
+    question: 'Do I need to book ahead when bringing a dog?',
+    answer:
+      'Yes, where the venue takes bookings. Several cafés seat dogs only in alfresco areas, and some ask you to note your pet when booking so they can give you the right table.',
+  },
+  {
+    question: 'Is Singapore too hot to take a puppy out at midday?',
+    answer:
+      'Usually, yes. Plan outings before 9am or after 6pm, choose shaded or air-conditioned seating, and carry water. A young puppy overheats faster than an adult dog and cannot tell you until it is already struggling.',
+  },
+  {
+    question: 'How long should a puppy\'s first café visit be?',
+    answer:
+      'Short. Twenty to thirty minutes is plenty for a first visit. Leave while the puppy is still calm, so the memory it takes home is a good one, then build up over the following weeks.',
+  },
+];
+
+const schemas = [
+  localBusinessSchema(),
+  personSchema(),
+  webPageSchema({
+    path: '/blog/dog-friendly-places-singapore/',
+    title,
+    description,
+    aboutName: 'Dog-friendly cafés and places in Singapore for a new puppy',
+    aboutAlternateName: 'dog friendly cafe singapore',
+    datePublished,
+    dateModified: lastUpdated,
+  }),
+  faqPageSchema(faqItems),
+];
+---
+
+<BaseLayout updated={lastUpdated} {title} {description} canonicalPath="/blog/dog-friendly-places-singapore" ogImage="/assets/guides/og-first-time-owners.jpg">
+  <section class="hero relative bg-[var(--color-peach-100)] pb-10 pt-2" data-hero-archetype="centered-statement" data-section-pattern="prose">
+    <div data-tilt aria-hidden="true" class="pointer-events-none absolute right-4 top-4 hidden h-16 w-16 rotate-6 rounded-[1.2rem] border-2 border-[var(--color-coral-300)] bg-white/50 lg:block"></div>
+    <div class="mx-auto max-w-[1400px] px-5 sm:px-8 pt-5">
+      <Breadcrumb bare items={[{ label: 'Blog', href: '/blog/' }, { label: 'Dog-Friendly Places', href: '/blog/dog-friendly-places-singapore/' }]} />
+      <div class="mx-auto mt-8 max-w-[75ch]">
+        <p class="text-xs font-bold uppercase text-[var(--color-coral-600)]" style="letter-spacing: 0.08em;">Blog · Out and about</p>
+        <h1 class="mt-3 font-[family-name:var(--font-heading)] font-semibold leading-[1.08] text-[var(--color-cream-900)]" style="font-size: clamp(2.2rem, 4.5vw, 3.5rem);">
+          Dog-Friendly Cafés and Places in Singapore for a New Puppy
+        </h1>
+        <p class="mt-4 text-sm text-[var(--color-cream-600)]">
+          By Nelson &amp; Kim, Curious Tails · Published {datePublished} · Every venue checked open on 2 December 2026
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <DefBox
+    term="When can a new puppy go to a dog-friendly café in Singapore?"
+    definition="From week one, carried in your arms or a carrier, because the socialisation window is already open. Paws go on the ground in busy dog areas only after the week-12 vaccination, per your vet. The core course completes at week 16, and that is when an off-leash NParks dog run makes sense."
+    bridge="Below: what to bring, how to behave at the table, and 13 cafés and dog runs we checked were open in December 2026."
+    citationLabel="NParks rules for dogs at dog runs"
+    citationHref="https://www.nparks.gov.sg/visit/activities/fun-dog"
+  >
+    <div slot="side" class="clay h-full bg-[var(--color-lilac-900)] p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-white/60" style="letter-spacing: 0.08em;">Outings by vaccination stage</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Week 9 to 12: carried visits only',
+          'After the week-12 jab: quiet ground time, vet permitting',
+          'After week 16: dog runs, once your vet agrees',
+          'Every stage: short, calm, before 9am or after 6pm',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-white/85">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-mint-300)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </DefBox>
+
+  <CaptionedBlock heading="When Can a New Puppy Go to a Café or Dog Run?" imageAlt="Owner carrying a young puppy on a calm walk during the socialisation window" imageSrc={socialisationWalk} imagePosition="right">
+    <p>Puppies are vaccinated at weeks 6, 8, 12 and 16 in Singapore. A puppy from us comes home around week 9 with the first two done, and the core course completes at week 16.</p>
+    <p>The socialisation window runs from roughly 3 to 16 weeks, so waiting until week 16 to leave the flat wastes most of it. Carried outings fix that: the puppy sees, hears and smells the café while its paws stay off shared ground.</p>
+    <p>Ground walks in busy dog areas wait until after the week-12 vaccination, per your vet. The <a href="/first-time-owners/puppy-care-101/" class={linkClass}>full vaccination timeline in our puppy care guide</a> lists each week.</p>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="What to Bring on Your Puppy's First Outing" imagePosition="none" variant="card">
+    <p>Pack for a puppy that may need the toilet, may get overwhelmed, and cannot yet share water bowls safely. A small bag covers it.</p>
+    <p>A towel or mat matters more than it looks. It gives the puppy a familiar spot under the table and keeps it off a floor other dogs have walked on.</p>
+    <p>Bring your own water and bowl until the vaccination course is done. A shared café bowl is the one item worth skipping early on.</p>
+    <div slot="side" class="clay h-full bg-[var(--color-mint-100)] p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-[var(--color-cream-500)]" style="letter-spacing: 0.08em;">Outing bag checklist</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Carrier or sling, plus a lead',
+          'Wee pad, poo bags and wipes',
+          'Own water and a collapsible bowl',
+          'Small treats and a familiar towel',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--color-cream-700)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-coral-500)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Café Etiquette for a Puppy (and Its Owner)" imagePosition="none" variant="mid">
+    <p>Book ahead and say you are bringing a puppy. Many cafés seat dogs only in alfresco areas, and a quiet corner table beats one beside the door.</p>
+    <p>Go at off-peak hours, keep the puppy on your lap or its mat, and never on chairs or tables. Toilet it before you walk in, and clean up straight away if it has an accident.</p>
+    <p>Keep the first visit to 20 or 30 minutes and leave while the puppy is still calm. Strangers can say hello if the puppy is relaxed; a puppy passed around the table is not socialising, it is coping.</p>
+    <div slot="side" class="clay h-full bg-[var(--color-surface-card)] p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-[var(--color-cream-500)]" style="letter-spacing: 0.08em;">At the table</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Book and mention the puppy',
+          'Off-peak, corner table, shade',
+          'Lap or mat, never furniture',
+          'Leave before it gets too much',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--color-cream-700)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-coral-500)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Dog-Friendly Cafés in Singapore, Verified December 2026" imagePosition="none" variant="card">
+    <p>Most lists ranking for this search are years old, and venues close. Each café below was checked against a source dated 2026 on 2 December 2026; we only state what that source says.</p>
+    <p>Indoor seating suits a young puppy in Singapore heat. Alfresco-only venues work best in the cool hours.</p>
+    <ul class="mt-6 space-y-5">
+      {cafes.map((c) => (
+        <li class="border-l-4 border-[var(--color-coral-300)] pl-4">
+          <p class="font-semibold text-[var(--color-cream-900)]">{c.name}</p>
+          <p class="text-sm text-[var(--color-cream-600)]">{c.address}</p>
+          <p class="mt-1">{c.policy} <a href={c.sourceHref} class={linkClass} rel="noopener">Source: {c.sourceLabel}</a></p>
+        </li>
+      ))}
+    </ul>
+    <p class="mt-6">Pet policies and hours change. Call or check the venue's own page before you go.</p>
+  </CaptionedBlock>
+
+  <PawTrail bg="bg-[var(--color-surface)]" colorClass="text-[var(--color-coral-300)]" />
+
+  <CaptionedBlock heading="Dog Runs and Parks for When the Vet Says Yes" imageAlt="Two well-socialised puppies playing together on grass" imageSrc={twoPuppiesPlay} imagePosition="left" variant="card">
+    <p>NParks asks that dogs entering a dog run are healthy, up to date with vaccinations, sterilised or not in heat, and well-socialised. That puts the off-leash run after week 16, not before.</p>
+    <p>For a first visit, go at a quiet hour and stay by the gate. If the run has a small-dog pen, use it.</p>
+    <ul class="mt-6 space-y-5">
+      {parks.map((p) => (
+        <li class="border-l-4 border-[var(--color-mint-300)] pl-4">
+          <p class="font-semibold text-[var(--color-cream-900)]">{p.name}</p>
+          <p class="mt-1">{p.detail} <a href={p.sourceHref} class={linkClass} rel="noopener">Source: {p.sourceLabel}</a></p>
+        </li>
+      ))}
+    </ul>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Reading the Room: Signs Your Puppy Has Had Enough" imageAlt="Small-breed puppy resting at home in an HDB flat after an outing" imageSrc={hdbLivingRoom} imagePosition="right" variant="dark">
+    <p>Yawning, lip-licking, a tucked tail or trying to hide under your chair all mean the same thing: time to go. Leave calmly, with no fuss.</p>
+    <p>One good 20-minute visit does more than an afternoon of three venues. AVS's guidance is quality over quantity, and we see it with every family: calm, repeated exposures build a confident adult dog.</p>
+    <p>Our <a href="/free-training/" class={linkClass}>free first training lesson with an AVS-certified trainer</a> covers settling on a mat, which makes café visits easier. For lift and void-deck manners at home, see our <a href="/blog/hdb-dog-guide/" class={linkClass}>HDB rules for dogs</a>.</p>
+    <div slot="side" class="clay h-full bg-white/10 p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-white/60" style="letter-spacing: 0.08em;">Time to head home</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Repeated yawning or lip-licking',
+          'Tail tucked, ears pinned back',
+          'Hiding or trying to climb into you',
+          'Panting hard in the heat',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-white/85">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-mint-300)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Still Choosing Your Puppy?" imagePosition="none" variant="card">
+    <p>Every puppy of ours goes home vet-checked, vaccinated, dewormed and microchipped, with the week 6 and week 8 vaccinations already done. That puts the first carried café visit in week one at home.</p>
+    <p>If you are still deciding, <a href="/available-puppies/" class={linkClass}>see which puppies are ready to go home now</a>.</p>
+  </CaptionedBlock>
+
+  <div id="faq" class="scroll-mt-40">
+    <FAQ heading="Dog-Friendly Places: Puppy Questions" items={faqItems} />
+  </div>
+
+  <aside data-supplementary aria-label="More from Curious Tails" class="mx-auto max-w-[1400px] px-5 sm:px-8 py-8">
+    <p class="text-xs font-bold uppercase text-[var(--color-cream-500)]" style="letter-spacing: 0.08em;">More from Curious Tails</p>
+    <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      <li><a href="/blog/puppy-first-night/" class="underline underline-offset-2 text-[var(--color-accent-hover)]">Puppy's first night home</a></li>
+      <li><a href="/starter-kit/" class="underline underline-offset-2 text-[var(--color-accent-hover)]">Starter kit (30+ items)</a></li>
+      <li><a href="/blog/first-time-mistakes/" class="underline underline-offset-2 text-[var(--color-accent-hover)]">First-time owner mistakes</a></li>
+    </ul>
+  </aside>
+
+  <FinalCta
+    breed="Puppy"
+    heading="Planning Your Puppy's First Outing?"
+    body="Ask us when your puppy's next vaccination is due and what it is ready for. We answer on WhatsApp every day."
+    reserveMessage="Hi! Question about taking our puppy out to cafés:"
+  />
+
+  <Schema {schemas} />
+
+  <RelatedPosts route="/blog/dog-friendly-places-singapore/" />
+</BaseLayout>

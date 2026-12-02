@@ -8,8 +8,8 @@ export const POSTS: PostEntry[] = [
   {
     "path": "/",
     "file": "src/pages/index.astro",
-    "title": "Puppies for Sale Singapore | AVS Licensed, From $3,288 All-In",
-    "description": "AVS licensed puppies for sale in Singapore, from $3,288 all-in: Cavapoo, Maltipoo, Corgi and 45 more breeds. $500+ starter kit and free delivery included.",
+    "title": "Puppies for Sale in Singapore | AVS Licensed, From $3,288",
+    "description": "AVS licensed puppies for sale in Singapore, from $3,288 all-in: Cavapoo, Maltipoo, Corgi and 46 more breeds. $500+ starter kit and free delivery included.",
     "kicker": "",
     "tier": "core",
     "hub": "L2",
@@ -149,6 +149,32 @@ export const POSTS: PostEntry[] = [
     "noindex": false
   },
   {
+    "path": "/blog/dog-friendly-places-singapore/",
+    "file": "src/pages/blog/dog-friendly-places-singapore.astro",
+    "title": "Dog-Friendly Cafés in Singapore for a New Puppy (2026)",
+    "description": "Carry a new puppy into cafés from week one, paws down after the week-12 jab, dog runs after week 16. Plus 13 dog-friendly spots checked open in Dec 2026.",
+    "kicker": "",
+    "tier": "outer",
+    "hub": "L3",
+    "section": "outer",
+    "parent": "/blog/",
+    "draft": false,
+    "noindex": false
+  },
+  {
+    "path": "/blog/puppy-first-30-days-singapore/",
+    "file": "src/pages/blog/puppy-first-30-days-singapore.astro",
+    "title": "Your Puppy's First 30 Days in Singapore: Week-by-Week",
+    "description": "A day 1 to 30 plan for a new puppy in Singapore: settling, potty routine, the week-12 vaccine, licence, HDB socialisation, heat. From an AVS-licensed shop.",
+    "kicker": "",
+    "tier": "outer",
+    "hub": "L3",
+    "section": "outer",
+    "parent": "/blog/",
+    "draft": false,
+    "noindex": false
+  },
+  {
     "path": "/blog/small-dog-breeds-singapore/",
     "file": "src/pages/blog/small-dog-breeds-singapore.astro",
     "title": "Best Small Dog Breeds for Singapore Living | Curious Tails",
@@ -229,8 +255,8 @@ export const POSTS: PostEntry[] = [
   {
     "path": "/first-time-owners/budget-guide/",
     "file": "src/pages/first-time-owners/budget-guide.astro",
-    "title": "Puppy Cost Singapore: Full First-Year Budget | Curious Tails",
-    "description": "How much does a puppy really cost in Singapore? From $70 adoption to a licensed shop at $3,288 all-in, plus the honest first-year budget on top.",
+    "title": "How Much Does a Dog Cost in Singapore (2026) | Curious Tails",
+    "description": "A dog in Singapore costs its purchase price plus $1,200 to $3,500 in year-one running costs, about $100 to $290 a month. Buying: $70 adoption to $3,288 all-in.",
     "kicker": "",
     "tier": "outer",
     "hub": "L3",
@@ -242,8 +268,8 @@ export const POSTS: PostEntry[] = [
   {
     "path": "/first-time-owners/hdb-breeds/",
     "file": "src/pages/first-time-owners/hdb-breeds.astro",
-    "title": "HDB-Approved Dog Breeds List (2026): Every Breed + Rules",
-    "description": "Full HDB-approved dog breeds list for 2026, grouped so you can check yours fast. Plus the one-dog rule, the $4,000 fine, Project ADORE and what to do next.",
+    "title": "HDB-Approved Dog Breeds List (2026): All 61 Breeds + Rules",
+    "description": "HDB flats allow one dog from 61 approved small breeds and their crosses. Golden Retrievers, Corgis, Border Collies and Beagles are not allowed. Full 2026 list.",
     "kicker": "",
     "tier": "outer",
     "hub": "L3",

@@ -1,0 +1,280 @@
+---
+import { fileURLToPath } from 'node:url';
+import RelatedPosts from '../../components/RelatedPosts.astro';
+import { updatedFor } from '../../lib/page-updated';
+const lastUpdated = updatedFor(fileURLToPath(import.meta.url));
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import DefBox from '../../components/DefBox.astro';
+import ComparisonSplit from '../../components/ComparisonSplit.astro';
+import CaptionedBlock from '../../components/CaptionedBlock.astro';
+import BannerRibbon from '../../components/BannerRibbon.astro';
+import FinalCta from '../../components/FinalCta.astro';
+import FAQ from '../../components/FAQ.astro';
+import Schema from '../../components/Schema.astro';
+import PawTrail from '../../components/decor/PawTrail.astro';
+import { site } from '../../data/site';
+import { fmtPrice, OVERALL_LOW } from '../../data/pricing';
+import {
+  KIT_TOTAL,
+  KIT_COUNT,
+  FIVE_DAY_LINE,
+  POC_URL,
+  VACCINATION_ROWS,
+  vetsForPetsHtml,
+} from '../../data/buying-terms';
+import { localBusinessSchema, personSchema, webPageSchema, faqPageSchema } from '../../lib/schema';
+import exploring from '../../assets/delivery/4-puppy-first-24-hours-exploring.webp';
+import mealTime from '../../assets/guides/2-puppy-mealtime-fixed-schedule.webp';
+import lessonHome from '../../assets/free-training/4-training-lesson-owner-puppy-home.webp';
+import socialisationWalk from '../../assets/free-training/2-puppy-socialisation-window-walk.webp';
+import groomingBrush from '../../assets/starter-kit/4-grooming-brush-puppy-coat-care.webp';
+
+const title = "Your Puppy's First 30 Days in Singapore: Week-by-Week";
+const description =
+  'A day 1 to 30 plan for a new puppy in Singapore: settling, potty routine, the week-12 vaccine, licence, HDB socialisation, heat. From an AVS-licensed shop.';
+const datePublished = '2026-12-02';
+
+const kitValue = `$${fmtPrice(KIT_TOTAL)}`;
+const vaccine = (label: string) => VACCINATION_ROWS.find((r) => r.label === label)!.values[0];
+
+const faqItems = [
+  {
+    question: 'What should I do in the first 30 days with a new puppy in Singapore?',
+    answer:
+      'Week 1: settle the puppy, keep the same food, start a potty routine and have the free training lesson. Week 2: a written daily timetable and home brushing. Week 3: carried socialisation around your block. Week 4: the week-12 vaccination, then first ground walks once your vet clears them, and book the week-16 dose.',
+  },
+  {
+    question: 'When is my puppy’s first vet visit after bringing it home?',
+    answer:
+      'A Curious Tails puppy goes home at around week 9 with its week 6 and week 8 vaccinations done. The first vet visit is the week 12 vaccination, roughly three weeks after homecoming, at Vets For Pets. Curious Tails pays for the remaining core vaccines.',
+  },
+  {
+    question: 'Do I need to apply for a dog licence after buying a puppy?',
+    answer:
+      'Not separately if you buy from us. Microchipping is already done and the licensing paperwork is completed with our assistance at purchase. First-time owners must finish the free online AVS Pet Ownership Course before licensing, so do it before pickup day.',
+  },
+  {
+    question: 'When can my puppy walk on the ground outside?',
+    answer:
+      'Carried outings can start in week one. Ground walks in busy dog areas wait until after the week 12 vaccination, on your vet’s advice. For a puppy that came home at week 9, that is usually the last week of the first month.',
+  },
+  {
+    question: 'When should the free training lesson happen?',
+    answer:
+      'In the first week home, while the routine is still forming. Every Curious Tails puppy includes a first lesson with an AVS-certified trainer, covering settling in, the potty routine and handling basics. We book it on delivery day.',
+  },
+  {
+    question: 'How long does it take a puppy to settle into a new home?',
+    answer:
+      'Most puppies settle visibly within 3 to 7 days when meals, toilet trips and bedtime happen at the same times. Full confidence, where the puppy owns the space and the schedule, takes 3 to 4 weeks, which is roughly this whole 30-day plan.',
+  },
+  {
+    question: 'What if my puppy gets sick in the first week?',
+    answer:
+      `${FIVE_DAY_LINE} For anything else, WhatsApp us first; most week-one worries are normal adjustment.`,
+  },
+  {
+    question: 'When should I book the first grooming session?',
+    answer:
+      'Brush at home from week one with the kit brush so handling feels normal. Low-shedding coats need a professional groom every 4 to 8 weeks; ask your vet at the week 12 visit when your puppy can go to a salon.',
+  },
+];
+
+const schemas = [
+  localBusinessSchema(),
+  personSchema(),
+  webPageSchema({
+    path: '/blog/puppy-first-30-days-singapore/',
+    title,
+    description,
+    aboutName: "Puppy's first 30 days at home",
+    aboutAlternateName: 'puppy first month Singapore',
+    datePublished,
+    dateModified: lastUpdated,
+  }),
+  faqPageSchema(faqItems),
+];
+
+const linkClass = 'underline underline-offset-2 text-[var(--color-accent-hover)]';
+---
+
+<BaseLayout updated={lastUpdated} {title} {description} canonicalPath="/blog/puppy-first-30-days-singapore" ogImage="/assets/guides/og-first-time-owners.jpg">
+  <section class="hero relative bg-[var(--color-peach-100)] pb-10 pt-2" data-hero-archetype="centered-statement" data-section-pattern="prose">
+    <div data-tilt aria-hidden="true" class="pointer-events-none absolute right-4 top-4 hidden h-16 w-16 rotate-6 rounded-[1.2rem] border-2 border-[var(--color-coral-300)] bg-white/50 lg:block"></div>
+    <div class="mx-auto max-w-[1400px] px-5 sm:px-8 pt-5">
+      <Breadcrumb bare items={[{ label: 'Blog', href: '/blog/' }, { label: 'First 30 Days', href: '/blog/puppy-first-30-days-singapore/' }]} />
+      <div class="mx-auto mt-8 max-w-[75ch]">
+        <p class="text-xs font-bold uppercase text-[var(--color-coral-600)]" style="letter-spacing: 0.08em;">Blog · First-time owners</p>
+        <h1 class="mt-3 font-[family-name:var(--font-heading)] font-semibold leading-[1.08] text-[var(--color-cream-900)]" style="font-size: clamp(2.2rem, 4.5vw, 3.5rem);">
+          Your Puppy's First 30 Days in Singapore, Week by Week
+        </h1>
+        <p class="mt-4 text-sm text-[var(--color-cream-600)]">
+          By Nelson &amp; Kim, Curious Tails · Published {datePublished} · Built from the follow-ups we run after every placement
+        </p>
+        <p class="mt-6 text-lg leading-relaxed text-[var(--color-cream-700)]">
+          A puppy's first 30 days in Singapore follow the vaccine calendar. Days 1 to 7: settle, same food, potty routine, free training lesson. Days 8 to 14: a fixed timetable. Days 15 to 21: carried socialisation. Around day 22, a puppy that came home at 9 weeks gets its week-12 vaccination, then first ground walks.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <DefBox
+    term="What happens in a puppy's first month at home?"
+    definition="If your puppy came home at 9 weeks, the first month runs from week 9 to week 13 of its life. That window holds the week-12 vaccination, the free training lesson, most of the potty routine and the start of socialisation. The week-16 dose that completes the core course falls just after day 30, so you book it before the month ends."
+    bridge="This plan is the calendar we walk families through on delivery day. Night one has its own guide; this page starts on day 2."
+    citationLabel="Verify our licence on the AVS public registry"
+    citationHref={site.license.registryUrl}
+  >
+    <div slot="side" class="clay h-full bg-[var(--color-lilac-900)] p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-white/60" style="letter-spacing: 0.08em;">The month, in four lines</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Week 1: settle, potty routine, free lesson',
+          'Week 2: written timetable, home brushing',
+          'Week 3: carried tours of the block',
+          'Week 4: week-12 vaccine, then ground walks',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-white/85">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-mint-300)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </DefBox>
+
+  <div id="plan" class="scroll-mt-40">
+    <ComparisonSplit
+      heading="Your First 30 Days at a Glance"
+      headingAccent="30 Days"
+      subhead="Day 1 is homecoming at about 9 weeks old, the age our puppies go home. If yours came home later, shift the vaccine rows to match its age."
+      mode="table"
+      tableHeaders={['Days', 'Puppy’s age', 'Focus', 'Tick off']}
+      rows={[
+        { label: 'Day 1', values: ['About week 9', 'Homecoming and night one', 'Pen and kit set up, training lesson booked, first meal, night one routine'] },
+        { label: 'Days 2 to 7', values: ['Week 9', 'Settling, potty routine, free lesson', 'Same food, three meals, pad after every meal and nap, training lesson done'] },
+        { label: 'Days 8 to 14', values: ['Week 10', 'Routine and handling', 'Daily timetable written down, lesson drills practised, home brushing started'] },
+        { label: 'Days 15 to 21', values: ['Week 11', 'Carried socialisation', 'Void deck, lift lobby, corridor noise, short alone-time practice'] },
+        { label: 'Days 22 to 30', values: ['Weeks 12 to 13', 'Vaccine and first walks', `Week 12: ${vaccine('Week 12').toLowerCase()}; book week 16; first ground walks once the vet clears them`] },
+        { label: 'Day 30+', values: ['Week 16', 'Core course complete', vaccine('Week 16')] },
+      ]}
+    />
+  </div>
+
+  <CaptionedBlock heading="Days 1 to 7: Settle, Feed, Start the Potty Routine" imageAlt="Puppy exploring its playpen at home in the first days after homecoming in Singapore" imageSrc={exploring} imagePosition="right">
+    <p>Day 1 ends with night one, and that night has its own playbook: pen placement, crying, the 2am toilet trip. Read <a href="/blog/puppy-first-night/" class={linkClass}>surviving your puppy's first night at home</a> before pickup; this plan picks up on day 2.</p>
+    <p>Days 2 to 7 are about sameness. Three meals a day at fixed times, the same food the puppy came with, and a pad trip after every meal, nap and play session. Puppies go after eating with near-clockwork reliability, so the meal clock is the potty clock.</p>
+    <p>Keep visitors to a minimum this week. Most puppies settle visibly within 3 to 7 days when the routine is fixed; a stream of relatives passing the puppy around stretches that out.</p>
+    <div slot="side" class="clay h-full bg-[var(--color-mint-100)] p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-[var(--color-cream-500)]" style="letter-spacing: 0.08em;">Week 1 checklist</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Same food it came home with',
+          'Three meals at fixed times',
+          'Pad trip after every meal and nap',
+          'Misses cleaned with odour remover, no scolding',
+          'Few visitors until day 7',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--color-cream-700)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-coral-500)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Days 1 to 7: The Kit, the Admin, and the 5-Day Window" imagePosition="none" variant="card">
+    <p>You should not be shopping in week one. Our <a href="/starter-kit/" class={linkClass}>{KIT_COUNT}-item starter kit</a>, worth {kitValue} at item prices, covers the playpen, bed, bowls, pee pads and tray, odour remover, kibble, grooming tools, harness, leash and carrier. We set it up with you on delivery day.</p>
+    <p>Most of the paperwork is also behind you. Microchipping is done, and the dog licence paperwork is completed with our assistance at purchase. The AVS licence runs from $15 a year, or $35 one-time for a sterilised dog. First-time owners must finish the free online <a href={POC_URL} class={linkClass} rel="noopener">AVS Pet Ownership Course</a> before licensing; our <a href="/blog/pet-ownership-course-singapore/" class={linkClass}>course guide</a> walks through it.</p>
+    <p>One date matters this week: day 5. {FIVE_DAY_LINE} Keep the vaccination and health records from the handover somewhere you can find them, because the vet asks for them in week 4.</p>
+  </CaptionedBlock>
+
+  <BannerRibbon
+    heading="Week one is when the free lesson lands"
+    body="Every Curious Tails puppy includes a first lesson with an AVS-certified trainer, booked into the first week home while the routine is still forming."
+    ctaLabel="See the free lesson"
+    ctaHref="/free-training/"
+    variant="dark"
+  />
+
+  <CaptionedBlock heading="Days 8 to 14: Lock In the Routine and Start Handling" imageAlt="Trainer coaching a new owner with their puppy at home during the free first training lesson" imageSrc={lessonHome} imagePosition="left" variant="card">
+    <p>By day 8 the puppy knows the pen, the pad and the meal times, and the <a href="/free-training/" class={linkClass}>free first lesson with an AVS-certified trainer</a> should be done. That lesson, booked on delivery day for week one, covers the playpen routine, a potty plan that fits your floor plan, and handling basics like holding the leash and ending a session before the puppy gets overtired. Week two is for repeating what the trainer showed you, every day.</p>
+    <p>Write the day down after the lesson: wake, meals, toilet trips, naps, play, lights-out. A timetable stuck on the fridge keeps every adult in the house running the same routine, and the routine only sticks if the humans are consistent.</p>
+    <p>Start home brushing now, a minute or two a day with the kit brush. You are teaching the puppy that hands on paws, ears and coat are normal, which makes every later vet visit and groom easier.</p>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Days 15 to 21: Carried Socialisation and HDB Corridor Practice" imageAlt="Puppy calmly watching a Singapore void deck from its owner's side during early socialisation" imageSrc={socialisationWalk} imagePosition="right">
+    <p>The socialisation window runs to about 16 weeks of age, and your puppy is roughly 11 weeks old now. It has not had the week-12 vaccination yet, so outings happen in your arms or a carrier: the void deck in the morning, the lift lobby, the corridor when neighbours come home.</p>
+    <p>HDB noise is free practice. Lift chimes, renovation drilling and slippers in the corridor all count as socialisation reps when the puppy hears them from a calm pen. If you live in a flat, the rules still apply from day one: one dog of an approved breed per flat, with fines of up to $4,000. Our <a href="/blog/hdb-dog-guide/" class={linkClass}>HDB dog guide</a> covers which breeds qualify.</p>
+    <p>Add short alone-time practice this week. Step out of sight for a few minutes while the puppy chews in its pen, and come back without fuss. Never force a greeting; a puppy watching the world from your arms is socialising.</p>
+  </CaptionedBlock>
+
+  <PawTrail bg="bg-[var(--color-surface)]" colorClass="text-[var(--color-coral-300)]" />
+
+  <CaptionedBlock heading="Days 22 to 30: Week-12 Vaccination, First Walks, First Groom" imageAlt="Owner brushing a puppy's coat with a soft brush from the starter kit" imageSrc={groomingBrush} imagePosition="left" variant="mid">
+    <p>Around day 22 your puppy turns 12 weeks, and the week-12 visit is its third vaccination and deworming. <Fragment set:html={vetsForPetsHtml()} /> Bring the records from the handover.</p>
+    <p>Book the week-16 dose at the same visit; it completes the core puppy course and lands about three weeks after day 30. Ground walks in busy dog areas start only once your vet clears them. Until then, quiet corridors and carried outings keep the socialisation going.</p>
+    <p>Low-shedding coats need a professional groom every 4 to 8 weeks, so ask the vet when your puppy can visit a salon. Once outings are cleared, our guide to <a href="/blog/dog-friendly-places-singapore/" class={linkClass}>dog-friendly places in Singapore</a> lists where to start.</p>
+    <div slot="side" class="clay h-full bg-[var(--color-surface-card)] p-6 sm:p-8">
+      <p class="text-xs font-bold uppercase text-[var(--color-cream-500)]" style="letter-spacing: 0.08em;">Week 4 checklist</p>
+      <ul class="mt-4 space-y-3">
+        {[
+          'Week-12 vaccination at Vets For Pets',
+          'Health records brought to the clinic',
+          'Week-16 dose booked before you leave',
+          'Ground walks only after vet clearance',
+          'Ask the vet about the first salon groom',
+        ].map((fact) => (
+          <li class="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--color-cream-700)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="mt-0.5 shrink-0 text-[var(--color-coral-500)]" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Heat and Humidity Across All 30 Days" imageAlt="Puppy at a fixed mealtime indoors in a Singapore kitchen" imageSrc={mealTime} imagePosition="right" variant="card">
+    <p>Singapore heat shapes the timetable from day one. Keep water in every room the puppy uses, and plan carried outings and later walks before 9am or after 6pm. If the back of your hand cannot rest on the pavement for five seconds, neither can paws.</p>
+    <p>On haze days and monsoon afternoons, move the exercise indoors: a scatter of kibble to sniff out, a chew toy, a short game in the corridor. At this age a tired brain counts as much as tired legs.</p>
+    <p>The fuller reasoning behind these rules, plus feeding and night routines, is in our <a href="/first-time-owners/puppy-care-101/" class={linkClass}>puppy care 101 guide</a>. For month-two costs, see the <a href="/first-time-owners/budget-guide/" class={linkClass}>first-year budget guide</a>.</p>
+  </CaptionedBlock>
+
+  <CaptionedBlock heading="Still Choosing Your Puppy?" imagePosition="none" variant="card">
+    <p>Every puppy we place comes home on this calendar: week 6 and week 8 vaccinations done, microchipped, licence paperwork completed, starter kit set up, and the training lesson booked. Prices start from ${fmtPrice(OVERALL_LOW)} all-in.</p>
+    <p>See which breeds are ready to go home now on our <a href="/available-puppies/" class={linkClass}>available puppies</a> page, or compare breeds on the <a href="/pricing/" class={linkClass}>puppy price list</a>.</p>
+  </CaptionedBlock>
+
+  <div id="faq" class="scroll-mt-40">
+    <FAQ heading="First Month Questions" items={faqItems} />
+  </div>
+
+  <aside data-supplementary aria-label="More from Curious Tails" class="mx-auto max-w-[1400px] px-5 sm:px-8 py-8">
+    <p class="text-xs font-bold uppercase text-[var(--color-cream-500)]" style="letter-spacing: 0.08em;">More from Curious Tails</p>
+    <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      <li><a href="/blog/puppy-first-night/" class={linkClass}>Puppy's first night home</a></li>
+      <li><a href="/first-time-owners/puppy-care-101/" class={linkClass}>Puppy care 101</a></li>
+      <li><a href="/delivery/" class={linkClass}>Home delivery &amp; setup</a></li>
+      <li><a href="/blog/first-time-mistakes/" class={linkClass}>First-time owner mistakes</a></li>
+    </ul>
+  </aside>
+
+  <FinalCta
+    breed="Puppy"
+    heading="Questions During the First Month?"
+    body="WhatsApp us any day of the first 30. Most first-month worries are normal adjustment, and we can usually tell you so in two messages."
+    reserveMessage="Hi! We're in our puppy's first month at home. Question:"
+  />
+
+  <Schema {schemas} />
+
+  <RelatedPosts route="/blog/puppy-first-30-days-singapore/" />
+</BaseLayout>

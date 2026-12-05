@@ -1,7 +1,7 @@
 /* ==========================================================================
    Coral die-cut layer — home page only.
    Every selector is scoped under .dc-home so no other page is affected.
-   The motif: coral paper cut with a scalloped edge, dashed cut lines, and
+   The motif: coral paper cut with dashed cut lines, and
    sticker badges with a white paper rim.
    ========================================================================== */
 
@@ -9,22 +9,6 @@
   --dc-coral: var(--color-coral-400);
   --dc-coral-deep: var(--color-coral-500);
   --dc-cut: color-mix(in oklch, var(--color-coral-600) 45%, white);
-}
-
-/* A strip of coral paper with scalloped bumps along one edge. */
-.dc-scallop {
-  height: 14px;
-  background: var(--dc-coral);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M0 14A14 14 0 0 1 28 14Z' fill='%23fff'/%3E%3C/svg%3E");
-  -webkit-mask-repeat: repeat-x;
-  -webkit-mask-size: 28px 14px;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M0 14A14 14 0 0 1 28 14Z' fill='%23fff'/%3E%3C/svg%3E");
-  mask-repeat: repeat-x;
-  mask-size: 28px 14px;
-}
-
-.dc-scallop--down {
-  transform: rotate(180deg);
 }
 
 /* Dashed cut line, used on cards and buttons. */

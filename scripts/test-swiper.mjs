@@ -62,6 +62,7 @@ async function open({ viewport = { width: 375, height: 812 }, fixture = FIXTURE 
   await ctx.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(30000);
   page.on('console', (m) => { if (m.text().startsWith('[hit]')) console.log('       ' + m.text()); });
   if (fixture) await page.addInitScript((f) => { window.__PMS_FIXTURE__ = f; }, fixture);
   await page.addInitScript(() => {

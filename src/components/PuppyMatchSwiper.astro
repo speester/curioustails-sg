@@ -120,12 +120,11 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     var $=function(id){return document.getElementById(id);};
     // Test seam: scripts/test-swiper.mjs injects a fixture deck, honoured on localhost only.
     var DECK=(Array.isArray(window.__PMS_FIXTURE__)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?window.__PMS_FIXTURE__:PUPPIES;
-    // GA4 funnel: pms_view -> pms_start (first swipe) -> pms_swipe -> pms_end -> pms_whatsapp. No-op without gtag.
+    // GA4 funnel: pms_view -> pms_start -> pms_swipe -> pms_like_first -> pms_end -> pms_whatsapp. No-op without gtag.
+    // Button identity rides on data-wa-source (swiper:bar, swiper:end-all, swiper:end-empty, pms:<id>), the
+    // registered wa_source dimension. No pms_* event carries wa_variant: that field belongs to the site-wide test.
     var ga=function(n,p){try{if(typeof window.gtag==="function")window.gtag("event",n,p||{});}catch(_){}};
-    var swipes=0;
-    // A/B wording for every WhatsApp button; picked once per browser session so a visitor sees one variant.
-    var WA_LABEL={a:function(n){return "Chat about "+n;},b:function(n){return "Is "+n+" still available?";}};
-    var variant=(function(){try{var v=sessionStorage.getItem("pms_wa_variant");if(v!=="a"&&v!=="b"){v=Math.random()<.5?"a":"b";sessionStorage.setItem("pms_wa_variant",v);}return v;}catch(_){return Math.random()<.5?"a":"b";}})();
+    var swipes=0,likedOnce=false; // likedOnce: pms_like_first fires once per page load, Swipe again does not reset it
     var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
 
     var home=null,budget=null;
@@ -220,7 +219,8 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     function commit(dir){var p=POOL[index];history.push({index:index,liked:dir>0});
       if(dir>0){liked.push(p);}
       swipes++;if(swipes===1)ga("pms_start",{pms_pool:POOL.length});
-      ga("pms_swipe",{swipe_direction:dir>0?"like":"pass",card_id:p&&p.id,pms_puppy:p&&p.name,pms_breed:p&&p.breed,pms_swipe_n:swipes,wa_variant:variant});
+      ga("pms_swipe",{swipe_direction:dir>0?"like":"pass",card_id:p&&p.id,pms_puppy:p&&p.name,pms_breed:p&&p.breed,pms_swipe_n:swipes});
+      if(dir>0&&!likedOnce){likedOnce=true;ga("pms_like_first",{pms_swipe_n:swipes});}
       index++;bUndo.disabled=false;animating=false;render();updateBar();}
     // Shortlist bar: from the first like to the end screen, one ask carrying every liked puppy.
     function askLabel(list){return list.length===1?"Ask if "+list[0].name+" is available":"Ask about my "+list.length+" favourites";}
@@ -256,14 +256,15 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
         if(t<70)requestAnimationFrame(f);else cv.remove();})();
     }
 
+    // Every message names Pawder, so the shop can count swiper enquiries in the WhatsApp inbox.
     function waLink(list){
       var msg;
-      if(!list.length)msg="Hi Curious Tails! I was using your puppy matcher, could you help me find a good fit for my home ("+homeLabel()+")?";
-      else{var names=list.map(function(p){return p.name+" (ID "+p.id+", "+p.breed+", "+p.priceStr+")";}).join(", ");
-        msg="Hi Curious Tails! I used your puppy matcher (home: "+homeLabel()+") and I'd love to hear more about: "+names+". Are they still available?";}
+      if(!list.length)msg="Hi Curious Tails! I tried Pawder on your site but could not pick. Could you help me find a puppy that fits my home?";
+      else if(list.length===1){var p=list[0];
+        msg="Hi Curious Tails! Is "+p.name+" (ID "+p.id+", "+p.breed+", "+p.priceStr+") still available? I found "+p.name+" on Pawder.";}
+      else msg="Hi Curious Tails! I liked these puppies on Pawder: "+list.map(function(p){return p.name+" (ID "+p.id+")";}).join(", ")+". Which ones are still available?";
       return "https://wa.me/"+WA+"?text="+encodeURIComponent(msg);
     }
-    function homeLabel(){return home==="hdb"?"HDB flat":home==="condo"?"condo":home==="landed"?"landed":"home";}
     function waIcon(){return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.8 4.9-1.3A10 10 0 1 0 12 2zm5.7 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.8-.6-3.1-1.3-5.1-4.4-5.3-4.7-.2-.3-1.3-1.7-1.3-3.2s.8-2.3 1.1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5.2.6.8 2 .9 2.1.1.1.1.3 0 .5-.1.2-.1.3-.3.5l-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.7.8 2 1 .3.1.5.2.5.3.1.2.1.6 0 1.3z"/></svg>';}
     function freshness(){try{var d=new Date(META.synced);var day=d.toLocaleDateString("en-SG",{day:"numeric",month:"short"});return "Updated "+day;}catch(_){return "Updated daily";}}
 
@@ -297,7 +298,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       ga("pms_end",{pms_likes:liked.length,pms_swipes:swipes});
       [].forEach.call(end.querySelectorAll('a[href*="wa.me"]'),function(a){
         var kind=a.getAttribute("data-kind");
-        a.addEventListener("click",function(){ga("pms_whatsapp",{pms_likes:liked.length,pms_button:kind,wa_variant:variant});});
+        a.addEventListener("click",function(){ga("pms_whatsapp",{pms_likes:liked.length,pms_button:kind});});
       });
       var again=$("pmsAgain");if(again)again.addEventListener("click",reset);
       var share=$("pmsShare");if(share)share.addEventListener("click",doShare);
@@ -319,15 +320,15 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       controls.style.display="";$("pmsStage").querySelector(".hint").style.display="";render(true);updateBar();
     }
 
-    // Filters removed (owner 2026-10-03): open straight on the swipe deck with the
-    // full live pool. homeLabel() falls back to "home" for the WhatsApp message.
+    // Filters removed (owner 2026-10-03): open straight on the swipe deck with the full live pool.
+    $("pmsBar").addEventListener("click",function(){ga("pms_whatsapp",{pms_button:"bar",pms_likes:liked.length});});
     POOL=DECK.slice();
     render(true);
     // Deck opens without a Start button, so pms_start fires on the first swipe;
     // pms_view (once, when half the widget is on screen) is the funnel's top.
     if("IntersectionObserver" in window){
       var seen=new IntersectionObserver(function(es){
-        if(es.some(function(x){return x.isIntersecting;})){ga("pms_view",{pms_pool:POOL.length,wa_variant:variant});seen.disconnect();}
+        if(es.some(function(x){return x.isIntersecting;})){ga("pms_view",{pms_pool:POOL.length});seen.disconnect();}
       },{threshold:0.5});seen.observe(root);
     }
   })();

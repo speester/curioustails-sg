@@ -292,12 +292,102 @@ test('E9 swipe again resets', async () => {
   await ctx.close();
 });
 
+// ---------- Message text ----------
+const msgOf = async (page, sel) => {
+  const href = await page.getAttribute(sel, 'href');
+  return href ? new URL(href).searchParams.get('text') : null;
+};
+const M1 = 'Hi Curious Tails! Is Biscuit (ID 9001, Toy Poodle, $3,888) still available? I found Biscuit on Pawder.';
+const M2 = 'Hi Curious Tails! I liked these puppies on Pawder: Biscuit (ID 9001), Maximilian Alexander the Third (ID 9002), Juno (ID 9005). Which ones are still available?';
+const M3 = 'Hi Curious Tails! I tried Pawder on your site but could not pick. Could you help me find a puppy that fits my home?';
+const seen = [];
+test('M1 one puppy', async () => {
+  const { ctx, page } = await open();
+  await like(page);
+  const m = await msgOf(page, '#pmsBar'); seen.push(m);
+  ok(m === M1, `M1 bar message exact (got "${m}")`);
+  await ctx.close();
+});
+test('M2 several puppies', async () => {
+  const { ctx, page } = await open();
+  await finishWith(page, ['9001', '9002', '9005']);
+  const m = await msgOf(page, ASK); seen.push(m);
+  ok(m === M2, `M2 end ask message exact (got "${m}")`);
+  await ctx.close();
+});
+test('M3 no likes', async () => {
+  const { ctx, page } = await open();
+  await finishWith(page, []);
+  const m = await msgOf(page, ASK); seen.push(m);
+  ok(m === M3, `M3 empty ask message exact (got "${m}")`);
+  await ctx.close();
+});
+test('M4 no leftovers', async () => {
+  ok(seen.length === 3 && seen.every((m) => m && !m.includes('(home:')), 'M4 no message contains "(home:"');
+});
+
+// ---------- Tracking ----------
+const events = (page) => page.evaluate(() => (window.dataLayer || [])
+  .filter((a) => a[0] === 'event').map((a) => ({ name: a[1], params: a[2] || {} })));
+const named = (evs, name, pred = () => true) => evs.filter((e) => e.name === name && pred(e.params));
+const tap = async (page, sel) => { await page.click(sel); await page.waitForTimeout(150); };
+
+test('T1 first like fires once', async () => {
+  const { ctx, page } = await open();
+  await like(page); await like(page);
+  ok(named(await events(page), 'pms_like_first').length === 1, 'T1 exactly one pms_like_first after two likes');
+  await ctx.close();
+});
+test('T2 bar tap is attributed', async () => {
+  const { ctx, page } = await open();
+  await like(page);
+  await tap(page, '#pmsBar');
+  const evs = await events(page);
+  ok(named(evs, 'whatsapp_click', (p) => p.wa_source === '/ swiper:bar').length === 1, 'T2 one whatsapp_click with wa_source "/ swiper:bar"');
+  ok(named(evs, 'pms_whatsapp', (p) => p.pms_button === 'bar').length === 1, 'T2 one pms_whatsapp with pms_button "bar"');
+  await ctx.close();
+});
+let fullRun = null;
+test('T3 end taps are attributed', async () => {
+  const { ctx, page } = await open();
+  await finishWith(page, ['9001', '9002', '9005']);
+  await tap(page, ASK);
+  await tap(page, '.pms .end .sl a.sl-book');
+  await tap(page, '.pms .end .sl a.sl-name');
+  const evs = await events(page);
+  ok(named(evs, 'whatsapp_click', (p) => p.wa_source === '/ swiper:end-all').length === 1, 'T3 whatsapp_click "/ swiper:end-all"');
+  ok(named(evs, 'pms_whatsapp', (p) => p.pms_button === 'all').length === 1, 'T3 pms_whatsapp pms_button "all"');
+  ok(named(evs, 'book_click', (p) => p.wa_source === '/ pms:9001').length === 1, 'T3 book_click "/ pms:9001"');
+  ok(named(evs, 'details_click', (p) => p.wa_source === '/ pms:9001').length === 1, 'T3 details_click "/ pms:9001"');
+  fullRun = { evs, stored: await page.evaluate(() => sessionStorage.getItem('pms_wa_variant')) };
+  await ctx.close();
+  const e = await open();
+  await finishWith(e.page, []);
+  await tap(e.page, ASK);
+  const evs2 = await events(e.page);
+  ok(named(evs2, 'whatsapp_click', (p) => p.wa_source === '/ swiper:end-empty').length === 1, 'T3 whatsapp_click "/ swiper:end-empty"');
+  ok(named(evs2, 'pms_whatsapp', (p) => p.pms_button === 'empty').length === 1, 'T3 pms_whatsapp pms_button "empty"');
+  await e.ctx.close();
+});
+test('T4 wording test retired', async () => {
+  ok(!!fullRun, 'T4 has a full run to inspect');
+  if (!fullRun) return;
+  const pms = fullRun.evs.filter((e) => String(e.name).startsWith('pms_'));
+  ok(pms.length > 0 && pms.every((e) => !('wa_variant' in e.params)), `T4 no pms_* event carries wa_variant (${pms.length} checked)`);
+  ok(fullRun.stored === null, 'T4 sessionStorage pms_wa_variant is null');
+});
+
 // ---------- Real deck ----------
 test('R1 real deck smoke', async () => {
   const { ctx, page } = await open({ fixture: null });
   ok((await page.locator('.pms .card').count()) >= 1, 'R1 at least one real card renders');
   await like(page);
-  ok(await shown(page, '#pmsBar') && await hitsSelf(page, '#pmsBar'), 'R1 one like shows the bar on top');
+  const hit = await page.evaluate(() => {
+    const el = document.getElementById('pmsBar'); const r = el.getBoundingClientRect();
+    const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return `bar ${Math.round(r.top)}-${Math.round(r.bottom)} scrollY ${Math.round(scrollY)} hit ${h ? (h.tagName + '.' + h.className).slice(0, 80) : 'none'}`;
+  });
+  ok(await shown(page, '#pmsBar') && await hitsSelf(page, '#pmsBar'), `R1 one like shows the bar on top (${hit})`);
   await ctx.close();
 });
 test('R2 real details links resolve', async () => {

@@ -265,7 +265,6 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     }
     function homeLabel(){return home==="hdb"?"HDB flat":home==="condo"?"condo":home==="landed"?"landed":"home";}
     function waIcon(){return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.8 4.9-1.3A10 10 0 1 0 12 2zm5.7 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.8-.6-3.1-1.3-5.1-4.4-5.3-4.7-.2-.3-1.3-1.7-1.3-3.2s.8-2.3 1.1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5.2.6.8 2 .9 2.1.1.1.1.3 0 .5-.1.2-.1.3-.3.5l-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.7.8 2 1 .3.1.5.2.5.3.1.2.1.6 0 1.3z"/></svg>';}
-    function calIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>';}
     function freshness(){try{var d=new Date(META.synced);var day=d.toLocaleDateString("en-SG",{day:"numeric",month:"short"});return "Updated "+day;}catch(_){return "Updated daily";}}
 
     function renderEnd(){
@@ -273,23 +272,22 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       controls.style.display="none";$("pmsStage").querySelector(".hint").style.display="none";
       var end=document.createElement("div");end.className="end";
       var head,body;
-      // Featured CTA for every swiper at the end: first like, else the last pup seen.
-      var feat=liked[0]||POOL[Math.max(0,index-1)];
-      var featHtml=feat?'<a class="wa-feat" data-kind="featured" href="'+waLink([feat])+'" target="_blank" rel="noopener">'+waIcon()+esc(WA_LABEL[variant](feat.name))+'</a>':'';
       if(!liked.length){
         head='<div class="empty-ill">&#128054;</div><h2>No favourites yet?</h2>'
           +'<p class="lead">No pressure, swipe again, or just say hi and we\'ll help you find the right fit.</p>';
-        body=featHtml+'<a class="wa-all" href="'+waLink([])+'" target="_blank" rel="noopener">'+waIcon()+'Chat with Curious Tails</a>'
+        body='<a class="wa-all" data-kind="empty" data-wa-source="swiper:end-empty" href="'+waLink([])+'" target="_blank" rel="noopener">'+waIcon()+'Help me choose a puppy</a>'
           +'<div class="row2"><button class="ghost" id="pmsAgain">&#8634; Swipe again</button></div>';
       }else{
-        var items=liked.map(function(p){return '<div class="sl"><span class="sl-dot"><img src="'+p.img+'" alt=""></span>'
-          +'<span><div class="n">'+esc(p.name)+'</div><div class="b">'+esc(p.breed)+' &middot; '+esc(p.priceStr)+'</div></span>'
-          +'<span class="acts"><a class="mini wa" title="WhatsApp about '+esc(p.name)+'" href="'+waLink([p])+'" target="_blank" rel="noopener">'+waIcon()+'</a>'
-          +(p.book?'<a class="mini cal" data-card-action="book" data-wa-source="pms:'+esc(p.id)+'" title="Book a visit" href="'+esc(p.book)+'" target="_blank" rel="noopener">'+calIcon()+'</a>':'')+'</span></div>';}).join("");
+        // One ask first, then up to three rows: name to the puppy's page, labelled Book visit when the shop gave a link.
+        var items=liked.slice(0,3).map(function(p){return '<div class="sl"><span class="sl-dot"><img src="'+esc(p.img)+'" alt=""></span>'
+          +'<span class="sl-txt"><a class="sl-name" data-card-action="details" data-wa-source="pms:'+esc(p.id)+'" href="'+esc(p.page)+'">'+esc(p.name)+' &#8250;</a>'
+          +'<span class="b">'+esc(p.breed)+' &middot; '+esc(p.priceStr)+'</span></span>'
+          +(p.book?'<a class="sl-book" data-card-action="book" data-wa-source="pms:'+esc(p.id)+'" href="'+esc(p.book)+'" target="_blank" rel="noopener">Book visit</a>':'')+'</div>';}).join("");
+        var more=liked.length>3?'<p class="more">+ '+(liked.length-3)+' more in your WhatsApp message</p>':'';
         head='<h2>You\'ve got '+liked.length+' match'+(liked.length>1?'es':'')+'! &#127881;</h2>'
           +'<p class="lead">Send your shortlist and we\'ll confirm who\'s still available &amp; set up a visit.</p>';
-        body=featHtml+'<div class="shortlist">'+items+'</div>'
-          +'<a class="wa-all" href="'+waLink(liked)+'" target="_blank" rel="noopener">'+waIcon()+'Ask about all on WhatsApp</a>'
+        body='<a class="wa-all" data-kind="all" data-wa-source="swiper:end-all" href="'+waLink(liked)+'" target="_blank" rel="noopener">'+waIcon()+esc(askLabel(liked))+'</a>'
+          +'<div class="shortlist">'+items+'</div>'+more
           +'<div class="row2"><button class="ghost" id="pmsShare">&#128228; Share</button><button class="ghost" id="pmsAgain">&#8634; Swipe again</button></div>';
       }
       var trust='<div class="trust"><span>&#9989; AVS-licensed</span><span class="dot"></span>'
@@ -298,8 +296,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       deck.parentElement.insertBefore(end,deck);deck.hidden=true;
       ga("pms_end",{pms_likes:liked.length,pms_swipes:swipes});
       [].forEach.call(end.querySelectorAll('a[href*="wa.me"]'),function(a){
-        a.setAttribute("data-wa-source","swiper");
-        var kind=a.getAttribute("data-kind")||(a.classList.contains("wa-all")?"all":"single");
+        var kind=a.getAttribute("data-kind");
         a.addEventListener("click",function(){ga("pms_whatsapp",{pms_likes:liked.length,pms_button:kind,wa_variant:variant});});
       });
       var again=$("pmsAgain");if(again)again.addEventListener("click",reset);
@@ -449,23 +446,23 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     border-radius:1.9rem;box-shadow:var(--sh-lg);padding:22px 20px;overflow-y:auto}
   .pms .end h2{font-size:24px;margin-bottom:5px}
   .pms .end .lead{font-size:14px;color:var(--ink-soft);margin:0 0 15px;font-weight:600}
-  .pms .shortlist{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+  .pms .shortlist{display:flex;flex-direction:column;gap:10px;margin:14px 0 12px}
   .pms .sl{display:flex;align-items:center;gap:11px;background:var(--cream-mid);border:2.5px solid var(--border-strong);border-radius:1.1rem;padding:9px 11px}
   .pms .sl-dot{width:50px;height:50px;border-radius:.9rem;flex:none;overflow:hidden;border:2px solid #fff;box-shadow:var(--sh-sm)}
   .pms .sl-dot img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-  .pms .sl .n{font-family:"Fredoka",sans-serif;font-weight:600;font-size:15px}
+  .pms .sl-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+  .pms .sl-name{font-family:"Fredoka",sans-serif;font-weight:600;font-size:15px;color:inherit;text-decoration:none;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pms .sl-name:hover{text-decoration:underline}
   .pms .sl .b{font-size:12px;color:var(--ink-soft);font-weight:700}
-  .pms .sl .acts{margin-left:auto;display:flex;gap:6px}
-  .pms .mini{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-decoration:none;border:2px solid;box-shadow:var(--sh-sm)}
-  .pms .mini svg{width:52%;height:52%}
-  .pms .mini.wa{background:#25D366;border-color:#1eb257;color:#063d20}
-  .pms .mini.cal{background:var(--lilac-soft);border-color:var(--lilac);color:var(--ink)}
+  .pms .sl-book{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;
+    background:var(--lilac-soft);border:2px solid var(--lilac);color:var(--ink);text-decoration:none;white-space:nowrap;
+    font-family:"Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:var(--sh-sm)}
+  .pms .sl-name:focus-visible,.pms .sl-book:focus-visible,.pms .wa-all:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+  .pms .end .more{margin:0 0 4px;text-align:center;font-size:12.5px;color:var(--ink-soft);font-weight:700}
   .pms .wa-all{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;background:#25D366;
-    color:#063d20;font-family:"Fredoka",sans-serif;font-weight:600;font-size:16px;padding:15px;border-radius:1.1rem;box-shadow:var(--sh-md);border:2.5px solid #1eb257}
+    color:#063d20;font-family:"Fredoka",sans-serif;font-weight:600;font-size:16px;min-height:44px;padding:13px 15px;border-radius:1.1rem;box-shadow:var(--sh-md);border:2.5px solid #1eb257}
   .pms .wa-all svg{width:22px;height:22px}
-  .pms .wa-feat{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;background:#25D366;
-    color:#063d20;font-family:"Fredoka",sans-serif;font-weight:600;font-size:17px;padding:16px;border-radius:1.1rem;box-shadow:var(--sh-md);border:2.5px solid #1eb257;margin-bottom:14px}
-  .pms .wa-feat svg{width:24px;height:24px}
   .pms .stage{position:relative}
   /* Tagline and shortlist bar share one fixed-height slot, so the card never jumps. */
   .pms .pms-slot{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;max-width:100%}

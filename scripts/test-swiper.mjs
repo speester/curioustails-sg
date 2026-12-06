@@ -62,6 +62,7 @@ async function open({ viewport = { width: 375, height: 812 }, fixture = FIXTURE 
   await ctx.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
+  page.on('console', (m) => { if (m.text().startsWith('[hit]')) console.log('       ' + m.text()); });
   if (fixture) await page.addInitScript((f) => { window.__PMS_FIXTURE__ = f; }, fixture);
   await page.addInitScript(() => {
     document.addEventListener('click', (e) => {
@@ -88,13 +89,17 @@ const shown = (page, sel) => page.evaluate((s) => {
   const r = el.getBoundingClientRect();
   return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
 }, sel);
-/** True when the topmost element at the centre of `sel` is `sel` itself or inside it. */
+/** True when the topmost element at the centre of `sel` is `sel` itself or inside it.
+ *  Re-centres the widget first: late layout above it (images, review wall) can scroll it out of view. */
 const hitsSelf = (page, sel) => page.evaluate((s) => {
   const el = document.querySelector(s);
   if (!el) return false;
+  document.getElementById('pmsApp').scrollIntoView({ block: 'center', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  return !!hit && (hit === el || el.contains(hit));
+  if (!!hit && (hit === el || el.contains(hit))) return true;
+  console.log(`[hit] ${s} ${Math.round(r.top)}-${Math.round(r.bottom)} scrollY ${Math.round(scrollY)} got ${hit ? (hit.tagName + '.' + hit.className).slice(0, 90) : 'none'}`);
+  return false;
 }, sel);
 const text = (page, sel) => page.locator(sel).first().evaluate((el) => el.textContent.trim().replace(/\s+/g, ' '));
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -383,6 +388,7 @@ test('R1 real deck smoke', async () => {
   ok((await page.locator('.pms .card').count()) >= 1, 'R1 at least one real card renders');
   await like(page);
   const hit = await page.evaluate(() => {
+    document.getElementById('pmsApp').scrollIntoView({ block: 'center', behavior: 'instant' });
     const el = document.getElementById('pmsBar'); const r = el.getBoundingClientRect();
     const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return `bar ${Math.round(r.top)}-${Math.round(r.bottom)} scrollY ${Math.round(scrollY)} hit ${h ? (h.tagName + '.' + h.className).slice(0, 80) : 'none'}`;

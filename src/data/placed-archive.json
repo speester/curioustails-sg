@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-05T08:07:40.684Z",
+    "at": "2026-12-06T07:53:30.235Z",
     "listed": [
       {
         "id": 3010,
@@ -30,19 +30,6 @@
         "hdbApproved": true
       },
       {
-        "id": 3013,
-        "breed": "toy-poodle",
-        "name": "Mango",
-        "color": "Brown",
-        "gender": "Male",
-        "age": "2 months",
-        "image": "3013-1-ca24cfcf.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
-      },
-      {
         "id": 3019,
         "breed": "toy-poodle",
         "name": "Indy",
@@ -64,6 +51,19 @@
         "age": "3 months",
         "image": "3020-1-c55f5dcf.webp",
         "origin": "UK",
+        "sizeNote": null,
+        "crossLabel": null,
+        "hdbApproved": true
+      },
+      {
+        "id": 3018,
+        "breed": "toy-poodle",
+        "name": "Buddy",
+        "color": "Apricot",
+        "gender": "Female",
+        "age": "2 months",
+        "image": "3018-1-f074fe7d.webp",
+        "origin": "Local",
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
@@ -111,6 +111,24 @@
   },
   "pups": [
     {
+      "id": 3013,
+      "breed": "toy-poodle",
+      "name": "Mango",
+      "color": "Brown",
+      "gender": "Male",
+      "age": "2 months",
+      "image": "3013-1-ca24cfcf.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-06",
+      "lastListed": "2026-12-05",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
+    {
       "id": 3023,
       "breed": "cavapoo",
       "name": "Linden",
@@ -127,24 +145,6 @@
       "lastListed": "2026-11-25",
       "source": "sync",
       "evidence": "out-of-area"
-    },
-    {
-      "id": 3018,
-      "breed": "toy-poodle",
-      "name": "Buddy",
-      "color": "Apricot",
-      "gender": "Female",
-      "age": "2 months",
-      "image": "3018-1-e8be88eb.webp",
-      "origin": "Local",
-      "sizeNote": null,
-      "crossLabel": null,
-      "hdbApproved": true,
-      "status": "placed",
-      "placedAt": "2026-12-05",
-      "lastListed": "2026-11-25",
-      "source": "sync",
-      "evidence": "sold-overlay"
     },
     {
       "id": 2980,

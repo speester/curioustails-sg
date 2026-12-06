@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-05T08:07:40.686Z",
+  "syncedAt": "2026-12-06T07:53:30.237Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -973,29 +973,6 @@
     "toy-poodle": {
       "available": [
         {
-          "id": 3013,
-          "name": "Mango",
-          "color": "Brown",
-          "gender": "Male",
-          "age": "2 months",
-          "dob": "2026-09-09",
-          "images": [
-            "3013-1-ca24cfcf.webp",
-            "3013-2-fe343ef2.webp",
-            "3013-3-b7c74ec7.webp",
-            "3013-4-1561b418.webp"
-          ],
-          "price": 4088,
-          "image": "3013-1-ca24cfcf.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3013"
-        },
-        {
           "id": 3019,
           "name": "Indy",
           "color": "Apricot",
@@ -1040,21 +1017,21 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3020"
-        }
-      ],
-      "recentlyPlaced": [
+        },
         {
           "id": 3018,
           "name": "Buddy",
           "color": "Apricot",
           "gender": "Female",
           "age": "2 months",
-          "dob": null,
+          "dob": "2026-09-10",
           "images": [
-            "3018-2-b383fcfe.webp"
+            "3018-1-f074fe7d.webp",
+            "3018-2-b383fcfe.webp",
+            "3018-3-01959c48.webp"
           ],
           "price": 3888,
-          "image": "3018-2-b383fcfe.webp",
+          "image": "3018-1-f074fe7d.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -1062,6 +1039,28 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3018"
+        }
+      ],
+      "recentlyPlaced": [
+        {
+          "id": 3013,
+          "name": "Mango",
+          "color": "Brown",
+          "gender": "Male",
+          "age": "2 months",
+          "dob": null,
+          "images": [
+            "3013-2-fe343ef2.webp"
+          ],
+          "price": 4088,
+          "image": "3013-2-fe343ef2.webp",
+          "location": "Balestier Area",
+          "origin": "Local",
+          "sizeNote": null,
+          "crossLabel": null,
+          "hdbApproved": true,
+          "video": null,
+          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3013"
         },
         {
           "id": 3014,
@@ -1314,13 +1313,6 @@
       "id": 3033,
       "name": "Ivy",
       "breedLabel": "Shichon",
-      "location": "Joo Chiat",
-      "reason": "location \"Joo Chiat\" is not Balestier"
-    },
-    {
-      "id": 3034,
-      "name": "Birdie",
-      "breedLabel": "Cavapoo",
       "location": "Joo Chiat",
       "reason": "location \"Joo Chiat\" is not Balestier"
     },
@@ -1582,6 +1574,13 @@
       "breedLabel": "Japanese Spitz",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 2535,
+      "name": "Monty",
+      "breedLabel": "Golden Retriever",
+      "location": "Eng Kong",
+      "reason": "location \"Eng Kong\" is not Balestier"
     }
   ],
   "excludedByLocation": {

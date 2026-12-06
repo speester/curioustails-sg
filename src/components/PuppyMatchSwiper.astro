@@ -61,7 +61,10 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
         <div class="title">
           <img class="pms-logo" src={pawderLogo.src} width={pawderLogo.width} height={pawderLogo.height} alt="Pawder, find your paw-fect match at Curious Tails" />
         </div>
-        <p class="pms-tag">Swipe to find your match: 30 seconds</p>
+        <div class="pms-slot">
+          <p class="pms-tag" id="pmsTag">Swipe to find your match: 30 seconds</p>
+          <a class="pms-bar" id="pmsBar" hidden target="_blank" rel="noopener" data-wa-source="swiper:bar"></a>
+        </div>
         <span class="counter" id="pmsCounter" hidden></span>
       </div>
 
@@ -102,7 +105,6 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
           <button class="btn big like" id="pmsLike" aria-label="Love">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
         </div>
-        <a class="chatnow" id="pmsChatNow" hidden target="_blank" rel="noopener"></a>
         <p class="hint">Drag or tap: ❤️ keep, ✖ pass</p>
       </div>
     </div>
@@ -116,6 +118,8 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     var root=document.querySelector(".pms");if(!root)return;
     var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});};
     var $=function(id){return document.getElementById(id);};
+    // Test seam: scripts/test-swiper.mjs injects a fixture deck, honoured on localhost only.
+    var DECK=(Array.isArray(window.__PMS_FIXTURE__)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?window.__PMS_FIXTURE__:PUPPIES;
     // GA4 funnel: pms_view -> pms_start (first swipe) -> pms_swipe -> pms_end -> pms_whatsapp. No-op without gtag.
     var ga=function(n,p){try{if(typeof window.gtag==="function")window.gtag("event",n,p||{});}catch(_){}};
     var swipes=0;
@@ -136,11 +140,11 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     bindOpts($("pmsHome"),"home",function(v){home=v;});
     bindOpts($("pmsBudget"),"budget",function(v){budget=+v;});
     $("pmsStart").addEventListener("click",function(){
-      POOL=PUPPIES.filter(function(p){
+      POOL=DECK.filter(function(p){
         if(home==="hdb"&&!p.hdb)return false;
         if(p.price>budget)return false;return true;
       });
-      if(!POOL.length)POOL=PUPPIES.slice();
+      if(!POOL.length)POOL=DECK.slice();
       swipes=0;ga("pms_start",{pms_home:home,pms_budget:budget,pms_pool:POOL.length});
       $("pmsIntro").hidden=true;$("pmsStage").hidden=false;$("pmsCounter").hidden=false;
       render(true);
@@ -217,19 +221,18 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       if(dir>0){liked.push(p);}
       swipes++;if(swipes===1)ga("pms_start",{pms_pool:POOL.length});
       ga("pms_swipe",{swipe_direction:dir>0?"like":"pass",card_id:p&&p.id,pms_puppy:p&&p.name,pms_breed:p&&p.breed,pms_swipe_n:swipes,wa_variant:variant});
-      if(dir>0&&p)showChatNow(p);
-      index++;bUndo.disabled=false;animating=false;render();}
-    // "Chat now" pill after a like: lets the interested swiper act without waiting for the end.
-    var chatTimer=null;
-    function showChatNow(p){
-      var a=$("pmsChatNow");if(!a)return;
-      a.href=waLink([p]);a.textContent=WA_LABEL[variant](p.name);a.setAttribute("data-wa-source","swiper");
-      a.onclick=function(){ga("pms_whatsapp",{pms_button:"chat_now",card_id:p.id,wa_variant:variant,pms_likes:liked.length});};
-      a.hidden=false;a.classList.remove("show");void a.offsetWidth;a.classList.add("show");
-      clearTimeout(chatTimer);chatTimer=setTimeout(function(){a.classList.remove("show");a.hidden=true;},5000);
+      index++;bUndo.disabled=false;animating=false;render();updateBar();}
+    // Shortlist bar: from the first like to the end screen, one ask carrying every liked puppy.
+    function askLabel(list){return list.length===1?"Ask if "+list[0].name+" is available":"Ask about my "+list.length+" favourites";}
+    function updateBar(){
+      var bar=$("pmsBar"),tag=$("pmsTag");
+      if(!liked.length||index>=POOL.length){bar.hidden=true;tag.hidden=false;return;}
+      bar.href=waLink(liked);
+      bar.innerHTML=waIcon()+'<span class="pms-bar-t">'+esc(askLabel(liked))+'</span>';
+      bar.hidden=false;tag.hidden=true;
     }
     function swipe(dir){if(animating||index>=POOL.length)return;var c=deck.querySelector(".card.top");if(c)fly(c,dir);else commit(dir);}
-    function undo(){if(!history.length||animating)return;var l=history.pop();index=l.index;if(l.liked)liked.pop();bUndo.disabled=history.length===0;render();}
+    function undo(){if(!history.length||animating)return;var l=history.pop();index=l.index;if(l.liked)liked.pop();bUndo.disabled=history.length===0;render();updateBar();}
     bNope.addEventListener("click",function(){swipe(-1);});
     bLike.addEventListener("click",function(){swipe(1);});
     bUndo.addEventListener("click",undo);
@@ -266,6 +269,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     function freshness(){try{var d=new Date(META.synced);var day=d.toLocaleDateString("en-SG",{day:"numeric",month:"short"});return "Updated "+day;}catch(_){return "Updated daily";}}
 
     function renderEnd(){
+      updateBar();
       controls.style.display="none";$("pmsStage").querySelector(".hint").style.display="none";
       var end=document.createElement("div");end.className="end";
       var head,body;
@@ -315,12 +319,12 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     function reset(){
       var e=root.querySelector(".end");if(e)e.remove();
       deck.hidden=false;index=0;liked=[];history=[];animating=false;bUndo.disabled=true;
-      controls.style.display="";$("pmsStage").querySelector(".hint").style.display="";render(true);
+      controls.style.display="";$("pmsStage").querySelector(".hint").style.display="";render(true);updateBar();
     }
 
     // Filters removed (owner 2026-10-03): open straight on the swipe deck with the
     // full live pool. homeLabel() falls back to "home" for the WhatsApp message.
-    POOL=PUPPIES.slice();
+    POOL=DECK.slice();
     render(true);
     // Deck opens without a Start button, so pms_start fires on the first swipe;
     // pms_view (once, when half the widget is on screen) is the funnel's top.
@@ -363,7 +367,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     .pms .start{font-size:18px;padding:16px}
   }
 
-  .pms .head{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;margin-bottom:12px}
+  .pms .head{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;margin-bottom:16px}
   .pms .pms-logo{display:block;width:clamp(150px,50%,192px);height:auto;margin:0 auto}
   .pms .pms-tag{margin:2px 0 0;font-family:"Fredoka",sans-serif;font-weight:600;font-size:clamp(16px,4.2vw,19px);color:var(--ink);line-height:1.25}
   .pms .counter{position:absolute;right:0;top:0;flex:none;font-family:"Fredoka",sans-serif;font-size:12px;color:var(--coral-600);
@@ -463,12 +467,16 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     color:#063d20;font-family:"Fredoka",sans-serif;font-weight:600;font-size:17px;padding:16px;border-radius:1.1rem;box-shadow:var(--sh-md);border:2.5px solid #1eb257;margin-bottom:14px}
   .pms .wa-feat svg{width:24px;height:24px}
   .pms .stage{position:relative}
-  .pms .chatnow{position:absolute;left:50%;top:10px;z-index:8;transform:translate(-50%,-12px);opacity:0;white-space:nowrap;
-    display:inline-flex;align-items:center;gap:6px;background:#25D366;color:#063d20;font-family:"Fredoka",sans-serif;font-weight:600;
-    font-size:14px;padding:9px 16px;border-radius:999px;border:2.5px solid #1eb257;box-shadow:var(--sh-md);text-decoration:none;
-    transition:opacity .25s,transform .25s var(--pop)}
-  .pms .chatnow[hidden]{display:none}
-  .pms .chatnow.show{opacity:1;transform:translate(-50%,0)}
+  /* Tagline and shortlist bar share one fixed-height slot, so the card never jumps. */
+  .pms .pms-slot{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;max-width:100%}
+  .pms .pms-tag[hidden]{display:none}
+  .pms .pms-bar{display:inline-flex;align-items:center;gap:7px;min-height:44px;max-width:100%;min-width:0;padding:8px 16px;
+    background:#25D366;color:#063d20;border:2.5px solid #1eb257;border-radius:999px;box-shadow:var(--sh-sm);text-decoration:none;
+    font-family:"Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap}
+  .pms .pms-bar[hidden]{display:none}
+  .pms .pms-bar svg{flex:none;width:20px;height:20px}
+  .pms .pms-bar-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pms .pms-bar:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
   .pms .avail{font-family:"Fredoka",sans-serif;font-weight:600;font-size:11.5px;color:var(--mint-ink);background:var(--mint-soft);
     border:2px solid var(--mint);padding:3px 9px;border-radius:999px;white-space:nowrap}
   .pms .row2{display:flex;gap:9px;margin-top:9px}

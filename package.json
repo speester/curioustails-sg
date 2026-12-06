@@ -83,6 +83,7 @@
     "test:imports": "node --test \"scripts/imports/tests/*.test.mjs\"",
     "test:archive": "node scripts/test-placed-archive.mjs",
     "test:puppy-page": "node scripts/test-puppy-page.mjs",
+    "test:swiper": "node --test scripts/tests/swiper-deck.test.mjs && node scripts/test-swiper.mjs",
     "sync:starter-kit": "node scripts/sync-starter-kit.mjs",
     "sync:overseas": "node scripts/sync-overseas.mjs",
     "unpublish:import": "node scripts/imports/unpublish.mjs",

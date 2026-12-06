@@ -298,6 +298,33 @@ test('E9 swipe again resets', async () => {
   await ctx.close();
 });
 
+// ---------- Final-review fixes ----------
+test('F1 keys do nothing on the end screen', async () => {
+  const { ctx, page } = await open();
+  await finishWith(page, ['9001']);
+  await page.keyboard.press('z'); await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700);
+  ok((await page.locator('.pms .end').count()) === 1, 'F1 still exactly one end screen after z and ArrowRight');
+  ok(!(await shown(page, '#pmsBar')), 'F1 bar stays hidden on the end screen');
+  ok(named(await events(page), 'pms_end').length === 1, 'F1 pms_end sent once');
+  ok(await page.locator('#pmsUndo').isDisabled(), 'F1 Undo is disabled on the end screen');
+  await ctx.close();
+});
+test('F2 focus lands on the ask when the deck ends from the keyboard', async () => {
+  const { ctx, page } = await open();
+  for (const p of FIXTURE) {
+    await page.focus(p.id === '9001' ? '#pmsLike' : '#pmsNope');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+  }
+  await page.waitForSelector('.pms .end');
+  const active = await page.evaluate(() => (document.activeElement && document.activeElement.matches('.pms .end a.wa-all')));
+  ok(active, 'F2 focus is on the end-screen ask, not lost to <body>');
+  await page.focus('#pmsAgain');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'pmsLike'), 'F3 Swipe again from the keyboard moves focus to Love');
+  await ctx.close();
+});
+
 // ---------- Message text ----------
 const msgOf = async (page, sel) => {
   const href = await page.getAttribute(sel, 'href');

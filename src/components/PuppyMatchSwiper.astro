@@ -237,7 +237,8 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
     bLike.addEventListener("click",function(){swipe(1);});
     bUndo.addEventListener("click",undo);
     document.addEventListener("keydown",function(e){
-      if($("pmsStage").hidden)return;
+      // Keys act on the deck only: not on the end screen, and never on browser shortcuts (Ctrl+Z, Cmd+Z).
+      if($("pmsStage").hidden||root.querySelector(".end")||e.ctrlKey||e.metaKey||e.altKey)return;
       if(e.key==="ArrowLeft")swipe(-1);else if(e.key==="ArrowRight")swipe(1);
       else if((e.key==="z"||e.key==="Z")&&!bUndo.disabled)undo();});
 
@@ -270,6 +271,9 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
 
     function renderEnd(){
       updateBar();
+      // The deck can end from a keyboard press on Love or Pass: hand focus to the ask, not to <body>.
+      var hadFocus=controls.contains(document.activeElement);
+      bUndo.disabled=true;
       controls.style.display="none";$("pmsStage").querySelector(".hint").style.display="none";
       var end=document.createElement("div");end.className="end";
       var head,body;
@@ -302,6 +306,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       });
       var again=$("pmsAgain");if(again)again.addEventListener("click",reset);
       var share=$("pmsShare");if(share)share.addEventListener("click",doShare);
+      if(hadFocus){var ask=end.querySelector(".wa-all");if(ask)ask.focus({preventScroll:true});}
     }
     function doShare(){
       var names=liked.map(function(p){return p.name+" ("+p.breed+")";}).join(", ");
@@ -315,9 +320,10 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
       toastEl.textContent=msg;toastEl.classList.add("show");setTimeout(function(){toastEl.classList.remove("show");},2600);}
 
     function reset(){
-      var e=root.querySelector(".end");if(e)e.remove();
+      var e=root.querySelector(".end"),hadFocus=!!e&&e.contains(document.activeElement);if(e)e.remove();
       deck.hidden=false;index=0;liked=[];history=[];animating=false;bUndo.disabled=true;
       controls.style.display="";$("pmsStage").querySelector(".hint").style.display="";render(true);updateBar();
+      if(hadFocus)bLike.focus({preventScroll:true});
     }
 
     // Filters removed (owner 2026-10-03): open straight on the swipe deck with the full live pool.
@@ -404,7 +410,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
   .pms .badge{position:absolute;top:13px;font-family:"Fredoka",sans-serif;font-weight:600;font-size:11px;
     padding:6px 11px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.2);border:2px solid #fff}
   .pms .hdb{left:13px;background:var(--mint);color:var(--mint-ink)}
-  .pms .vid{right:13px;background:#fff;color:var(--coral-600);text-decoration:none;display:flex;align-items:center;gap:4px}
+  .pms .vid{right:13px;background:#fff;color:#b4471f;text-decoration:none;display:flex;align-items:center;gap:4px}
   .pms .gender{position:absolute;top:13px;right:13px;background:#fff;font-size:15px;width:32px;height:32px;
     border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.2);border:2px solid #fff}
   .pms .hasvid .gender{top:52px}

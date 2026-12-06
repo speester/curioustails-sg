@@ -6,7 +6,8 @@
 // Self-contained + scoped under .pms so its generic class/token names cannot
 // leak into (or be clobbered by) the rest of the site.
 import data from '../data/available-puppies.json';
-import { photoFor, type BreedBucket } from '../lib/puppy-cards';
+import { photoFor, pupPageHref, type BreedBucket, type Pup } from '../lib/puppy-cards';
+import { orderDeck, isReady } from '../lib/swiper-deck.mjs';
 import { breedName as displayBreedName } from '../data/breed-names';
 import { site } from '../data/site';
 import pawderLogo from '../assets/home/pawder-logo.webp';
@@ -16,36 +17,38 @@ const half = (g: string | null) => (g === 'Female' ? 'Girl' : g === 'Male' ? 'Bo
 type SwipePup = {
   id: string; name: string; breed: string; age: string; gender: string; price: number; priceStr: string;
   hdb: boolean; size: string; coat: string; color: string; origin: string; traits: string[];
-  book: string; video: string; img: string; id: string;
+  book: string; video: string; img: string; page: string; ready: boolean;
 };
 
-const puppies: SwipePup[] = [];
+// Every available puppy with a real photo, strongest listings first (src/lib/swiper-deck.mjs).
+const pairs: { slug: string; p: Pup; img: string }[] = [];
 for (const [slug, bucket] of Object.entries(data.breeds as Record<string, BreedBucket>)) {
   for (const p of bucket.available ?? []) {
     const meta = photoFor(p.image);
     if (!meta) continue; // only pups with a real photo
-    const breed = (p.crossLabel ?? displayBreedName(slug)) as string;
-    puppies.push({
-      id: String(p.id ?? ''),
-      name: p.name ?? `${p.color ?? ''} ${half(p.gender)}`.trim(),
-      breed,
-      age: p.age ?? '',
-      gender: p.gender === 'Female' ? 'f' : 'm',
-      price: p.price ?? 0,
-      priceStr: p.price ? `$${p.price.toLocaleString('en-SG')}` : 'Ask',
-      hdb: !!p.hdbApproved,
-      size: p.sizeNote ?? '',
-      coat: '',
-      color: p.color ?? '',
-      origin: p.origin ?? '',
-      traits: ['Vaccinated', 'Vet-checked'],
-      book: p.bookHref ?? '',
-      id: String(p.id ?? ''),
-      video: p.video ?? '',
-      img: meta.src,
-    });
+    pairs.push({ slug, p, img: meta.src });
   }
 }
+const puppies: SwipePup[] = orderDeck(pairs, (r) => r.p).map(({ slug, p, img }) => ({
+  id: String(p.id ?? ''),
+  name: p.name ?? `${p.color ?? ''} ${half(p.gender)}`.trim(),
+  breed: (p.crossLabel ?? displayBreedName(slug)) as string,
+  age: p.age ?? '',
+  gender: p.gender === 'Female' ? 'f' : 'm',
+  price: p.price ?? 0,
+  priceStr: p.price ? `$${p.price.toLocaleString('en-SG')}` : 'Ask',
+  hdb: !!p.hdbApproved,
+  size: p.sizeNote ?? '',
+  coat: '',
+  color: p.color ?? '',
+  origin: p.origin ?? '',
+  traits: ['Vaccinated', 'Vet-checked'],
+  book: p.bookHref ?? '',
+  video: p.video ?? '',
+  img,
+  page: pupPageHref(slug, p),
+  ready: isReady(p),
+}));
 const META = { synced: data.syncedAt, count: puppies.length };
 const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
 ---
@@ -177,7 +180,7 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
           +'<div class="onpic"><div class="nr"><h2>'+esc(p.name)+'</h2><span class="age">'+esc(p.age)+'</span></div>'
           +'<div class="br">'+esc(p.breed)+(p.color?' &middot; '+esc(p.color):'')+'</div></div></div>'
           +'<div class="tray"><div class="top-row"><span class="price">'+esc(p.priceStr)+'</span>'
-          +'<span class="avail">&#9679; Available now</span>'
+          +(p.ready?'<span class="avail">&#9679; Available now</span>':'')
           +(p.origin?'<span class="origin">'+esc(p.origin)+'</span>':'')+'</div>'
           +'<div class="chips">'+chipsHtml(p)+'</div></div>';
         deck.appendChild(card);

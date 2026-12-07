@@ -87,6 +87,11 @@ scripts then need only the permission they already had.
 - "already has a tab named …": the spreadsheet has a tab of its own with a name this script
   needs (`Archive`, for example). Rename your tab and run `install` again.
 
+A third message is possible: "You do not have permission to call UrlFetchApp.fetch" (or
+"MailApp.sendEmail"). It means the editor has a fixed permission list that does not include
+reading web pages or sending email. Install has by then added its columns and tabs, which is
+harmless. Send the message to a Claude session; do not change the list yourself.
+
 Running `install` again is safe. It adds whatever is missing and never resets a setting, a
 date or the archive. Only one person should ever run `install`: a second Google account
 running it would add a second set of timers.

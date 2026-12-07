@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-06T07:53:30.237Z",
+  "syncedAt": "2026-12-07T08:40:08.964Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -1139,7 +1139,7 @@
         "3028-3-6f1ff9e3.webp",
         "3028-4-b8cd2b34.webp"
       ],
-      "price": 2488,
+      "price": 3288,
       "image": "3028-1-703bf50c.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1163,7 +1163,7 @@
         "3025-3-a583d1c2.webp",
         "3025-4-2de77c37.webp"
       ],
-      "price": 2288,
+      "price": 1888,
       "image": "3025-1-d28ec534.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1210,13 +1210,6 @@
       "breedLabel": "Import Services",
       "location": null,
       "reason": "no location in the sheet"
-    },
-    {
-      "id": 3023,
-      "name": "Linden",
-      "breedLabel": "Cavapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3036,
@@ -1581,6 +1574,13 @@
       "breedLabel": "Golden Retriever",
       "location": "Eng Kong",
       "reason": "location \"Eng Kong\" is not Balestier"
+    },
+    {
+      "id": 2671,
+      "name": "Cupcake",
+      "breedLabel": "Cockapoo",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {

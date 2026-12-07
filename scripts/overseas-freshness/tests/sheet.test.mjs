@@ -56,10 +56,115 @@ test('the built file on disk matches a fresh build', () => {
   assert.equal(readFileSync(DIST, 'utf8').replace(/\r\n/g, '\n'), buildText());
 });
 
-test('the built file is one script that starts with @OnlyCurrentDoc and has every entry point', () => {
-  assert.match(buildText(), /^\/\*\* @OnlyCurrentDoc \*\//);
+test('the built file is one script with every entry point', () => {
   const env = makeEnv();
   for (const fn of ['install', 'nightly', 'onCheckEdit', 'weeklyEmail', 'selfTest', 'onOpen']) assert.equal(typeof env.gs[fn], 'function', fn);
+});
+
+// ---- sharing the Apps Script project with the owner's other scripts ----------------------------------
+//
+// The sheet's Apps Script project already holds two other files (seen 2026-12-07): an onEdit
+// that stamps a date and time when a phone number is typed, and a lead feed that runs every
+// minute, opens a second spreadsheet by id and takes the script lock. This script is pasted
+// in as one more file beside them, and must not change how they behave.
+
+// Every top-level name those two files define, plus the Apps Script entry points this script
+// has no business defining. All files of a project share one set of names: a second
+// definition silently replaces the first.
+const OTHER_SCRIPT_NAMES = [
+  'onEdit', 'FEED_BOARD_ID', 'FEED', 'FEED_EVENTS', 'FEED_BOARD_COLS', 'FEED_FIRST_STATUS',
+  'feedDigits_', 'feedParseAt_', 'feedNameMap_', 'feedRowToLead_', 'feedRow_', 'feedMonitor', 'feedInstall',
+  'doGet', 'doPost', 'onInstall', 'onSelectionChange', 'onFormSubmit', 'onChange', 'myFunction',
+];
+
+test('the built file never limits the project to the current spreadsheet', () => {
+  // That annotation applies to the whole project, and the lead feed opens another spreadsheet.
+  assert.doesNotMatch(buildText(), /OnlyCurrentDoc/);
+});
+
+test('the script defines none of the names the other scripts in the project use', () => {
+  const env = makeEnv();
+  const defined = new Set(Object.keys(env.gs));
+  assert.ok(defined.has('install') && defined.has('FRESHNESS_DEFAULTS'), 'the names this script defines are visible to the test');
+  assert.deepEqual(OTHER_SCRIPT_NAMES.filter((name) => defined.has(name)), []);
+});
+
+test('install and a second install leave the other script\'s timer alone', () => {
+  const env = makeEnv({ rows: eightRows(), web: WEB });
+  const feed = env.addTrigger('feedMonitor');
+  env.gs.install();
+  env.gs.install();
+  assert.deepEqual(env.triggers.map((t) => t.handler).sort(), ['feedMonitor', 'nightly', 'onCheckEdit', 'weeklyEmail']);
+  assert.ok(env.triggers.includes(feed), 'the very same timer, not a new one');
+});
+
+test('a run goes ahead while the other script holds the script lock', () => {
+  const env = installed({ mode: 'LIVE' });
+  env.locks.script.heldByOther = true;
+  env.gs.nightly();
+  assert.ok(env.archive().length > 0, 'the nightly run was not skipped');
+});
+
+test('a run never takes the script lock, so the other script is never kept waiting', () => {
+  const env = installed({ mode: 'LIVE' });
+  const seen = [];
+  env.hooks.afterRead = () => { seen.push(`${env.locks.script.held}/${env.locks.document.held}`); };
+  env.gs.nightly();
+  env.hooks.afterRead = null;
+  assert.ok(seen.length > 0);
+  assert.deepEqual([...new Set(seen)], ['false/true'], 'script lock free, document lock held, for the whole run');
+  assert.equal(env.locks.document.held, false, 'released at the end');
+});
+
+test('a second run that starts while one is in progress is skipped', () => {
+  const env = installed({ mode: 'LIVE' });
+  env.locks.document.heldByOther = true;
+  assert.equal(env.gs.nightly(), null);
+  assert.deepEqual(env.requests, []);
+  assert.deepEqual(env.archive(), []);
+});
+
+test('where Apps Script gives no document lock, the script lock is used instead', () => {
+  const env = installed({ mode: 'LIVE' });
+  env.noDocumentLock = true;
+  const seen = new Set();
+  env.hooks.afterRead = () => { seen.add(env.locks.script.held); };
+  env.gs.nightly();
+  env.hooks.afterRead = null;
+  assert.deepEqual([...seen], [true]);
+  assert.ok(env.archive().length > 0);
+});
+
+test('install stops and changes nothing when a tab it would use belongs to something else', () => {
+  const theirs = [['Name', 'Phone', 'Left on'], ['Ann', '91234567', '2026-10-01']];
+  const env = makeEnv({ rows: eightRows(), web: WEB, extraTabs: [['Archive', theirs]] });
+  assert.throws(() => env.gs.install(), /"Archive"/);
+  assert.deepEqual(env.tab('Archive').rows, theirs);
+  assert.deepEqual(env.headers(), HEADERS);
+  assert.deepEqual(env.ss.getSheets().map((s) => s.getName()), ['Sheet1', 'Archive']);
+  assert.equal(env.triggers.length, 0);
+  assert.deepEqual(env.requests, []);
+});
+
+test('an empty tab that already has one of its names is simply used', () => {
+  const env = makeEnv({ rows: eightRows(), web: WEB, extraTabs: [['Archive', []]] });
+  env.gs.install();
+  assert.deepEqual(env.headers(env.tab('Archive')), [...HEADERS, 'FirstSeen-', 'LastChecked-', 'Check-', 'ArchivedOn-', 'Reason-']);
+});
+
+test('in a workbook shared with the enquiry tabs, only the listings tab and its own tabs change', () => {
+  const leads = [['Date', 'Time', 'Name', 'Phone'], ['2026-11-25', '10:02:11', 'Ann', '6591234567']];
+  const funnel = [['At', 'Phone', 'Event', 'Detail', 'Variant', 'Stage', 'Breed', 'PuppyID'], ['2026-11-25 10:02:11', '6591234567', 'alert_sourcing', 'wants a cavapoo', 'A', '2', 'Cavapoo', '10003']];
+  const env = makeEnv({ rows: eightRows(), web: WEB, liveTab: 'Overseas', extraTabs: [['Sheet1', leads], ['Funnel Log', funnel]] });
+  env.addTrigger('feedMonitor');
+  env.gs.install();
+  env.setting('MODE', 'LIVE');
+  env.set('10003', 'Check-', 'Sold');
+  env.gs.nightly();
+  assert.ok(env.archive().length > 0, 'the night did archive something');
+  assert.deepEqual(env.tab('Sheet1').rows, leads);
+  assert.deepEqual(env.tab('Funnel Log').rows, funnel);
+  assert.equal(env.triggers.filter((t) => t.handler === 'feedMonitor').length, 1);
 });
 
 // ---- install -----------------------------------------------------------------------------------
@@ -126,6 +231,7 @@ test('install stops with a plain message when no tab has a ListingURL- header', 
   const env = makeEnv({ liveTab: null, extraTabs: [['Notes', [['Name', 'Phone']]]] });
   assert.throws(() => env.gs.install(), /ListingURL-/);
   assert.equal(env.triggers.length, 0);
+  assert.deepEqual(env.ss.getSheets().map((s) => s.getName()), ['Notes'], 'the wrong spreadsheet is left exactly as it was');
 });
 
 test('a backup copy of the listings tab is left alone', () => {

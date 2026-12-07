@@ -39,25 +39,37 @@ switch it to live.
 
 ## Install (once, about 5 minutes)
 
-1. Open the overseas Google Sheet. In the menu choose **Extensions → Apps Script**. A code
-   editor opens in a new browser tab.
-2. Look at the editor before you paste:
-   - If it only holds the sample `function myFunction() { }`, select it all and delete it.
-   - If it already holds other code, **do not delete it**. Click **+** next to "Files",
-     choose **Script**, name it `freshness`, and paste into that new file. Then tell the Claude
-     session, because two scripts in one sheet can clash.
+The sheet's Apps Script editor already holds two other scripts, `PupSG Webhook.gs` and
+`MonitorFeeder.gs` (seen 2026-12-07). They belong to the enquiry system and are live.
+**Never delete, rename or edit them.** This script goes in as a third file beside them and
+is built not to disturb them (see "Sharing the editor with the other scripts" below).
+
+Do steps 3 to 5 in one sitting. From the moment you save the new file until you click Allow,
+Google wants fresh permission for the whole editor, and the lead feed may pause. It remembers
+its place and catches up by itself once you have clicked Allow.
+
+1. Open the overseas Google Sheet: the one with the tab whose first row reads `PuppyID-`,
+   `Breed-` … `ListingURL-`. In the menu choose **Extensions → Apps Script**. A code editor
+   opens in a new browser tab.
+2. In the editor click **+** next to "Files", choose **Script**, and name it `freshness`. A
+   new file opens holding a sample `function myFunction() { }`. Select everything in that new
+   file and delete it. Touch nothing in the other files.
+   (If the editor ever holds nothing but the sample `myFunction`, delete that and paste there.)
 3. Open `scripts/overseas-freshness/paste/overseas-freshness.gs`, copy all of it, paste it into
-   the editor and press **Ctrl+S** to save.
+   the `freshness` file and press **Ctrl+S** to save.
 4. In the toolbar, open the function list (next to "Debug"), choose **install**, press **Run**.
 5. Google asks for permission. Click **Review permissions**, choose your Google account, and
    read what it asks for:
-   - see and edit **this spreadsheet only**,
+   - see, edit, create and delete your Google Sheets spreadsheets. Google words it this
+     broadly because the lead feed in the same editor writes to a second spreadsheet, and
+     permission is given to the editor as a whole; the editor already has it. This script
+     itself only ever touches the sheet it lives in,
    - connect to an external service (to read the listing pages),
    - send email as you (the weekly summary goes to your own address),
    - run when you are not there (the nightly timer),
    - and it may also list seeing your email address and showing a menu in the sheet.
 
-   If Google shows tick boxes, tick them all: the script needs each one. Because this is your
+   If Google shows tick boxes, tick them all: the scripts need each one. Because this is your
    own script and not a published app, Google first shows "Google hasn't verified this app".
    Click **Advanced**, then **Go to … (unsafe)**, then **Allow**. Only you can click these;
    Claude must not.
@@ -65,9 +77,22 @@ switch it to live.
    `Freshness log` tab. Send the session the lines under "Self-test".
 7. Reload the sheet once. The **Listing freshness** menu appears after a reload.
 
+If you would rather not continue at step 5, delete the `freshness` file and save. The other
+scripts then need only the permission they already had.
+
+**Two messages install can stop with. In both cases nothing was changed.**
+
+- "No tab has a ListingURL- header": this is not the overseas listings spreadsheet. Delete
+  the `freshness` file here, open the right spreadsheet and start again.
+- "already has a tab named …": the spreadsheet has a tab of its own with a name this script
+  needs (`Archive`, for example). Rename your tab and run `install` again.
+
 Running `install` again is safe. It adds whatever is missing and never resets a setting, a
 date or the archive. Only one person should ever run `install`: a second Google account
 running it would add a second set of timers.
+
+**Updating later.** Open the `freshness` file, select all, paste the new version over it,
+save, and run `install` once. Never paste into another file.
 
 ## What install adds to the sheet
 
@@ -156,8 +181,42 @@ listings tab is filled by one formula, do not paste into that column; let the fo
 
 - **Off for now:** set `MODE` to `OFF`. Nothing runs, nothing is sent. Set it back to resume.
 - **Remove completely:** in the Apps Script editor open **Triggers** (the clock icon) and
-  delete the three triggers, then delete the code. In the sheet, delete the five tabs and the
-  three columns. The `Archive` tab is your only record of removed rows; keep it if you want it.
+  delete only the three whose function is `nightly`, `weeklyEmail` or `onCheckEdit`. Leave
+  `feedMonitor` and anything else: those belong to the enquiry system. Then delete only the
+  `freshness` file. In the sheet, delete the five tabs and the three columns. The `Archive`
+  tab is your only record of removed rows; keep it if you want it.
+
+## Sharing the editor with the other scripts
+
+All files in one Apps Script editor run as one program: they share names, permissions,
+timers and locks. This is what the script does about each, and a test pins every line.
+
+| Shared thing | Risk | What this script does |
+|---|---|---|
+| Permissions | A line that limits a script to "this spreadsheet only" applies to every file. The lead feed opens a second spreadsheet and would stop working. | Carries no such line. |
+| Names | Two files defining the same name: the later one silently replaces the earlier. | Defines none of the names the other two files use. |
+| Timers | Removing "all" timers would stop the lead feed. | Only ever removes its own three. |
+| Lock | The lead feed takes the editor-wide lock every minute. A nightly run holding it for minutes would delay lead alerts. | Uses a separate lock (the document lock). |
+| Tabs | A tab of yours named `Archive` would be filled with puppy rows. | Install refuses and changes nothing. |
+
+What it cannot rule out, and what you would see:
+
+- **Google's daily running-time allowance** is shared by every timer in the editor (90 minutes
+  a day on a free Google account). The lead feed runs 1,440 times a day; this script adds
+  about two to five minutes a night. If the allowance ran out, Google would email you
+  "Service using too much computer time for one day" and both would pause until the next
+  day. If that email ever arrives, set `MODE` to `OFF` and tell a Claude session.
+- **The `onEdit` in `PupSG Webhook.gs` is not limited to one tab.** When a person types into
+  column D of any tab, it writes today's date into column A and the time into column B of
+  that row. In the listings tab column D is `DateofBirth-` (going by the order of the feed),
+  so a date of birth corrected by hand would overwrite that row's `PuppyID-` and `Breed-`.
+  This was there before this script and is not caused by it. Changes made by a script or an
+  automation do not set it off, so nothing this script writes can. The fix is one line in
+  that file (leave at once unless the tab is the enquiry tab) and needs the owner's say-so,
+  because that file belongs to the enquiry system.
+
+If a third script is ever added to the editor, add its top-level names to
+`OTHER_SCRIPT_NAMES` in `tests/sheet.test.mjs` and run the tests before pasting anything.
 
 ## Two things to watch with the daily intake
 
@@ -226,8 +285,8 @@ The report prints counts only and exits 0 when every row in the feed is within t
 exits 1 before the script is installed, because no row has a `FirstSeen-` date yet.
 
 After any change to `gas/*.gs`: run the tests, run the build, commit the built file, and have
-the owner paste it over the old code. Their settings, dates and archive live in the sheet and
-are not touched by a re-paste.
+the owner paste it over the contents of the `freshness` file only (never another file in the
+editor). Their settings, dates and archive live in the sheet and are not touched by a re-paste.
 
 **Adding a site the script may check** needs that site's permission or an open `robots.txt`,
 checked by hand first. Then add the host to `CHECK_HOSTS` in `Core.gs`, remove it from

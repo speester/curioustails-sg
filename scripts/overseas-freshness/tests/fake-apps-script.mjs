@@ -188,6 +188,18 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
       };
     },
   };
+  // Two separate locks, as in Apps Script. heldByOther stands for another execution
+  // (a different script file in the same project, say) holding the lock right now.
+  const locks = { script: { held: false, heldByOther: false }, document: { held: false, heldByOther: false } };
+  const lockOf = (state) => ({
+    tryLock(ms) {
+      if (typeof ms !== 'number') throw new Error('tryLock needs a timeout in milliseconds');
+      if (state.held || state.heldByOther) return false;
+      state.held = true;
+      return true;
+    },
+    releaseLock() { state.held = false; },
+  });
   const trigger = (handler, kind) => ({ handler, kind, getHandlerFunction: () => handler });
   const ScriptApp = {
     WeekDay: { MONDAY: 'MONDAY' },
@@ -233,7 +245,10 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
     UrlFetchApp,
     Utilities,
     ScriptApp,
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: {
+      getScriptLock: () => lockOf(locks.script),
+      getDocumentLock: () => (env.noDocumentLock ? null : lockOf(locks.document)), // null outside a document
+    },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }) },
     MailApp: { sendEmail(to, subject, body) { env.mails.push({ to, subject, body }); } },
   };
@@ -242,6 +257,9 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   env.gs = context;
 
   // ---- helpers for the tests ----
+  env.locks = locks;
+  env.noDocumentLock = false;
+  env.addTrigger = (handler, kind = 'time') => { const t = trigger(handler, kind); env.triggers.push(t); return t; }; // a timer another script made
   env.tab = (name) => ss.getSheetByName(name);
   env.headers = (sheet = env.live) => (sheet.rows[0] ?? []).map(String);
   env.col = (name, sheet = env.live) => { const i = env.headers(sheet).indexOf(name); if (i < 0) throw new Error(`no column ${name} on ${sheet.name}`); return i; };

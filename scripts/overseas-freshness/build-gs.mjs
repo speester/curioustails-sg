@@ -14,14 +14,15 @@ export function buildText() {
   const core = read('Core.gs');
   const version = /var FRESHNESS_VERSION = '([^']+)'/.exec(main)?.[1] ?? 'unknown';
   return [
-    '/** @OnlyCurrentDoc */',
     `// Overseas listing freshness, version ${version}.`,
     '//',
     '// GENERATED FILE. Do not edit it here: edit scripts/overseas-freshness/gas/*.gs in the',
     '// Curious Tails repo and run "npm run build:overseas-freshness".',
     '//',
-    '// To use: paste this whole file into the sheet (Extensions > Apps Script), save,',
-    '// choose the function "install" and press Run.',
+    '// To use: in the sheet open Extensions > Apps Script. Leave every file that is already',
+    '// there exactly as it is. Add a new script file named "freshness" (+ next to Files, then',
+    '// Script), paste this whole file into it, save, choose the function "install" and press Run.',
+    '// To update later: replace the whole contents of that "freshness" file only.',
     '// What it does, its settings and how to switch it off: docs/overseas-listing-freshness.md',
     '',
     '// ===================================== gas/Main.gs =====================================',

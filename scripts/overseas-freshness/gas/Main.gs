@@ -1,5 +1,13 @@
-/** @OnlyCurrentDoc */
 // Overseas listing freshness: the part that touches the sheet.
+//
+// This file shares the sheet's Apps Script project with the owner's other scripts (an onEdit
+// date stamp and a lead feed that runs every minute). Rules that keep it a good neighbour,
+// each pinned by a test in tests/sheet.test.mjs:
+//   - no annotation that limits the project to the current spreadsheet: it would apply to
+//     every file, and the lead feed opens a second spreadsheet;
+//   - no top-level name the other files use (one project, one set of names);
+//   - only its own three triggers are ever deleted;
+//   - the document lock, never the script lock the lead feed takes every minute.
 //
 // Entry points (the triggers and the menu call these by name):
 //   install()       one-time set-up. Safe to run again; it never resets your settings.
@@ -12,7 +20,7 @@
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.1.0';
+var FRESHNESS_VERSION = '1.1.1';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
@@ -112,6 +120,18 @@ function tab_(ss, name, headers) {
   return sheet;
 }
 
+// Tabs that carry one of this script's names but were not made by it: each of its tabs has
+// a heading in row 1 that nothing else would have. An empty tab counts as usable.
+function foreignTabs_(ss) {
+  var marks = [[TAB.ARCHIVE, COL.ARCHIVED_ON], [TAB.LOG, 'NotJudged'], [TAB.SETTINGS, 'Setting'], [TAB.PREVIEW, 'UnconfirmedSince'], [TAB.STATE, 'LastVerdict']];
+  var found = [];
+  for (var i = 0; i < marks.length; i++) {
+    var sheet = ss.getSheetByName(marks[i][0]);
+    if (sheet && sheet.getLastRow() > 0 && headerRow_(sheet).indexOf(marks[i][1]) === -1) found.push(marks[i][0]);
+  }
+  return found;
+}
+
 function mail_(subject, body) {
   var to = Session.getEffectiveUser().getEmail();
   if (!to) {
@@ -121,11 +141,19 @@ function mail_(subject, body) {
   MailApp.sendEmail(to, subject, body + '\n\n--\nSent by the listing freshness script inside your overseas listings sheet.\nTo switch it off, set MODE to OFF in the "' + TAB.SETTINGS + '" tab.');
 }
 
-// Runs one job under the script lock. A failure is written to the log tab, emailed
+// The lock that keeps two runs of this script apart. It is the document lock because the
+// lead feed in the same project takes the script lock every minute: sharing it would make
+// each wait for the other. Apps Script gives no document lock outside a document, so the
+// script lock is the fallback.
+function runLock_() {
+  return LockService.getDocumentLock() || LockService.getScriptLock();
+}
+
+// Runs one job under that lock. A failure is written to the log tab, emailed
 // (unless quiet) and thrown again so it also shows in the Apps Script execution list.
 function guarded_(what, quiet, job) {
   var ss = SpreadsheetApp.getActive();
-  var lock = LockService.getScriptLock();
+  var lock = runLock_();
   if (!lock.tryLock(30000)) {
     console.log('Listing freshness: another run is in progress, skipped the ' + what + '.');
     return null;
@@ -1114,6 +1142,10 @@ function install() {
     var today = today_();
     var tz = ss.getSpreadsheetTimeZone() || FRESHNESS_TZ;
     var live = findLiveTab_(ss, loadSettings_(ss)); // stops here, having changed nothing, when there is no listings tab
+    var foreign = foreignTabs_(ss);
+    if (foreign.length) {
+      throw new Error('This spreadsheet already has a tab named "' + foreign.join('" and "') + '" that this script did not make, and the script needs that name for its own tab. Nothing was changed. Rename your tab (for example add " old" to its name) and run install again.');
+    }
     ensureSettings_(ss);
     setSetting_(ss, 'LIVE_TAB_ID', String(live.sheet.getSheetId()));
     ensureColumns_(live);

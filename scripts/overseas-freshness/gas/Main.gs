@@ -12,7 +12,7 @@
 // Entry points (the triggers and the menu call these by name):
 //   install()       one-time set-up. Safe to run again; it never resets your settings.
 //   nightly()       the nightly check and clean-up.
-//   onCheckEdit(e)  runs when a Check- cell is edited.
+//   onCheckEdit(e)  runs when a Check cell is edited.
 //   weeklyEmail()   Monday summary, sent to whoever ran install.
 //   selfTest()      can this script read the sites it is allowed to check?
 //
@@ -20,16 +20,31 @@
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.1.1';
+var FRESHNESS_VERSION = '1.1.2';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
-var COL = {
-  ID: 'PuppyID-', URL: 'ListingURL-', BREED: 'Breed-', DOB: 'DateofBirth-', AGE: 'Age-',
-  FIRST: 'FirstSeen-', LAST: 'LastChecked-', CHECK: 'Check-', ARCHIVED_ON: 'ArchivedOn-', REASON: 'Reason-'
+
+// The headings this script reads and writes, spelled as the sheet spells its own
+// ("Listing URL"). A heading in the sheet is matched loosely: capitals, spaces and
+// punctuation are ignored, so "Listing URL", "listing url" and "ListingURL-" (the name the
+// site's data feed gives the same column) are all one column. HEAD holds the spelling used
+// when the script writes a heading or names one in a message; COL holds the loose form used
+// to look a column up in a colMap_.
+var HEAD = {
+  ID: 'Puppy ID', URL: 'Listing URL', BREED: 'Breed', DOB: 'Date of Birth', AGE: 'Age',
+  FIRST: 'First Seen', LAST: 'Last Checked', CHECK: 'Check', ARCHIVED_ON: 'Archived On', REASON: 'Reason'
 };
+function headKey_(heading) {
+  return (heading === null || heading === undefined ? '' : String(heading)).toLowerCase().replace(/[^a-z0-9%]+/g, '');
+}
+var COL = (function () {
+  var keys = {};
+  for (var name in HEAD) keys[name] = headKey_(HEAD[name]);
+  return keys;
+})();
 var LOG_HEADERS = ['Date', 'Time', 'Mode', 'Rows', 'Checked', 'Live', 'Sold', 'Gone', 'NotJudged', 'Expired', 'Archived', 'Waiting', 'ReAdded', 'SitesBlocked', 'Note'];
-var PREVIEW_HEADERS = ['PuppyID-', 'Breed-', 'ListingURL-', 'Reason', 'UnconfirmedSince', 'Status'];
+var PREVIEW_HEADERS = ['Puppy ID', 'Breed', 'Listing URL', 'Reason', 'Unconfirmed Since', 'Status'];
 var STATE_HEADERS = ['Key', 'LastTried', 'Strikes', 'LastVerdict', 'LastBad', 'LastLive', 'OwnerHold'];
 var SITE_KEY = '#site ';
 var MAX_REDIRECTS = 3;
@@ -98,9 +113,14 @@ function headerRow_(sheet) {
   return sheet.getRange(1, 1, 1, n).getValues()[0].map(text_);
 }
 
+// Column number by loose heading (see headKey_). Of two headings that read the same, the
+// left one wins.
 function colMap_(headers) {
   var map = {};
-  for (var i = 0; i < headers.length; i++) if (headers[i] && !map[headers[i]]) map[headers[i]] = i + 1;
+  for (var i = 0; i < headers.length; i++) {
+    var key = headKey_(headers[i]);
+    if (key && !map[key]) map[key] = i + 1;
+  }
   return map;
 }
 
@@ -123,11 +143,11 @@ function tab_(ss, name, headers) {
 // Tabs that carry one of this script's names but were not made by it: each of its tabs has
 // a heading in row 1 that nothing else would have. An empty tab counts as usable.
 function foreignTabs_(ss) {
-  var marks = [[TAB.ARCHIVE, COL.ARCHIVED_ON], [TAB.LOG, 'NotJudged'], [TAB.SETTINGS, 'Setting'], [TAB.PREVIEW, 'UnconfirmedSince'], [TAB.STATE, 'LastVerdict']];
+  var marks = [[TAB.ARCHIVE, HEAD.ARCHIVED_ON], [TAB.LOG, 'NotJudged'], [TAB.SETTINGS, 'Setting'], [TAB.PREVIEW, 'Unconfirmed Since'], [TAB.STATE, 'LastVerdict']];
   var found = [];
   for (var i = 0; i < marks.length; i++) {
     var sheet = ss.getSheetByName(marks[i][0]);
-    if (sheet && sheet.getLastRow() > 0 && headerRow_(sheet).indexOf(marks[i][1]) === -1) found.push(marks[i][0]);
+    if (sheet && sheet.getLastRow() > 0 && !colMap_(headerRow_(sheet))[headKey_(marks[i][1])]) found.push(marks[i][0]);
   }
   return found;
 }
@@ -167,7 +187,7 @@ function guarded_(what, quiet, job) {
     } catch (ignored) {}
     if (!quiet) {
       try {
-        mail_('Listing freshness: the ' + what + ' failed', 'The ' + what + ' stopped with this message:\n\n  ' + message + '\n\nIt will try again at the next scheduled time. To see whether any row was moved before it stopped, look for today\'s date in the ArchivedOn- column of the "' + TAB.ARCHIVE + '" tab.');
+        mail_('Listing freshness: the ' + what + ' failed', 'The ' + what + ' stopped with this message:\n\n  ' + message + '\n\nIt will try again at the next scheduled time. To see whether any row was moved before it stopped, look for today\'s date in the Archived On column of the "' + TAB.ARCHIVE + '" tab.');
       } catch (ignored2) {}
     }
     throw err;
@@ -220,7 +240,7 @@ function ensureSettings_(ss) {
 
 // ---- the listings tab ---------------------------------------------------------------------------------------
 
-// Finds the listings tab by its ListingURL- header, never by name or position. Once install
+// Finds the listings tab by its Listing URL header, never by name or position. Once install
 // has chosen a tab its id is remembered. If that tab later disappears the script stops: it
 // never moves on to another tab by itself, because that tab could be a backup copy.
 function findLiveTab_(ss, settings) {
@@ -231,10 +251,10 @@ function findLiveTab_(ss, settings) {
     var sheet = sheets[i];
     if (isOurTab_(sheet.getName())) continue;
     var headers = headerRow_(sheet);
-    var hasListings = headers.indexOf(COL.URL) !== -1;
+    var hasListings = !!colMap_(headers)[COL.URL];
     if (wantId && String(sheet.getSheetId()) === wantId) {
       if (!hasListings) {
-        throw new Error('The listings tab "' + sheet.getName() + '" no longer has a ' + COL.URL + ' header in row 1. Put the header back, or clear LIVE_TAB_ID in the "' + TAB.SETTINGS + '" tab and run install again.');
+        throw new Error('The listings tab "' + sheet.getName() + '" no longer has a "' + HEAD.URL + '" heading in row 1. Put the heading back, or clear LIVE_TAB_ID in the "' + TAB.SETTINGS + '" tab and run install again.');
       }
       return { sheet: sheet, headers: headers, col: colMap_(headers), candidates: 1 };
     }
@@ -243,15 +263,17 @@ function findLiveTab_(ss, settings) {
   if (wantId) {
     throw new Error('The listings tab chosen at install (LIVE_TAB_ID ' + wantId + ') is no longer in this spreadsheet, so nothing was done. If the listings now live in another tab, clear LIVE_TAB_ID in the "' + TAB.SETTINGS + '" tab, move that tab to the far left and run install again.');
   }
-  if (!candidates.length) throw new Error('No tab has a ' + COL.URL + ' header in row 1, so the listings tab cannot be found. Nothing was changed.');
+  if (!candidates.length) throw new Error('No tab has a "' + HEAD.URL + '" heading in row 1, so the listings tab cannot be found. Nothing was changed.');
   return { sheet: candidates[0].sheet, headers: candidates[0].headers, col: colMap_(candidates[0].headers), candidates: candidates.length };
 }
 
-// Adds FirstSeen-, LastChecked- and Check- at the right edge when missing.
+// Adds First Seen, Last Checked and Check at the right edge when missing.
 function ensureColumns_(live) {
   var sheet = live.sheet;
-  var missing = [COL.FIRST, COL.LAST, COL.CHECK].filter(function (h) {
-    return !live.col[h];
+  var missing = ['FIRST', 'LAST', 'CHECK'].filter(function (name) {
+    return !live.col[COL[name]];
+  }).map(function (name) {
+    return HEAD[name];
   });
   if (missing.length) {
     writeBlock_(sheet, 1, sheet.getLastColumn() + 1, [missing]);
@@ -288,7 +310,7 @@ function readTab_(live, tz) {
     table.rows.push({
       r: i + 2, id: id, url: url, breed: text_(cell(COL.BREED)),
       firstSeen: cellDate_(cell(COL.FIRST), tz),
-      // An unreadable LastChecked- keeps its text, so Core can refuse to expire the row on it.
+      // An unreadable Last Checked keeps its text, so Core can refuse to expire the row on it.
       lastChecked: cellDate_(cell(COL.LAST), tz) || text_(cell(COL.LAST)),
       check: text_(cell(COL.CHECK)),
       dob: cellDate_(cell(COL.DOB), tz), age: text_(cell(COL.AGE))
@@ -309,7 +331,7 @@ function isSameRow_(live, values, row) {
 // Writes the recorded changes. The tab is read again first: if any row is no longer where it
 // was read, nothing is written and false comes back (a shifted write would put one puppy's
 // date or mark on another). The date columns are written whole, built from that fresh read,
-// so a newer edit by someone else is not undone. A Check- cell is cleared one cell at a time,
+// so a newer edit by someone else is not undone. A Check cell is cleared one cell at a time,
 // and only if it still holds what was read.
 function writeChanges_(live, table) {
   var changes = table.changes;
@@ -359,15 +381,20 @@ function stampFirstSeen_(table, today, cfg, seeding, archivedLinks) {
 
 // ---- archive, state, log, preview tabs -------------------------------------------------------------------------
 
-// The Archive tab holds every listings column by name, plus ArchivedOn- and Reason-.
+// The Archive tab holds every listings column by name, plus Archived On and Reason.
 function ensureArchive_(ss, liveHeaders) {
   var sheet = tab_(ss, TAB.ARCHIVE, null);
   var headers = headerRow_(sheet);
+  var have = colMap_(headers);
   var want = liveHeaders.filter(function (h) {
-    return h && h !== COL.ARCHIVED_ON && h !== COL.REASON;
-  }).concat([COL.ARCHIVED_ON, COL.REASON]);
+    var key = headKey_(h);
+    return key && key !== COL.ARCHIVED_ON && key !== COL.REASON;
+  }).concat([HEAD.ARCHIVED_ON, HEAD.REASON]);
   var missing = want.filter(function (h) {
-    return headers.indexOf(h) === -1;
+    var key = headKey_(h);
+    if (have[key]) return false;
+    have[key] = true; // two listings columns that read the same get one archive column
+    return true;
   });
   if (missing.length) {
     writeBlock_(sheet, 1, headers.length + 1, [missing]);
@@ -419,7 +446,7 @@ function spillRows_(live) {
 // items = [{ row, reason }]. deadline = clock time (ms) after which no more is deleted; 0 = none.
 //
 // A row is deleted only if, in the call just before the delete, it is still the row that was
-// copied (same PuppyID- and ListingURL- at the same place). The script lock does not stop a
+// copied (same Puppy ID and Listing URL at the same place). The script lock does not stop a
 // person or another tool from inserting, deleting or sorting rows meanwhile, and deleting by
 // a stale row number would remove the wrong puppy with no copy. On the first mismatch the
 // script stops, and the copies of rows it did not delete are taken back out of Archive.
@@ -460,8 +487,9 @@ function archiveRows_(ss, live, items, today, deadline) {
       return '';
     });
     for (var j = 0; j < live.headers.length; j++) {
-      var at = archive.col[live.headers[j]];
-      if (live.headers[j] && at) line[at - 1] = from[j];
+      var key = headKey_(live.headers[j]);
+      var at = archive.col[key];
+      if (key && at && live.col[key] === j + 1) line[at - 1] = from[j];
     }
     line[archive.col[COL.ARCHIVED_ON] - 1] = today;
     line[archive.col[COL.REASON] - 1] = item.reason;
@@ -801,8 +829,8 @@ function lookAtListings_(ss, live, tz, cfg, today, startedAt) {
     var strikes = !bad ? 0 : before.lastTried === today && before.strikes ? before.strikes : before.strikes + 1;
     if (bad && strikes === 3 && before.strikes !== 3) {
       out.alerts.push(mark === 'blocked'
-        ? { subject: 'Listing freshness: ' + name + ' has refused the check 3 nights running', body: name + ' has turned the script away three nights in a row. The script does not work around a refusal.\n\nListings from ' + name + ' now stay up only for the shelf life (' + cfg.SHELF_DAYS + ' days) unless you confirm them with Live in the Check- column.' }
-        : { subject: 'Listing freshness: ' + name + ' looks down, 3 nights running', body: 'For three nights in a row most listing pages on ' + name + ' that used to be live answered "not found". That looks like trouble at the site, or a change to its web addresses, more than like sales, so the script has archived nothing because of it.\n\nPlease open one or two of those listings by hand. If they really are gone, mark them Gone in the Check- column, or leave them: they leave by themselves after the shelf life (' + cfg.SHELF_DAYS + ' days).' });
+        ? { subject: 'Listing freshness: ' + name + ' has refused the check 3 nights running', body: name + ' has turned the script away three nights in a row. The script does not work around a refusal.\n\nListings from ' + name + ' now stay up only for the shelf life (' + cfg.SHELF_DAYS + ' days) unless you confirm them with Live in the Check column.' }
+        : { subject: 'Listing freshness: ' + name + ' looks down, 3 nights running', body: 'For three nights in a row most listing pages on ' + name + ' that used to be live answered "not found". That looks like trouble at the site, or a change to its web addresses, more than like sales, so the script has archived nothing because of it.\n\nPlease open one or two of those listings by hand. If they really are gone, mark them Gone in the Check column, or leave them: they leave by themselves after the shelf life (' + cfg.SHELF_DAYS + ' days).' });
     }
     state.sites[name] = { lastTried: today, strikes: strikes, lastVerdict: mark, lastBad: bad ? mark : null, lastLive: null, ownerHold: null };
   }
@@ -858,7 +886,7 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
     if (act.lastChecked !== row.lastChecked) setCell_(table, row, COL.LAST, act.lastChecked);
     if (mark === 'live') setCell_(table, row, COL.CHECK, ''); // the confirmation is used up
   }
-  if (unreadable) out.notes.push(unreadable + ' row(s) have a LastChecked- value the script cannot read as a date; they are kept until it is corrected or cleared');
+  if (unreadable) out.notes.push(unreadable + ' row(s) have a Last Checked value the script cannot read as a date; they are kept until it is corrected or cleared');
   rest = sortArchive(rest);
 
   if (!writeChanges_(live, table)) {
@@ -890,8 +918,8 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   if (ownerLater.length) {
     out.alarms.push({
       subject: 'Listing freshness: ' + owner.length + ' rows are marked Sold or Gone',
-      body: owner.length + ' rows had Sold or Gone in their Check- cell tonight. The script archives at most ' + cfg.OWNER_MARK_LIMIT + ' marked rows a night, so ' + ownerNow.length + ' were archived and ' + ownerLater.length + ' wait for the next nights.\n\n'
-        + 'If you marked them on purpose, nothing to do. If this was a slip (a fill-down, a paste), clear those Check- cells now, and put the archived rows back from the "' + TAB.ARCHIVE + '" tab: they carry today\'s date in ArchivedOn-.'
+      body: owner.length + ' rows had Sold or Gone in their Check cell tonight. The script archives at most ' + cfg.OWNER_MARK_LIMIT + ' marked rows a night, so ' + ownerNow.length + ' were archived and ' + ownerLater.length + ' wait for the next nights.\n\n'
+        + 'If you marked them on purpose, nothing to do. If this was a slip (a fill-down, a paste), clear those Check cells now, and put the archived rows back from the "' + TAB.ARCHIVE + '" tab: they carry today\'s date in Archived On.'
     });
   }
   var heldBySource = capped.held.filter(function (w) {
@@ -928,12 +956,12 @@ function firstNightBody_(settings, line, done) {
     lines.push('');
   }
   lines.push('A link needs to look gone on two nights before its rows are archived, so more may appear tomorrow.');
-  lines.push('If the script is wrong about a listing, pick Live in its Check- cell: that keeps it, and holds the checker off that listing for ' + settings.cfg.SHELF_DAYS + ' days.');
+  lines.push('If the script is wrong about a listing, pick Live in its Check cell: that keeps it, and holds the checker off that listing for ' + settings.cfg.SHELF_DAYS + ' days.');
   if (line.Note) lines.push('Notes: ' + line.Note);
   return lines.join('\n');
 }
 
-// ---- the owner's Check- dropdown -----------------------------------------------------------------------------------------
+// ---- the owner's Check dropdown -----------------------------------------------------------------------------------------
 
 // Runs when a cell is edited.
 //   Live          stamps today on every row of that listing page, clears the cell, and holds
@@ -951,7 +979,7 @@ function onCheckEdit(e) {
   var lastRow = range.getRow() + range.getNumRows() - 1;
   if (!checkCol || lastRow < firstRow || checkCol < range.getColumn() || checkCol > range.getColumn() + range.getNumColumns() - 1) return null;
 
-  return guarded_('Check- edit', true, function (ss) {
+  return guarded_('Check edit', true, function (ss) {
     var settings = loadSettings_(ss);
     if (!settings || settings.mode === 'OFF') return null;
     var live = findLiveTab_(ss, settings);
@@ -964,7 +992,7 @@ function onCheckEdit(e) {
     var linksInTab = {};
     var anyConfirmed = false;
     var leaving = [];
-    // The row's own Check- cell is read here, not taken from the event, so a row that has
+    // The row's own Check cell is read here, not taken from the event, so a row that has
     // moved since the edit cannot pass its mark to a neighbour.
     for (var i = 0; i < table.rows.length; i++) {
       var row = table.rows[i];
@@ -1000,7 +1028,7 @@ function onCheckEdit(e) {
     }
     if (leaving.length > cfg.OWNER_MARK_LIMIT) {
       ss.toast(leaving.length + ' rows were marked at once, so nothing was removed. If you meant it, mark ' + cfg.OWNER_MARK_LIMIT + ' or fewer at a time. If it was a slip, clear those cells.', 'Listing freshness', 30);
-      mail_('Listing freshness: ' + leaving.length + ' rows were marked Sold or Gone at once', leaving.length + ' Check- cells were set to Sold or Gone in a single edit. That looks like a slip (a fill-down or a paste), so the script removed nothing.\n\nIf it was a slip, clear those cells now: cells still marked tonight are archived by the nightly run, ' + cfg.OWNER_MARK_LIMIT + ' a night.\nIf you meant it, mark ' + cfg.OWNER_MARK_LIMIT + ' rows or fewer at a time and each batch is archived at once.');
+      mail_('Listing freshness: ' + leaving.length + ' rows were marked Sold or Gone at once', leaving.length + ' Check cells were set to Sold or Gone in a single edit. That looks like a slip (a fill-down or a paste), so the script removed nothing.\n\nIf it was a slip, clear those cells now: cells still marked tonight are archived by the nightly run, ' + cfg.OWNER_MARK_LIMIT + ' a night.\nIf you meant it, mark ' + cfg.OWNER_MARK_LIMIT + ' rows or fewer at a time and each batch is archived at once.');
       return null;
     }
     var moved = archiveRows_(ss, live, leaving, today, 0);
@@ -1072,7 +1100,7 @@ function weeklyEmail() {
       if (due.length > 300) lines.push('  ... and ' + (due.length - 300) + ' more, see the "' + TAB.PREVIEW + '" tab');
     }
     if (unreadable.length) {
-      lines.push('', 'LastChecked- holds something that is not a date on these rows. They are kept until it is corrected or cleared:');
+      lines.push('', 'Last Checked holds something that is not a date on these rows. They are kept until it is corrected or cleared:');
       for (var q = 0; q < unreadable.length && q < 50; q++) lines.push('  PuppyID ' + unreadable[q].id + ' - "' + unreadable[q].lastChecked + '"');
     }
     if (back.length) {
@@ -1083,7 +1111,7 @@ function weeklyEmail() {
       lines.push('', 'Longest without anyone confirming them (they leave ' + cfg.SHELF_DAYS + ' days after the date shown):');
       for (var n = 0; n < unconfirmed.length && n < 20; n++) lines.push('  PuppyID ' + unconfirmed[n].row.id + ' - since ' + unconfirmed[n].base + ' - ' + unconfirmed[n].row.url);
     }
-    lines.push('', 'To keep a listing, pick Live in its Check- cell (that also overrules the checker for ' + cfg.SHELF_DAYS + ' days). To remove one now, pick Sold or Gone.');
+    lines.push('', 'To keep a listing, pick Live in its Check cell (that also overrules the checker for ' + cfg.SHELF_DAYS + ' days). To remove one now, pick Sold or Gone.');
     mail_('Listing freshness: weekly summary', lines.join('\n'));
     return lines.join('\n');
   });
@@ -1167,7 +1195,7 @@ function install() {
 
     var lines = [
       'Listing freshness ' + FRESHNESS_VERSION + ' is installed. Mode: ' + settings.mode + (settings.mode === 'DRY-RUN' ? ' (it reports only and removes nothing).' : '.'),
-      'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + (live.candidates > 1 ? ' ' + live.candidates + ' tabs have a ' + COL.URL + ' header; the leftmost was chosen. If that is wrong, clear LIVE_TAB_ID in "' + TAB.SETTINGS + '", move the right tab to the left and run install again.' : ''),
+      'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + (live.candidates > 1 ? ' ' + live.candidates + ' tabs have a "' + HEAD.URL + '" heading; the leftmost was chosen. If that is wrong, clear LIVE_TAB_ID in "' + TAB.SETTINGS + '", move the right tab to the left and run install again.' : ''),
       (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
       'It runs by itself every night between 05:00 and 06:00 Singapore time, and emails a summary on Mondays.'
     ];

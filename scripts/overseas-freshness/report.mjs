@@ -27,17 +27,25 @@ export function parseArgs(argv) {
   return { shelfDays };
 }
 
+// A column of one feed row, whatever its spelling: the sheet says "Listing URL", the feed
+// says "ListingURL-". Capitals, spaces and punctuation are ignored, as in the sheet script.
+const loose = (name) => String(name).toLowerCase().replace(/[^a-z0-9%]+/g, '');
+const pick = (row, name) => {
+  for (const key of Object.keys(row)) if (loose(key) === name) return row[key];
+  return undefined;
+};
+
 // rows: [{ [columnName]: value }] straight from the feed.
 export function summarise(rows, { today, shelfDays }) {
   const cfg = { ...core.FRESHNESS_DEFAULTS, SHELF_DAYS: shelfDays };
-  const out = { rows: rows.length, hasColumns: rows.some((r) => 'FirstSeen-' in r), noFirstSeen: 0, pastShelf: 0, staleChecked: 0, ok: false };
+  const out = { rows: rows.length, hasColumns: rows.some((r) => Object.keys(r).some((k) => loose(k) === 'firstseen')), noFirstSeen: 0, pastShelf: 0, staleChecked: 0, ok: false };
   for (const r of rows) {
-    const first = core.parseSheetDate(r['FirstSeen-']);
+    const first = core.parseSheetDate(pick(r, 'firstseen'));
     if (!first) { out.noFirstSeen++; continue; }
-    const last = core.parseSheetDate(r['LastChecked-']);
+    const last = core.parseSheetDate(pick(r, 'lastchecked'));
     const base = last && last > first ? last : first;
     if (core.daysBetween(base, today) > shelfDays + 1) out.pastShelf++; // one day of grace: tonight's run takes it
-    if (core.classifyUrl(r['ListingURL-'], cfg) === 'check' && core.daysBetween(last ?? first, today) > CHECK_STALE_DAYS) out.staleChecked++;
+    if (core.classifyUrl(pick(r, 'listingurl'), cfg) === 'check' && core.daysBetween(last ?? first, today) > CHECK_STALE_DAYS) out.staleChecked++;
   }
   out.ok = out.noFirstSeen === 0 && out.pastShelf === 0 && out.staleChecked === 0;
   return out;
@@ -47,7 +55,7 @@ export function formatReport(s, { today, shelfDays }) {
   return [
     `Overseas listing freshness, ${today} (shelf life ${shelfDays} days)`,
     `  rows: ${s.rows}`,
-    s.hasColumns ? null : '  the feed has no FirstSeen- column: the sheet script is not installed, or the site has not picked the new columns up yet',
+    s.hasColumns ? null : '  the feed has no First Seen column: the sheet script is not installed, or the site has not picked the new columns up yet',
     `  rows with no first-seen date: ${s.noFirstSeen}`,
     `  rows more than a day past their shelf life: ${s.pastShelf}`,
     `  rows on a checkable site not checked for over ${CHECK_STALE_DAYS} days: ${s.staleChecked}`,

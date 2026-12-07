@@ -48,8 +48,8 @@ Do steps 3 to 5 in one sitting. From the moment you save the new file until you 
 Google wants fresh permission for the whole editor, and the lead feed may pause. It remembers
 its place and catches up by itself once you have clicked Allow.
 
-1. Open the overseas Google Sheet: the one with the tab whose first row reads `PuppyID-`,
-   `Breed-` … `ListingURL-`. In the menu choose **Extensions → Apps Script**. A code editor
+1. Open the overseas Google Sheet: the one with the tab whose first row reads `Puppy ID`,
+   `Breed` … `Listing URL`. In the menu choose **Extensions → Apps Script**. A code editor
    opens in a new browser tab.
 2. In the editor click **+** next to "Files", choose **Script**, and name it `freshness`. A
    new file opens holding a sample `function myFunction() { }`. Select everything in that new
@@ -82,8 +82,9 @@ scripts then need only the permission they already had.
 
 **Two messages install can stop with. In both cases nothing was changed.**
 
-- "No tab has a ListingURL- header": this is not the overseas listings spreadsheet. Delete
-  the `freshness` file here, open the right spreadsheet and start again.
+- "No tab has a "Listing URL" heading in row 1": this is not the overseas listings
+  spreadsheet, or the headings are not in row 1. Delete the `freshness` file here, open the
+  right spreadsheet and start again.
 - "already has a tab named …": the spreadsheet has a tab of its own with a name this script
   needs (`Archive`, for example). Rename your tab and run `install` again.
 
@@ -103,10 +104,10 @@ save, and run `install` once. Never paste into another file.
 
 | Added | What it is for |
 |---|---|
-| Column `FirstSeen-` | The day the row entered the sheet. Rows already there at install get a date by puppy age: 16 weeks and older have 7 days left, 12 to 16 weeks have 14, the rest the full 21. |
-| Column `LastChecked-` | The last day someone or something confirmed the listing is still up. |
-| Column `Check-` | Your dropdown: `Live`, `Sold`, `Gone`. See below. |
-| Tab `Archive` | Every removed row, with `ArchivedOn-` and `Reason-`. |
+| Column `First Seen` | The day the row entered the sheet. Rows already there at install get a date by puppy age: 16 weeks and older have 7 days left, 12 to 16 weeks have 14, the rest the full 21. |
+| Column `Last Checked` | The last day someone or something confirmed the listing is still up. |
+| Column `Check` | Your dropdown: `Live`, `Sold`, `Gone`. See below. |
+| Tab `Archive` | Every removed row, with `Archived On` and `Reason`. |
 | Tab `Freshness settings` | The switch and the numbers. See below. |
 | Tab `Freshness log` | One line per night: what was checked, what was removed. |
 | Tab `Freshness preview` | In dry run: every row that would be removed. When live: rows waiting for the nightly limit. |
@@ -116,13 +117,13 @@ save, and run `install` once. Never paste into another file.
 If the three new columns show up on the cards at `overseas.spread.name`, hide them in
 SpreadSimple's column settings.
 
-## The `Check-` dropdown
+## The `Check` dropdown
 
 Use it at the moment you already look at a listing, for example when a buyer asks about it.
 
 | You pick | What happens |
 |---|---|
-| `Live` | Today's date goes into `LastChecked-` for every row that shares that listing link, and the cell clears itself. The 21 days start again. It also overrules the script: for those 21 days the checker cannot archive that listing, whatever it reads on the page. |
+| `Live` | Today's date goes into `Last Checked` for every row that shares that listing link, and the cell clears itself. The 21 days start again. It also overrules the script: for those 21 days the checker cannot archive that listing, whatever it reads on the page. |
 | `Sold` | That one row moves to `Archive` at once. Other puppies on the same listing page stay. |
 | `Gone` | Same as `Sold`, with reason `owner-gone`. Use it when the page is dead. It is per row too: on a dead litter page, mark each row. |
 
@@ -172,10 +173,10 @@ A value the script cannot read falls back to the safe choice, and the nightly lo
 
 ## Put an archived row back
 
-1. Open the `Archive` tab and find the row (search for its `PuppyID-`).
-2. Copy the cells from `PuppyID-` to `Origin-` and paste them into the first empty row of the
-   listings tab. Leave `FirstSeen-` empty; the script fills it in that night.
-3. Pick `Live` in its `Check-` cell if you have just seen the listing yourself. For a row the
+1. Open the `Archive` tab and find the row (search for its `Puppy ID`).
+2. Copy the cells from `Puppy ID` to `Origin` and paste them into the first empty row of the
+   listings tab. Leave `First Seen` empty; the script fills it in that night.
+3. Pick `Live` in its `Check` cell if you have just seen the listing yourself. For a row the
    script archived as `source-sold` or `source-gone` this matters: without `Live` the checker
    looks at the page again and archives the row again.
 
@@ -213,8 +214,9 @@ What it cannot rule out, and what you would see:
   day. If that email ever arrives, set `MODE` to `OFF` and tell a Claude session.
 - **The `onEdit` in `PupSG Webhook.gs` is not limited to one tab.** When a person types into
   column D of any tab, it writes today's date into column A and the time into column B of
-  that row. In the listings tab column D is `DateofBirth-` (going by the order of the feed),
-  so a date of birth corrected by hand would overwrite that row's `PuppyID-` and `Breed-`.
+  that row. In the listings tab column D is `Date of Birth` (row 1 as the owner pasted it on
+  2026-12-07), so a date of birth corrected by hand would overwrite that row's `Puppy ID`
+  and `Breed`.
   This was there before this script and is not caused by it. Changes made by a script or an
   automation do not set it off, so nothing this script writes can. The fix is one line in
   that file (leave at once unless the tab is the enquiry tab) and needs the owner's say-so,
@@ -228,7 +230,7 @@ If a third script is ever added to the editor, add its top-level names to
 The automation that adds new listings every day was built before these columns existed.
 
 - **New rows.** After its next run, check that the rows it added sit in the right columns.
-  The script gives them a `FirstSeen-` date that night.
+  The script gives them a `First Seen` date that night.
 - **Rows that come back.** If the intake adds a listing again after it was archived, the row
   starts a fresh 21 days. For a row that simply expired this is correct: the intake has just
   seen it. For a row you marked `Sold` it is not, and the weekly email lists those listing
@@ -238,7 +240,7 @@ The automation that adds new listings every day was built before these columns e
   in the `ReAdded` column.
 
 The strongest improvement available is also one line in the intake's instructions: "when a
-listing already in the sheet is still on its source site, set its `Check-` cell to `Live`".
+listing already in the sheet is still on its source site, set its `Check` cell to `Live`".
 Rows it keeps seeing then never expire, and rows it stops seeing leave after 21 days.
 
 ## Limits you should know
@@ -254,7 +256,7 @@ Rows it keeps seeing then never expire, and rows it stops seeing leave after 21 
   script treats HTTP 404 or 410, a "not found" title and a redirect to the home page as gone.
 - A link that now redirects to a different page of the same site is neither confirmed nor
   struck: the script cannot tell. That row relies on its shelf life.
-- If something that is not a date is typed into `LastChecked-`, the row is kept and the
+- If something that is not a date is typed into `Last Checked`, the row is kept and the
   nightly log and weekly email say so, until the cell is corrected or cleared.
 - A site that answers with server errors three times in a row is left alone for the night.
 - The check must finish inside Google's six-minute limit. It stops looking at pages after
@@ -265,6 +267,20 @@ Rows it keeps seeing then never expire, and rows it stops seeing leave after 21 
 - A column with an empty header is not copied to `Archive`. Give every column a header.
 
 ## For developers
+
+**Headings: the sheet and the feed spell them differently.** Row 1 of the listings tab reads
+`Puppy ID`, `Breed`, `Age`, `Date of Birth`, `Gender`, `Price`, `Image URL`, `Listing URL`,
+`Website`, `Mark Up Price`, `50% Price`, `Notes`, `Button`, `Origin`. The site's public feed
+gives the same columns as `PuppyID-`, `DateofBirth-`, `ListingURL-`, `MarkUpPrice-`,
+`50%Price-` and so on (spaces removed, a dash added). Code that reads the feed
+(`scripts/sync-overseas.mjs`, `report.mjs`) sees the second spelling; code inside the sheet
+sees the first. Version 1.1.0 was written against the feed spelling and would not have found
+the listings tab. Since 1.1.2 every heading is matched loosely, ignoring capitals, spaces and
+punctuation (`headKey_` in `Main.gs`): look a column up with `colMap_(headers)[COL.X]` or
+`colMap_(headers)[headKey_('Mark Up Price')]`, never by exact text. The tests run on the
+sheet's real row 1 (`HEADERS` in `tests/fake-apps-script.mjs`). How the feed will name the
+three new columns is an inference (`FirstSeen-`, `LastChecked-`, `Check-`); `report.mjs`
+matches loosely too, so a different spelling still works.
 
 | Path | What |
 |---|---|
@@ -287,7 +303,7 @@ npm run overseas:freshness -- --shelf-days 21
 ```
 
 The report prints counts only and exits 0 when every row in the feed is within the rules. It
-exits 1 before the script is installed, because no row has a `FirstSeen-` date yet.
+exits 1 before the script is installed, because no row has a `First Seen` date yet.
 
 After any change to `gas/*.gs`: run the tests, run the build, commit the built file, and have
 the owner paste it over the contents of the `freshness` file only (never another file in the

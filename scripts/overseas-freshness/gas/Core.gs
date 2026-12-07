@@ -433,7 +433,7 @@ function rowAction(row, urlState, today, cfg) {
 
   var base = shelfBase(row);
   if (!base) return { action: 'keep', reason: 'no-first-seen', lastChecked: lastChecked }; // never archive on a missing date
-  // Something is written in LastChecked- but it is not a date we can read (typed by hand,
+  // Something is written in Last Checked but it is not a date we can read (typed by hand,
   // perhaps). It may well be recent, so the row never expires on it.
   if (String(lastChecked).trim() && !parseSheetDate(lastChecked)) return { action: 'keep', reason: 'unreadable-last-checked', lastChecked: lastChecked };
   if (daysBetween(base, today) > cfg.SHELF_DAYS) return { action: 'archive', reason: 'expired-unverified', lastChecked: lastChecked };

@@ -45,6 +45,13 @@ test('summarise: a checkable link nobody has checked for over a week is counted'
   assert.equal(got.ok, false);
 });
 
+test('summarise: the columns are found however the feed spells them', () => {
+  // The feed renames the sheet's headings ("Listing URL" becomes "ListingURL-"). How it will
+  // name the three new columns is not known until the script is installed.
+  const rows = [{ 'Puppy ID': '1', 'Listing URL': IRISH, 'First Seen': '2026-09-01', 'Last Checked': '2026-11-25' }, { 'puppyid-': '2', 'listingurl-': IRISH, 'firstseen-': '2026-11-01', 'lastchecked-': '2026-11-10' }];
+  assert.deepEqual(summarise(rows, { today: TODAY, shelfDays: 21 }), { rows: 2, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 1, ok: false });
+});
+
 test('summarise: the shelf life is a parameter', () => {
   assert.equal(summarise([row(DOGZ, '2026-11-05', '')], { today: TODAY, shelfDays: 14 }).pastShelf, 1);
   assert.equal(summarise([row(DOGZ, '2026-11-05', '')], { today: TODAY, shelfDays: 28 }).pastShelf, 0);

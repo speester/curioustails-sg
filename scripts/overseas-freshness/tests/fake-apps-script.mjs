@@ -6,7 +6,12 @@
 import vm from 'node:vm';
 import { buildText } from '../build-gs.mjs';
 
-export const HEADERS = ['PuppyID-', 'Breed-', 'Age-', 'DateofBirth-', 'Gender-', 'Price-', 'ImageURL-', 'ListingURL-', 'Website-', 'MarkUpPrice-', '50%Price-', 'Notes-', 'Button-', 'Origin-'];
+// Row 1 of the listings tab, as the owner pasted it on 2026-12-07.
+export const HEADERS = ['Puppy ID', 'Breed', 'Age', 'Date of Birth', 'Gender', 'Price', 'Image URL', 'Listing URL', 'Website', 'Mark Up Price', '50% Price', 'Notes', 'Button', 'Origin'];
+// The same columns as the site's data feed names them (spaces removed, a dash added). The
+// script was first written against these by mistake; it must understand both.
+export const FEED_HEADERS = ['PuppyID-', 'Breed-', 'Age-', 'DateofBirth-', 'Gender-', 'Price-', 'ImageURL-', 'ListingURL-', 'Website-', 'MarkUpPrice-', '50%Price-', 'Notes-', 'Button-', 'Origin-'];
+const loose = (h) => String(h ?? '').toLowerCase().replace(/[^a-z0-9%]+/g, '');
 export const NEVER_FETCH = /(^|\.)(dogzonline\.com\.au|gumtree\.com\.au|petsforhomes\.com\.au|rightpaw\.com\.au)$/;
 
 const blank = (v) => v === '' || v === null || v === undefined;
@@ -137,9 +142,9 @@ class FakeSpreadsheet {
 export function puppy(id, url, { breed = 'Cavoodle', dob = '', age = '' } = {}) {
   const row = HEADERS.map(() => '');
   const set = (h, v) => { row[HEADERS.indexOf(h)] = v; };
-  set('PuppyID-', id); set('Breed-', breed); set('Age-', age); set('DateofBirth-', dob); set('Gender-', 'Male');
-  set('Price-', 2500); set('ImageURL-', 'https://img.example/p.jpg'); set('ListingURL-', url); set('Website-', 'Test');
-  set('MarkUpPrice-', 5200); set('50%Price-', 2600); set('Notes-', 'For Reservation Only'); set('Button-', `https://wa.me/0?text=${id}`); set('Origin-', 'Australia');
+  set('Puppy ID', id); set('Breed', breed); set('Age', age); set('Date of Birth', dob); set('Gender', 'Male');
+  set('Price', 2500); set('Image URL', 'https://img.example/p.jpg'); set('Listing URL', url); set('Website', 'Test');
+  set('Mark Up Price', 5200); set('50% Price', 2600); set('Notes', 'For Reservation Only'); set('Button', `https://wa.me/0?text=${id}`); set('Origin', 'Australia');
   return row;
 }
 
@@ -147,7 +152,7 @@ export function page(title, status = 200) { return { status, body: `<html><head>
 
 // Builds a spreadsheet, the service stand-ins and a V8 context holding the built script.
 // web: { [url]: { status, body, location } }. Unknown URLs answer 404.
-export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = 'Sheet1', maxColumns = HEADERS.length, extraTabs = [] } = {}) {
+export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = 'Sheet1', maxColumns = HEADERS.length, extraTabs = [], headers = HEADERS } = {}) {
   const clock = { ms: Date.parse(`${today}T05:30:00+08:00`) };
   const RealDate = Date;
   class FakeDate extends RealDate {
@@ -157,7 +162,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
 
   const ss = new FakeSpreadsheet();
   ss.clock = clock;
-  const live = liveTab === null ? null : ss.add(liveTab, [HEADERS, ...rows], { maxRows: rows.length + 6, maxColumns });
+  const live = liveTab === null ? null : ss.add(liveTab, [headers, ...rows], { maxRows: rows.length + 6, maxColumns });
   for (const [name, tabRows] of extraTabs) ss.add(name, tabRows);
 
   const env = { ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], logs: [], fetchMs: 300, hooks: ss.hooks, costs: ss.costs };
@@ -262,10 +267,17 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   env.addTrigger = (handler, kind = 'time') => { const t = trigger(handler, kind); env.triggers.push(t); return t; }; // a timer another script made
   env.tab = (name) => ss.getSheetByName(name);
   env.headers = (sheet = env.live) => (sheet.rows[0] ?? []).map(String);
-  env.col = (name, sheet = env.live) => { const i = env.headers(sheet).indexOf(name); if (i < 0) throw new Error(`no column ${name} on ${sheet.name}`); return i; };
+  // By exact heading; failing that, by the same heading spelled another way ("Puppy ID" finds "PuppyID-").
+  env.col = (name, sheet = env.live) => {
+    const all = env.headers(sheet);
+    let i = all.indexOf(name);
+    if (i < 0) i = all.findIndex((h) => loose(h) === loose(name));
+    if (i < 0) throw new Error(`no column ${name} on ${sheet.name}`);
+    return i;
+  };
   env.data = (sheet = env.live) => sheet.rows.slice(1).filter((r) => (r ?? []).some((v) => !blank(v)));
-  env.ids = (sheet = env.live) => env.data(sheet).map((r) => String(r[env.col('PuppyID-', sheet)]));
-  env.rowOf = (id, sheet = env.live) => { const r = sheet.rows.find((x, i) => i > 0 && String(x?.[env.col('PuppyID-', sheet)]) === String(id)); if (!r) throw new Error(`no row ${id} on ${sheet.name}`); return r; };
+  env.ids = (sheet = env.live) => env.data(sheet).map((r) => String(r[env.col('Puppy ID', sheet)]));
+  env.rowOf = (id, sheet = env.live) => { const r = sheet.rows.find((x, i) => i > 0 && String(x?.[env.col('Puppy ID', sheet)]) === String(id)); if (!r) throw new Error(`no row ${id} on ${sheet.name}`); return r; };
   env.get = (id, name, sheet = env.live) => { const v = env.rowOf(id, sheet)[env.col(name, sheet)]; return blank(v) ? '' : v; };
   env.set = (id, name, value) => { env.rowOf(id)[env.col(name)] = value; };
   // A formula lives on its row, so it moves with the row when rows above are deleted.
@@ -273,7 +285,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   env.append = (row) => { const padded = env.headers().map((_, i) => row[i] ?? ''); env.live.appendRow(padded); };
   // What an insert, a sort or another writer does to the tab while the script is working.
   env.insertAtTop = (row) => { env.live.rows.splice(1, 0, env.headers().map((_, i) => row[i] ?? '')); env.live.maxRows += 1; };
-  env.archive = () => { const a = env.tab('Archive'); return env.data(a).map((r) => ({ id: String(r[env.col('PuppyID-', a)]), reason: r[env.col('Reason-', a)], on: r[env.col('ArchivedOn-', a)] })); };
+  env.archive = () => { const a = env.tab('Archive'); return env.data(a).map((r) => ({ id: String(r[env.col('Puppy ID', a)]), reason: r[env.col('Reason', a)], on: r[env.col('Archived On', a)] })); };
   env.table = (name) => { const t = env.tab(name); const h = env.headers(t); return env.data(t).map((r) => Object.fromEntries(h.map((k, i) => [k, blank(r[i]) ? '' : r[i]]))); };
   env.lastLog = () => env.table('Freshness log').at(-1);
   env.setting = (key, value) => { const t = env.tab('Freshness settings'); const r = t.rows.find((x) => x?.[0] === key); if (!r) throw new Error(`no setting ${key}`); if (value !== undefined) r[1] = value; return r[1]; };

@@ -360,10 +360,10 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
   }
   .pms *{box-sizing:border-box}
   .pms h1,.pms h2,.pms h3{font-family:"Fredoka","Nunito",sans-serif;margin:0;line-height:1.05;font-weight:600}
-  .pms .app{width:100%;max-width:412px;margin-inline:auto;height:min(80vh,720px);display:flex;flex-direction:column}
+  .pms .app{width:100%;max-width:412px;margin-inline:auto;min-height:min(80vh,720px);display:flex;flex-direction:column}
   @media (min-width:900px){
-    .pms .app{max-width:560px;height:min(82vh,780px)}
-    .pms .card{max-width:480px!important}
+    .pms .app{max-width:560px;min-height:min(82vh,780px)}
+    .pms .card{max-width:480px!important;--pms-card-max:480px}
     .pms .pms-logo{width:224px}
     .pms .intro{padding:34px 30px}
     .pms .intro h2{font-size:26px}
@@ -396,11 +396,16 @@ const WA = `65${site.whatsapp}`; // wa.me needs the +65 country code
   .pms .start:disabled{opacity:.5;cursor:default;transform:none}
 
   .pms .stage{flex:1;display:flex;flex-direction:column;min-height:0}
-  .pms .deck{position:relative;flex:1;padding-bottom:28px;display:flex;align-items:center;justify-content:center;min-height:0;margin-bottom:12px}
-  .pms .card{position:absolute;width:100%;max-width:360px;aspect-ratio:3/4.15;max-height:100%;
+  /* The card's width comes from the deck width only, never from its height: an absolutely positioned card with
+     aspect-ratio + max-height lets WebKit derive the width from a short deck, floored at min-content, which on
+     iPhone left a ~90 px sliver with the chips stacked and no photo (2026-12-08). Height is the 3:4.15 portrait
+     capped to the deck; the deck has a floor so the photo stays usable on short phones, and .app grows to fit. */
+  .pms .deck{position:relative;flex:1;padding-bottom:28px;display:flex;align-items:center;justify-content:center;min-height:360px;margin-bottom:12px;container-type:inline-size}
+  .pms .card{position:absolute;width:100%;max-width:360px;height:calc(100% - 28px);
     border-radius:1.9rem;overflow:hidden;background:var(--card);border:3px solid var(--border);
     box-shadow:var(--sh-lg);display:flex;flex-direction:column;
     touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}
+  @supports (height:1cqw){.pms .card{height:min(calc(100% - 28px),calc(min(100cqw,var(--pms-card-max,360px)) * 1.383))}}
   .pms .card.top{cursor:grab}.pms .card.top:active{cursor:grabbing}
   .pms .nudge{animation:pms-nudge 1.5s var(--pop) infinite}
   @keyframes pms-nudge{0%,100%{transform:rotate(0)}30%{transform:translateX(26px) rotate(5deg)}60%{transform:translateX(-18px) rotate(-3deg)}}

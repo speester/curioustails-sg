@@ -185,6 +185,26 @@ test('S8 short phone keeps a usable card', async () => {
   ok(before >= 260 && after >= 260, `S8 top card at least 260 px tall at 360 x 640 (${before} / ${after})`);
   await ctx.close();
 });
+// Safari/WebKit bug (2026-12-08, iPhone): an absolutely positioned card with aspect-ratio AND max-height:100%
+// gets its width from the deck height through the ratio, floored at min-content: a ~90 px sliver with the
+// chips stacked and no photo. Chromium keeps the width, so here we pin the geometry and the trigger itself.
+test('L1 card keeps full width on every phone height', async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 600 }, { width: 390, height: 664 }, { width: 430, height: 932 }]) {
+    const { ctx, page } = await open({ viewport });
+    const g = await page.evaluate(() => {
+      const c = document.querySelector('.pms .card.top');
+      const d = document.getElementById('pmsDeck');
+      const cs = getComputedStyle(c);
+      return { cw: c.offsetWidth, ch: c.offsetHeight, dw: d.clientWidth, dh: d.clientHeight, ar: cs.aspectRatio, mh: cs.maxHeight };
+    });
+    const tag = `${viewport.width} x ${viewport.height}`;
+    ok(g.cw >= Math.min(g.dw, 360) - 1, `L1 ${tag} card width ${g.cw} fills the deck (${g.dw}, cap 360)`);
+    ok(g.ch >= 300, `L1 ${tag} card at least 300 px tall (${g.ch})`);
+    ok(g.ch <= g.dh + 1, `L1 ${tag} card (${g.ch}) fits inside the deck (${g.dh})`);
+    ok(g.ar === 'auto' || g.mh === 'none', `L1 ${tag} card never mixes aspect-ratio with max-height (${g.ar} / ${g.mh})`);
+    await ctx.close();
+  }
+});
 test('S9 keyboard', async () => {
   const { ctx, page } = await open();
   await like(page);

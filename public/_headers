@@ -45,6 +45,12 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Public Ireland feed read by the breed .sg sites (build-time fetch). Short cache so a
+# sold litter leaves the feed within minutes of a deploy; any origin may read it.
+/feeds/ireland.json
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+
 # The preview host must never be indexed. functions/_middleware.js does this too — belt
 # and braces, because a duplicate of the whole site ranking against it is unrecoverable
 # by the time you notice.

@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-07T08:40:08.963Z",
+    "at": "2026-12-08T11:03:16.811Z",
     "listed": [
       {
         "id": 3010,
@@ -82,19 +82,6 @@
         "hdbApproved": true
       },
       {
-        "id": 3030,
-        "breed": "bichon-frise",
-        "name": "Beau",
-        "color": "White",
-        "gender": "Male",
-        "age": "3 months",
-        "image": "3030-1-89af95b0.webp",
-        "origin": "Australia",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
-      },
-      {
         "id": 3015,
         "breed": "cavapoo",
         "name": "Nico",
@@ -110,6 +97,24 @@
     ]
   },
   "pups": [
+    {
+      "id": 3030,
+      "breed": "bichon-frise",
+      "name": "Beau",
+      "color": "White",
+      "gender": "Male",
+      "age": "3 months",
+      "image": "3030-1-89af95b0.webp",
+      "origin": "Australia",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-08",
+      "lastListed": "2026-12-07",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3013,
       "breed": "toy-poodle",

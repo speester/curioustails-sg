@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-07T08:40:08.964Z",
+  "syncedAt": "2026-12-08T11:03:16.812Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -25,22 +25,21 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3031"
-        },
+        }
+      ],
+      "recentlyPlaced": [
         {
           "id": 3030,
           "name": "Beau",
           "color": "White",
           "gender": "Male",
           "age": "3 months",
-          "dob": "2026-09-02",
+          "dob": null,
           "images": [
-            "3030-1-89af95b0.webp",
-            "3030-2-b40fa4f9.webp",
-            "3030-3-ef2eeaa9.webp",
-            "3030-4-92d8088c.webp"
+            "3030-2-b40fa4f9.webp"
           ],
           "price": 4488,
-          "image": "3030-1-89af95b0.webp",
+          "image": "3030-2-b40fa4f9.webp",
           "location": "Balestier Area",
           "origin": "Australia",
           "sizeNote": null,
@@ -48,9 +47,7 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3030"
-        }
-      ],
-      "recentlyPlaced": [
+        },
         {
           "id": 2251,
           "name": null,
@@ -110,26 +107,6 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2052"
-        },
-        {
-          "id": 2102,
-          "name": null,
-          "color": "Cream",
-          "gender": "Male",
-          "age": "3 months",
-          "dob": null,
-          "images": [
-            "2102-2-b0908c76.webp"
-          ],
-          "price": 4288,
-          "image": "2102-2-b0908c76.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2102"
         }
       ]
     },
@@ -868,7 +845,7 @@
           "name": "Luna",
           "color": "Dapple",
           "gender": "Female",
-          "age": "3 months",
+          "age": "4 months",
           "dob": null,
           "images": [
             "2915-2-53e66033.webp"
@@ -1264,6 +1241,13 @@
       "id": 2899,
       "name": "Archie",
       "breedLabel": "Cockapoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 2981,
+      "name": "Noodle",
+      "breedLabel": "Cavapoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },

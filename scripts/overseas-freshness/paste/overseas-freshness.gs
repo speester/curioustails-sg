@@ -67,7 +67,8 @@ var SITE_KEY = '#site ';
 var MAX_REDIRECTS = 3;
 // Formulas that fill a whole column from one cell. Deleting the row that holds one would
 // blank that column for every listing, so such a row is never removed.
-var SPILL_FORMULA_ = /\b(ARRAYFORMULA|QUERY|IMPORTRANGE|IMPORTDATA|IMPORTXML|IMPORTHTML|FILTER|SORT|UNIQUE|SEQUENCE|FLATTEN|BYROW|MAP)\s*\(/i;
+// An array literal ("={...}") spills too.
+var SPILL_FORMULA_ = /\b(ARRAYFORMULA|QUERY|IMPORTRANGE|IMPORTDATA|IMPORTXML|IMPORTHTML|FILTER|SORT|SORTN|UNIQUE|SEQUENCE|FLATTEN|BYROW|BYCOL|MAP|MAKEARRAY|SCAN|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|WRAPROWS|WRAPCOLS|EXPAND|TRANSPOSE|SPLIT|MMULT|ARRAY_CONSTRAIN)\s*\(|^\s*=\s*\{/i;
 var SETTING_ROWS = [
   ['MODE', 'DRY-RUN', 'DRY-RUN = report only, remove nothing. LIVE = move dead, sold and expired rows to the Archive tab. OFF = do nothing.'],
   ['SHELF_DAYS', 21, 'Days a listing may stay with nobody confirming it (7 to 90).'],
@@ -865,7 +866,7 @@ var PRICE_KIND_WORDS_ = {
 function pricePass_(live, table, cfg, write) {
   var markupCol = priceColumn_(live, COL.MARKUP);
   var halfCol = priceColumn_(live, COL.HALF);
-  var out = { kind: markupCol.kind, fixed: 0, priced: 0, noPrice: [], needsMarkup: [], odd: [], changed: [], notes: [] };
+  var out = { kind: markupCol.kind, fixed: 0, priced: 0, noPrice: [], needsMarkup: [], odd: [], changed: [], notes: [], sourceMissing: !live.col[COL.PRICE] };
   var canMarkup = markupCol.kind === 'values' || markupCol.kind === 'row-formulas';
   var canHalf = halfCol.kind === 'values' || halfCol.kind === 'row-formulas';
   var held = 0;
@@ -911,6 +912,7 @@ function pricePass_(live, table, cfg, write) {
   }
   if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) not ending in 88 were left as they are; change that formula as the runbook shows');
   if (markupCol.kind === 'missing') out.notes.push('no "' + HEAD.MARKUP + '" heading was found, so no price was checked');
+  if (out.sourceMissing) out.notes.push('no "' + HEAD.PRICE + '" heading was found, so no row was removed for having no price');
   return out;
 }
 
@@ -919,6 +921,8 @@ function pricePass_(live, table, cfg, write) {
 function noPriceRows_(prices, rowCount, seededOn, cfg) {
   if (pricesUnreadable(rowCount, prices.priced)) return null;
   var out = {};
+  // Without the source-price column a row waiting for its selling price looks price-less.
+  if (prices.sourceMissing) return out;
   for (var i = 0; i < prices.noPrice.length; i++) {
     var row = prices.noPrice[i];
     if (noPriceApplies(row.firstSeen, seededOn, cfg)) out[row.r] = true;
@@ -1351,7 +1355,10 @@ function runTidy_(ss) {
     else if (noPriceRows[row.r]) noPrice.push({ row: row, reason: 'no-price', base: shelfBase(row) });
   }
   if (!writeChanges_(live, table)) return null; // the tab moved under us: the next hour tries again
-  var moved = archiveRows_(ss, live, owner.slice(0, cfg.OWNER_MARK_LIMIT).concat(noPrice), today, deadline);
+  // More than OWNER_MARK_LIMIT marks at once looks like a slip (a fill-down, a paste): tidy
+  // leaves them all to the nightly run, which takes ten a night and emails the owner.
+  if (owner.length > cfg.OWNER_MARK_LIMIT) owner = [];
+  var moved = archiveRows_(ss, live, owner.concat(noPrice), today, deadline);
   if (!prices.fixed && !moved.moved) return null;
   var notes = prices.notes.slice();
   if (moved.changed) notes.push('the listings tab changed while rows were being archived; the rest wait for the next run');
@@ -2229,7 +2236,7 @@ function priceTo88(n) {
 function priceAction(row, cfg) {
   var markup = readPrice(row.markup);
   if (markup === null) {
-    return { kind: readPrice(row.price) === null ? 'no-price' : 'needs-markup', markup: null, half: null };
+    return { kind: hasSourcePrice_(row.price) ? 'needs-markup' : 'no-price', markup: null, half: null };
   }
   var half = readPrice(row.half);
   if (markup < cfg.PRICE_MIN) return { kind: 'odd', markup: markup, half: half };
@@ -2237,6 +2244,12 @@ function priceAction(row, cfg) {
   var want = priceTo88(markup);
   var wantHalf = want / 2;
   return { kind: want === markup && half === wantHalf ? 'ok' : 'fix', markup: want, half: wantHalf };
+}
+
+// Is there a source price, read generously? 'AUD 2,500' or '2500 each' are not one plain amount,
+// but they are a price: such a row must never be archived as having none.
+function hasSourcePrice_(value) {
+  return readPrice(value) !== null || /[1-9]/.test(String(value === null || value === undefined ? '' : value));
 }
 
 // Does the no-price rule apply to a row first seen on firstSeen? seededOn = install day.

@@ -513,7 +513,7 @@ function priceTo88(n) {
 function priceAction(row, cfg) {
   var markup = readPrice(row.markup);
   if (markup === null) {
-    return { kind: readPrice(row.price) === null ? 'no-price' : 'needs-markup', markup: null, half: null };
+    return { kind: hasSourcePrice_(row.price) ? 'needs-markup' : 'no-price', markup: null, half: null };
   }
   var half = readPrice(row.half);
   if (markup < cfg.PRICE_MIN) return { kind: 'odd', markup: markup, half: half };
@@ -521,6 +521,12 @@ function priceAction(row, cfg) {
   var want = priceTo88(markup);
   var wantHalf = want / 2;
   return { kind: want === markup && half === wantHalf ? 'ok' : 'fix', markup: want, half: wantHalf };
+}
+
+// Is there a source price, read generously? 'AUD 2,500' or '2500 each' are not one plain amount,
+// but they are a price: such a row must never be archived as having none.
+function hasSourcePrice_(value) {
+  return readPrice(value) !== null || /[1-9]/.test(String(value === null || value === undefined ? '' : value));
 }
 
 // Does the no-price rule apply to a row first seen on firstSeen? seededOn = install day.

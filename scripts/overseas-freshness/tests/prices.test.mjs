@@ -275,17 +275,28 @@ test('tidy does nothing in DRY-RUN or OFF', () => {
   }
 });
 
-test('tidy archives a Gone written by the automation, ten at most, without email', () => {
+test('tidy archives up to ten Gone marks written by the automation, without email', () => {
   const rows = [puppy('keep', DOGZ(1))];
-  for (let i = 0; i < 12; i++) rows.push(puppy(`g${i}`, DOGZ(10 + i)));
+  for (let i = 0; i < 10; i++) rows.push(puppy(`g${i}`, DOGZ(10 + i)));
   const env = installed(rows, { mode: 'LIVE' });
-  for (let i = 0; i < 12; i++) env.set(`g${i}`, 'Check', 'Gone');
+  for (let i = 0; i < 10; i++) env.set(`g${i}`, 'Check', 'Gone');
   env.gs.tidy();
   assert.equal(env.archive().filter((a) => a.reason === 'owner-gone').length, 10);
   assert.deepEqual(env.mails, []);
-  env.gs.tidy();
-  assert.equal(env.archive().filter((a) => a.reason === 'owner-gone').length, 12);
   assert.deepEqual(env.ids(), ['keep']);
+});
+
+test('more than ten Sold or Gone marks at once are left to the nightly run and its alarm', () => {
+  const rows = [puppy('keep', DOGZ(1))];
+  for (let i = 0; i < 12; i++) rows.push(puppy(`g${i}`, DOGZ(10 + i)));
+  const env = installed(rows, { mode: 'LIVE' });
+  for (let i = 0; i < 12; i++) env.set(`g${i}`, 'Check', 'Sold');
+  env.gs.tidy();
+  env.gs.tidy();
+  assert.deepEqual(env.archive(), [], 'a fill-down is not drained ten an hour');
+  env.gs.nightly();
+  assert.equal(env.archive().length, 10);
+  assert.equal(env.mails.filter((m) => /rows are marked Sold or Gone/.test(m.subject)).length, 1);
 });
 
 test('tidy leaves the shelf life and the link checks to the nightly run', () => {
@@ -316,4 +327,23 @@ test('install names a price column that is one formula', () => {
   const env = makeEnv({ rows: [puppy('1', DOGZ(1)), puppy('2', DOGZ(2))], web: WEB });
   env.setFormula('1', 'Mark Up Price', '=ARRAYFORMULA(IF(F2:F="",,F2:F+3500))');
   assert.match(env.gs.install(), /Mark Up Price: one formula fills the column/);
+});
+
+test('a renamed source-price column archives no row for having no price', () => {
+  const env = installed([puppy('1', DOGZ(1)), puppy('2', DOGZ(2), { price: 950, markup: '', half: '' })], { mode: 'LIVE' });
+  env.live.rows[0][env.col('Price')] = 'Price (AUD)';
+  env.gs.nightly();
+  env.gs.tidy();
+  assert.deepEqual(env.archive(), []);
+  assert.match(String(env.lastLog().Note), /no "Price" heading/);
+});
+
+test('a price column filled by an array literal or a newer array function is left alone', () => {
+  for (const formula of ['={"Mark Up Price";VSTACK(F2:F)}', '={"Mark Up Price";MAKEARRAY(9,1,LAMBDA(r,c,r))}', '=TRANSPOSE(F2:F)']) {
+    const env = installed([puppy('1', DOGZ(1), { price: 950, markup: 4450, half: 2225 }), puppy('2', DOGZ(2), { price: 950, markup: 4450, half: 2225 })], { mode: 'LIVE' });
+    (env.live.rows[0].formulas ??= {})[env.col('Mark Up Price')] = formula;
+    env.gs.nightly();
+    assert.equal(env.get('2', 'Mark Up Price'), 4450, formula);
+    assert.deepEqual(cellWrites(env, '2', 'Mark Up Price'), [], formula);
+  }
 });

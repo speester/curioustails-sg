@@ -663,3 +663,11 @@ test('readSettings: an unreadable PRICE_88 or NO_PRICE falls back to the default
   assert.equal(got.cfg.NO_PRICE, 'ALL');
   assert.equal(got.notes.length, 2);
 });
+
+test('priceAction: a source price the reader cannot parse still counts as a source price, never as no price', () => {
+  for (const price of ['AUD 2,500', '$2,500 - $3,000', '2500 each']) {
+    assert.equal(core.priceAction({ price, markup: '', half: '' }, cfg()).kind, 'needs-markup', price);
+  }
+  assert.equal(core.priceAction({ price: 'POA', markup: '', half: '' }, cfg()).kind, 'no-price');
+  assert.equal(core.priceAction({ price: '0', markup: '', half: '' }, cfg()).kind, 'no-price');
+});

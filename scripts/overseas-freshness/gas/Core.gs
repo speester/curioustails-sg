@@ -25,7 +25,10 @@ var FRESHNESS_DEFAULTS = {
   OWNER_MARK_LIMIT: 10,      // Sold / Gone marks acted on at once; more than this looks like a slip
   BACKLOG_DAYS: 30,          // after this many days the install backlog is over: any held row is unusual
   RUN_SECONDS: 210,          // stop fetching after this long; the rest waits for tomorrow
-  HARD_STOP_SECONDS: 320     // stop archiving after this long (Apps Script ends a run at 360)
+  HARD_STOP_SECONDS: 320,    // stop archiving after this long (Apps Script ends a run at 360)
+  PRICE_88: 'ON',            // ON = selling prices are rewritten to end in 88. OFF = prices are left alone.
+  NO_PRICE: 'ALL',           // ALL = every row with no selling price is archived. NEW = only rows added after install. OFF = none.
+  PRICE_MIN: 1000            // a selling price below this is a typing slip: kept, reported, never rewritten
 };
 
 // ---- dates ------------------------------------------------------------------------------
@@ -440,7 +443,7 @@ function rowAction(row, urlState, today, cfg) {
   return { action: 'keep', reason: 'within-shelf-life', lastChecked: lastChecked };
 }
 
-var ARCHIVE_ORDER_ = { 'owner-sold': 0, 'owner-gone': 0, 'source-sold': 1, 'source-gone': 2, 'expired-unverified': 3 };
+var ARCHIVE_ORDER_ = { 'owner-sold': 0, 'owner-gone': 0, 'no-price': 1, 'source-sold': 1, 'source-gone': 2, 'expired-unverified': 3 };
 
 // Archive candidates in the order they should go when a cap applies: what the source said
 // first, then the rows nobody has confirmed for longest. items = [{ reason, base, ... }].
@@ -474,7 +477,87 @@ function capArchive(actions, totalRows, cfg) {
   return { allowed: actions.slice(0, limit), held: actions.slice(limit), capHit: actions.length > limit };
 }
 
+// ---- prices ---------------------------------------------------------------------------------------
+//
+// The selling price a buyer sees is MarkUpPrice-. It always ends in 88 (owner, 2026-12-06):
+// the thousands and hundreds stay, the last two digits become 88. The deposit (50%Price-) is
+// exactly half of it. No web request is made anywhere in this section.
+
+// A price cell as a number above zero, or null. Reads 4450, '$4,450', ' 4450 ', 'S$4,450'.
+// Text that is not one plain amount ('POA', 'contact seller', '4,450 or 5,000') is no price.
+function readPrice(value) {
+  if (value === null || value === undefined) return null;
+  var n;
+  if (typeof value === 'number') {
+    n = value;
+  } else {
+    var s = String(value).trim().replace(/^(?:[A-Za-z]{1,3}\s*)?[$€£]\s*/, '');
+    if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    if (!/^\d+(?:\.\d+)?$/.test(s)) return null;
+    n = Number(s);
+  }
+  return isFinite(n) && n > 0 ? n : null;
+}
+
+// 4450 -> 4488, 7000 -> 7088, 4490 -> 4488. Up by at most 88, down by at most 11.
+function priceTo88(n) {
+  return Math.floor(Number(n) / 100) * 100 + 88;
+}
+
+// What one row's prices need. row = { price, markup, half } as raw cell values.
+//   ok            nothing to change
+//   fix           write markup and half (the selling price ending in 88, and exactly half of it)
+//   no-price      no selling price and no source price: the row is not shown to buyers
+//   needs-markup  a source price but no selling price: kept and reported, never invented
+//   odd           a selling price below PRICE_MIN: a typing slip, kept and reported
+function priceAction(row, cfg) {
+  var markup = readPrice(row.markup);
+  if (markup === null) {
+    return { kind: readPrice(row.price) === null ? 'no-price' : 'needs-markup', markup: null, half: null };
+  }
+  var half = readPrice(row.half);
+  if (markup < cfg.PRICE_MIN) return { kind: 'odd', markup: markup, half: half };
+  if (cfg.PRICE_88 === 'OFF') return { kind: 'ok', markup: markup, half: half };
+  var want = priceTo88(markup);
+  var wantHalf = want / 2;
+  return { kind: want === markup && half === wantHalf ? 'ok' : 'fix', markup: want, half: wantHalf };
+}
+
+// Does the no-price rule apply to a row first seen on firstSeen? seededOn = install day.
+function noPriceApplies(firstSeen, seededOn, cfg) {
+  if (cfg.NO_PRICE === 'ALL') return true;
+  if (cfg.NO_PRICE !== 'NEW') return false;
+  var first = parseSheetDate(firstSeen);
+  var seeded = parseSheetDate(seededOn);
+  return !!(first && seeded && first > seeded);
+}
+
+// rows = rows in the tab, priced = rows with a readable selling price. Not one readable price
+// among many rows means the price column was renamed, moved or broken: archive nothing.
+function pricesUnreadable(rows, priced) {
+  return rows > 0 && priced === 0;
+}
+
+var WRAPPED_88_ = /^=IFERROR\(FLOOR\(\(([\s\S]*)\),100\)\+88,""\)$/i;
+
+// A per-row price formula made to end in 88, keeping the formula alive:
+// '=F2+3500' -> '=IFERROR(FLOOR((F2+3500),100)+88,"")'. Already wrapped: unchanged.
+function wrapFormula88(formula) {
+  var f = String(formula === null || formula === undefined ? '' : formula).trim();
+  if (WRAPPED_88_.test(f)) return f;
+  return '=IFERROR(FLOOR((' + f.replace(/^=/, '') + '),100)+88,"")';
+}
+
 // ---- settings typed by the owner ----------------------------------------------------------------
+
+function choiceSetting_(raw, key, allowed, fallback, notes) {
+  if (!Object.prototype.hasOwnProperty.call(raw, key)) return fallback;
+  var v = String(raw[key] === null || raw[key] === undefined ? '' : raw[key]).trim().toUpperCase();
+  if (!v) return fallback;
+  if (allowed.indexOf(v) !== -1) return v;
+  notes.push(key + ' "' + v + '" is not ' + allowed.slice(0, -1).join(', ') + ' or ' + allowed[allowed.length - 1] + '; using ' + fallback);
+  return fallback;
+}
 
 function intSetting_(raw, key, min, max, fallback, notes) {
   if (!Object.prototype.hasOwnProperty.call(raw, key)) return fallback;
@@ -512,5 +595,7 @@ function readSettings(pairs, defaults) {
     if (b === 'STAGGER' || b === 'FULL') cfg.BACKLOG = b;
     else if (b) notes.push('BACKLOG "' + b + '" is not STAGGER or FULL; using ' + defaults.BACKLOG);
   }
+  cfg.PRICE_88 = choiceSetting_(raw, 'PRICE_88', ['ON', 'OFF'], defaults.PRICE_88, notes);
+  cfg.NO_PRICE = choiceSetting_(raw, 'NO_PRICE', ['ALL', 'NEW', 'OFF'], defaults.NO_PRICE, notes);
   return { mode: mode, cfg: cfg, notes: notes };
 }

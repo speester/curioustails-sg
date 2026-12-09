@@ -559,3 +559,107 @@ test('readSettings: a missing settings tab means dry run with defaults', () => {
 test('readSettings: OFF is honoured', () => {
   assert.equal(core.readSettings([['MODE', 'off']], core.FRESHNESS_DEFAULTS).mode, 'OFF');
 });
+
+// ---- 1.2.0: prices end in 88, no listing without a price -------------------------------
+
+test('config: the price rules default to ON, ALL and a 1,000 floor', () => {
+  const d = plain(core.FRESHNESS_DEFAULTS);
+  assert.equal(d.PRICE_88, 'ON');
+  assert.equal(d.NO_PRICE, 'ALL');
+  assert.equal(d.PRICE_MIN, 1000);
+});
+
+test('readPrice: numbers and price text are read, anything else is no price', () => {
+  assert.equal(core.readPrice(4450), 4450);
+  assert.equal(core.readPrice('$4,450'), 4450);
+  assert.equal(core.readPrice(' 4450 '), 4450);
+  assert.equal(core.readPrice(4450.4), 4450.4);
+  for (const v of ['', null, undefined, 'POA', 'contact seller', 0, -5, '0', 'S$', '4,450 or 5,000']) assert.equal(core.readPrice(v), null, String(v));
+});
+
+test('priceTo88: keep the thousands and hundreds, the last two digits become 88', () => {
+  const cases = [[4450, 4488], [7000, 7088], [4300, 4388], [4488, 4488], [4490, 4488], [4399, 4388], [4350.5, 4388], [10000, 10088]];
+  for (const [from, to] of cases) assert.equal(core.priceTo88(from), to, String(from));
+});
+
+test('priceAction: a selling price not ending in 88 is fixed, the deposit is exactly half', () => {
+  assert.deepEqual(plain(core.priceAction({ price: 950, markup: 4450, half: 2225 }, cfg())), { kind: 'fix', markup: 4488, half: 2244 });
+});
+
+test('priceAction: a selling price that already ends in 88 with the right half is ok', () => {
+  assert.deepEqual(plain(core.priceAction({ price: 3500, markup: 7088, half: 3544 }, cfg())), { kind: 'ok', markup: 7088, half: 3544 });
+});
+
+test('priceAction: a wrong half alone is fixed', () => {
+  assert.deepEqual(plain(core.priceAction({ price: 3500, markup: 7088, half: 3500 }, cfg())), { kind: 'fix', markup: 7088, half: 3544 });
+});
+
+test('priceAction: the selling price counts, typed as text or not, with no source price', () => {
+  assert.deepEqual(plain(core.priceAction({ price: '', markup: '$4,450', half: '' }, cfg())), { kind: 'fix', markup: 4488, half: 2244 });
+});
+
+test('priceAction: no selling price and no source price is no-price', () => {
+  assert.equal(core.priceAction({ price: '', markup: '', half: '' }, cfg()).kind, 'no-price');
+  assert.equal(core.priceAction({ price: 'POA', markup: 0, half: '' }, cfg()).kind, 'no-price');
+});
+
+test('priceAction: a source price without a selling price is kept and reported, never invented', () => {
+  const got = plain(core.priceAction({ price: 950, markup: '', half: '' }, cfg()));
+  assert.equal(got.kind, 'needs-markup');
+  assert.equal(got.markup, null);
+});
+
+test('priceAction: a selling price below PRICE_MIN is a typing slip, never rewritten', () => {
+  assert.equal(core.priceAction({ price: 100, markup: 600, half: 300 }, cfg()).kind, 'odd');
+});
+
+test('priceAction: PRICE_88 OFF leaves prices alone but still finds rows with no price', () => {
+  assert.equal(core.priceAction({ price: 950, markup: 4450, half: 2225 }, cfg({ PRICE_88: 'OFF' })).kind, 'ok');
+  assert.equal(core.priceAction({ price: '', markup: '', half: '' }, cfg({ PRICE_88: 'OFF' })).kind, 'no-price');
+});
+
+test('noPriceApplies: ALL, OFF and NEW (only rows first seen after install)', () => {
+  assert.equal(core.noPriceApplies('2026-11-01', '2026-12-06', cfg({ NO_PRICE: 'ALL' })), true);
+  assert.equal(core.noPriceApplies('2026-12-10', '2026-12-06', cfg({ NO_PRICE: 'OFF' })), false);
+  assert.equal(core.noPriceApplies('2026-12-07', '2026-12-06', cfg({ NO_PRICE: 'NEW' })), true);
+  assert.equal(core.noPriceApplies('2026-12-06', '2026-12-06', cfg({ NO_PRICE: 'NEW' })), false);
+  assert.equal(core.noPriceApplies('2026-11-20', '2026-12-06', cfg({ NO_PRICE: 'NEW' })), false);
+  assert.equal(core.noPriceApplies('2026-12-07', '', cfg({ NO_PRICE: 'NEW' })), false);
+});
+
+test('pricesUnreadable: rows but not one readable price means a broken column', () => {
+  assert.equal(core.pricesUnreadable(720, 0), true);
+  assert.equal(core.pricesUnreadable(720, 1), false);
+  assert.equal(core.pricesUnreadable(0, 0), false);
+});
+
+test('wrapFormula88: a price formula is wrapped once, never replaced', () => {
+  assert.equal(core.wrapFormula88('=F2+3500'), '=IFERROR(FLOOR((F2+3500),100)+88,"")');
+  assert.equal(core.wrapFormula88('=IFERROR(FLOOR((F2+3500),100)+88,"")'), '=IFERROR(FLOOR((F2+3500),100)+88,"")');
+  assert.equal(core.wrapFormula88('=IF(F2="","",F2+3500)'), '=IFERROR(FLOOR((IF(F2="","",F2+3500)),100)+88,"")');
+  assert.equal(core.wrapFormula88(' =f2+3500 '), '=IFERROR(FLOOR((f2+3500),100)+88,"")');
+});
+
+test('sortArchive: no-price goes after owner marks and before expired-unverified', () => {
+  const list = [
+    { id: 'e', reason: 'expired-unverified', base: '2026-10-01' },
+    { id: 'n', reason: 'no-price', base: '2026-11-01' },
+    { id: 'o', reason: 'owner-sold', base: '2026-11-20' },
+  ];
+  assert.deepEqual(plain(core.sortArchive(list)).map((a) => a.id), ['o', 'n', 'e']);
+});
+
+test('readSettings: PRICE_88 and NO_PRICE are read and tidied', () => {
+  const got = plain(core.readSettings([['PRICE_88', 'on'], ['NO_PRICE', 'new']], core.FRESHNESS_DEFAULTS));
+  assert.equal(got.cfg.PRICE_88, 'ON');
+  assert.equal(got.cfg.NO_PRICE, 'NEW');
+  assert.deepEqual(got.notes, []);
+  assert.equal(plain(core.readSettings([['PRICE_88', ' off ']], core.FRESHNESS_DEFAULTS)).cfg.PRICE_88, 'OFF');
+});
+
+test('readSettings: an unreadable PRICE_88 or NO_PRICE falls back to the default and says so', () => {
+  const got = plain(core.readSettings([['PRICE_88', 'maybe'], ['NO_PRICE', 'some']], core.FRESHNESS_DEFAULTS));
+  assert.equal(got.cfg.PRICE_88, 'ON');
+  assert.equal(got.cfg.NO_PRICE, 'ALL');
+  assert.equal(got.notes.length, 2);
+});

@@ -122,7 +122,7 @@ test('T16: the queue shows auto-ready and review items with source, breed, sex, 
     assert.equal(a.breedLabel, 'Jack Russell Terrier');
     assert.deepEqual(a.sex, { male: 2, female: 1 });
     assert.equal(a.age, '10 weeks');
-    assert.equal(a.priceSGD, 4550);
+    assert.equal(a.priceSGD, 4588); // €550 + S$4,000, then the 88 ending
     assert.equal(a.photos.length, 3);
     assert.ok(Array.isArray(a.gates) && a.gates.length === 15);
     assert.deepEqual(a.reviewReasons, []);

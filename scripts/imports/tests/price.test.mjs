@@ -1,16 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computePrice } from '../lib/price.mjs';
+import { computePrice, endIn88 } from '../lib/price.mjs';
 
-test('€500 gives 4500 / 2250 / 2250', () => {
+test('endIn88 keeps the thousands and hundreds and ends the price in 88 (owner, 2026-12-06)', () => {
+  for (const [from, to] of [[4450, 4488], [4350, 4388], [8000, 8088], [4490, 4488], [4488, 4488]]) assert.equal(endIn88(from), to, String(from));
+});
+
+test('€500 gives 4588 / 2294 / 2294', () => {
   const p = computePrice({ priceRaw: '€500' });
-  assert.deepEqual([p.priceSGD, p.depositSGD, p.balanceSGD], [4500, 2250, 2250]);
+  assert.deepEqual([p.priceSGD, p.depositSGD, p.balanceSGD], [4588, 2294, 2294]);
   assert.deepEqual(p.review, []);
 });
 
-test("'€1,200.00 (Negotiable)' gives 5200 with negotiable:true", () => {
+test("'€1,200.00 (Negotiable)' gives 5288 with negotiable:true", () => {
   const p = computePrice({ priceRaw: '€1,200.00 (Negotiable)' });
-  assert.equal(p.priceSGD, 5200);
+  assert.equal(p.priceSGD, 5288);
   assert.equal(p.negotiable, true);
   assert.deepEqual(p.review, []);
 });
@@ -24,20 +28,29 @@ test("'POA', '£450', '€1234', '€100' and '€4500' each return a review rea
   assert.equal(computePrice({ priceRaw: 'POA' }).priceSGD, null);
 });
 
-test('per-puppy prices [650, 700] give 4650 with from:true', () => {
+test('per-puppy prices [650, 700] give 4688 with from:true', () => {
   const p = computePrice({ priceRaw: '€650', puppyPrices: [650, 700] });
-  assert.equal(p.priceSGD, 4650);
+  assert.equal(p.priceSGD, 4688);
   assert.equal(p.from, true);
   assert.equal(computePrice({ priceRaw: '€650', puppyPrices: [650, 650] }).from, false);
 });
 
 test('numeric price with a currency hint; "/ Negotiable" and "offers" wording', () => {
-  assert.equal(computePrice({ priceRaw: 690, currency: 'EUR' }).priceSGD, 4690);
+  assert.equal(computePrice({ priceRaw: 690, currency: 'EUR' }).priceSGD, 4688);
   assert.equal(computePrice({ priceRaw: '€450 / Negotiable' }).negotiable, true);
   assert.ok(computePrice({ priceRaw: '€500 or nearest offers' }).review.includes('price-unparsed'));
   assert.ok(computePrice({ priceRaw: '500' }).review.includes('currency-unknown'));
 });
 
-test('margin is flat S$4,000 (D2b), no FX', () => {
-  for (const n of [150, 777, 4000]) assert.equal(computePrice({ priceRaw: n, currency: 'EUR' }).priceSGD, n + 4000);
+test('margin is S$4,000 then the 88 ending, no FX', () => {
+  for (const [n, sgd] of [[150, 4188], [777, 4788], [4000, 8088]]) assert.equal(computePrice({ priceRaw: n, currency: 'EUR' }).priceSGD, sgd, String(n));
+});
+
+test('the deposit is exactly half and deposit + balance is the price', () => {
+  for (const n of [150, 500, 690, 777, 1200, 4000]) {
+    const p = computePrice({ priceRaw: n, currency: 'EUR' });
+    assert.equal(p.priceSGD % 100, 88);
+    assert.equal(p.depositSGD * 2, p.priceSGD);
+    assert.equal(p.depositSGD + p.balanceSGD, p.priceSGD);
+  }
 });

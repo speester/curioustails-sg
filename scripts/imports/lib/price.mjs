@@ -1,4 +1,5 @@
-// Pricing for imported puppies (spec §3; owner D2b: listed number + S$4,000).
+// Pricing for imported puppies (spec §3; owner D2b: listed number + S$4,000; owner 2026-12-06:
+// every selling price ends in 88, applied after the markup).
 // The original priceRaw / priceNumber / currency stay in the private store only.
 
 export const MARKUP_SGD = 4000;
@@ -6,6 +7,11 @@ export const MIN_SOURCE = 150;
 export const MAX_SOURCE = 4000;
 export const PLACEHOLDERS = new Set([1, 12, 123, 1234, 1111, 9999]);
 const UNPARSED_RE = /POA|contact|offers|swap/i;
+
+/** endIn88(4450) → 4488: keep the thousands and hundreds, the last two digits become 88. */
+export function endIn88(n) {
+  return Math.floor(n / 100) * 100 + 88;
+}
 
 export function detectCurrency(raw) {
   const s = String(raw ?? '');
@@ -54,7 +60,7 @@ export function computePrice({ priceRaw, currency = null, puppyPrices = [] } = {
   if (priceNumber == null || review.includes('price-unparsed')) {
     return { priceSGD: null, depositSGD: null, balanceSGD: null, from, negotiable: parsed.negotiable, priceNumber, currency: cur, review };
   }
-  const priceSGD = Math.round(priceNumber) + MARKUP_SGD;
+  const priceSGD = endIn88(Math.round(priceNumber) + MARKUP_SGD);
   const depositSGD = Math.round(priceSGD * 0.5);
   return { priceSGD, depositSGD, balanceSGD: priceSGD - depositSGD, from, negotiable: parsed.negotiable, priceNumber, currency: cur, review };
 }

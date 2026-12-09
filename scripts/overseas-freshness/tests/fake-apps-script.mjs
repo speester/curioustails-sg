@@ -54,12 +54,33 @@ class FakeRange {
         throw new Error(`The number of columns in the data does not match the number of columns in the range. The data has ${r?.length} but the range has ${this.numCols}.`);
       }
       const target = (this.sheet.rows[this.row - 1 + i] ??= []);
-      r.forEach((v, j) => { target[this.col - 1 + j] = v; });
+      r.forEach((v, j) => {
+        target[this.col - 1 + j] = v;
+        if (target.formulas) delete target.formulas[this.col - 1 + j]; // as in Sheets: a typed value replaces a formula
+        this.sheet.writes.push({ row: this.row + i, col: this.col + j, value: v });
+      });
     });
     this.sheet.hooks.afterWrite?.(this.sheet, this);
     return this;
   }
   setValue(v) { return this.setValues(Array.from({ length: this.numRows }, () => Array(this.numCols).fill(v))); }
+  // The value of a formula cell is not recalculated here: it keeps the value it had, as a test sets it.
+  setFormulas(formulas) {
+    if (!Array.isArray(formulas) || formulas.length !== this.numRows || formulas.some((r) => !Array.isArray(r) || r.length !== this.numCols)) {
+      throw new Error('The number of rows or columns in the formulas does not match the range.');
+    }
+    formulas.forEach((r, i) => {
+      const target = (this.sheet.rows[this.row - 1 + i] ??= []);
+      r.forEach((f, j) => {
+        if (typeof f !== 'string' || (f && f[0] !== '=')) throw new Error(`not a formula: ${f}`);
+        (target.formulas ??= {})[this.col - 1 + j] = f;
+        this.sheet.formulaWrites.push({ row: this.row + i, col: this.col + j, formula: f });
+      });
+    });
+    this.sheet.hooks.afterWrite?.(this.sheet, this);
+    return this;
+  }
+  setFormula(f) { return this.setFormulas(Array.from({ length: this.numRows }, () => Array(this.numCols).fill(f))); }
   clearContent() { return this.setValue(''); }
   setNumberFormat(f) { this.sheet.formats[this.col] = f; return this; }
   setDataValidation(rule) { this.sheet.validations[this.col] = rule; return this; }
@@ -77,6 +98,8 @@ class FakeSheet {
     this.formats = {};
     this.validations = {};
     this.deleted = []; // [start, count] of every deleteRows call
+    this.writes = []; // { row, col, value } of every cell written with setValues
+    this.formulaWrites = []; // { row, col, formula } of every cell given a formula
     this.deletedColumns = []; // column number of every deleteColumn call
     this.hooks = {}; // shared with the env: afterRead, afterWrite, afterDelete
     this.costs = { deleteMs: 0 }; // shared with the env: clock time one deleteRows call takes
@@ -171,12 +194,13 @@ class FakeSpreadsheet {
 }
 
 // One row of the listings tab, in the real column order.
-export function puppy(id, url, { breed = 'Cavoodle', dob = '', age = '' } = {}) {
+// The default prices already follow the 88 rule (2,500 + 3,500 = 6,000, sold at 6,088).
+export function puppy(id, url, { breed = 'Cavoodle', dob = '', age = '', price = 2500, markup = 6088, half = 3044 } = {}) {
   const row = HEADERS.map(() => '');
   const set = (h, v) => { row[HEADERS.indexOf(h)] = v; };
   set('Puppy ID', id); set('Breed', breed); set('Age', age); set('Date of Birth', dob); set('Gender', 'Male');
-  set('Price', 2500); set('Image URL', 'https://img.example/p.jpg'); set('Listing URL', url); set('Website', 'Test');
-  set('Mark Up Price', 5200); set('50% Price', 2600); set('Notes', 'For Reservation Only'); set('Button', `https://wa.me/0?text=${id}`); set('Origin', 'Australia');
+  set('Price', price); set('Image URL', 'https://img.example/p.jpg'); set('Listing URL', url); set('Website', 'Test');
+  set('Mark Up Price', markup); set('50% Price', half); set('Notes', 'For Reservation Only'); set('Button', `https://wa.me/0?text=${id}`); set('Origin', 'Australia');
   return row;
 }
 
@@ -249,6 +273,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
       const b = {
         timeBased() { spec.kind = 'time'; return b; },
         everyDays(n) { spec.everyDays = n; return b; },
+        everyHours(n) { spec.everyHours = n; return b; },
         onWeekDay(d) { spec.weekDay = d; return b; },
         atHour(h) { spec.hour = h; return b; },
         inTimezone(tz) { spec.tz = tz; return b; },

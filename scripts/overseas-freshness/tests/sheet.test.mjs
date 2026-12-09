@@ -94,7 +94,7 @@ test('install and a second install leave the other script\'s timer alone', () =>
   const feed = env.addTrigger('feedMonitor');
   env.gs.install();
   env.gs.install();
-  assert.deepEqual(env.triggers.map((t) => t.handler).sort(), ['feedMonitor', 'nightly', 'onCheckEdit', 'weeklyEmail']);
+  assert.deepEqual(env.triggers.map((t) => t.handler).sort(), ['feedMonitor', 'nightly', 'onCheckEdit', 'tidy', 'weeklyEmail']);
   assert.ok(env.triggers.includes(feed), 'the very same timer, not a new one');
 });
 
@@ -218,7 +218,7 @@ test('a Check mark is acted on when the column is spelled the feed\'s way', () =
 
 // ---- install -----------------------------------------------------------------------------------
 
-test('install adds three columns, the tabs, the dropdown and three triggers, and starts in dry run', () => {
+test('install adds three columns, the tabs, the dropdown and four triggers, and starts in dry run', () => {
   const env = makeEnv({ rows: eightRows(), web: WEB }); // the tab's grid is exactly 14 columns wide
   const result = env.gs.install();
   assert.deepEqual(env.headers(), [...HEADERS, 'First Seen', 'Last Checked', 'Check']);
@@ -229,7 +229,7 @@ test('install adds three columns, the tabs, the dropdown and three triggers, and
   assert.equal(String(env.setting('DAILY_BUDGET')), '60');
   assert.equal(env.setting('BACKLOG'), 'STAGGER');
   assert.deepEqual(env.live.validations[env.col('Check') + 1].values, ['Live', 'Sold', 'Gone']);
-  assert.deepEqual(env.triggers.map((t) => `${t.handler}:${t.kind}`).sort(), ['nightly:time', 'onCheckEdit:edit', 'weeklyEmail:time']);
+  assert.deepEqual(env.triggers.map((t) => `${t.handler}:${t.kind}`).sort(), ['nightly:time', 'onCheckEdit:edit', 'tidy:time', 'weeklyEmail:time']);
   const nightly = env.triggers.find((t) => t.handler === 'nightly');
   assert.deepEqual([nightly.everyDays, nightly.hour, nightly.tz], [1, 5, 'Asia/Singapore']);
   const weekly = env.triggers.find((t) => t.handler === 'weeklyEmail');
@@ -270,7 +270,7 @@ test('install twice adds nothing twice and keeps the owner settings and dates', 
   env.gs.install();
   assert.equal(env.headers().length, 17);
   assert.equal(env.ss.getSheets().length, 6);
-  assert.equal(env.triggers.length, 3);
+  assert.equal(env.triggers.length, 4);
   assert.equal(env.setting('MODE'), 'LIVE');
   assert.equal(String(env.setting('SHELF_DAYS')), '28');
   assert.equal(env.get('10005', 'First Seen'), '2026-11-01');
@@ -348,7 +348,7 @@ test('install moves off a tab that holds no overseas listings', () => {
   assert.deepEqual(env.headers(env.overseas), [...HEADERS, ...OWN_COLUMNS]);
   for (const id of env.ids(env.overseas)) assert.match(String(env.get(id, 'First Seen', env.overseas)), /^\d{4}-\d{2}-\d{2}$/, `row ${id} gets a first-seen date`);
   assert.deepEqual(env.headers(env.tab('Archive')), [...HEADERS, ...OWN_COLUMNS, 'Archived On', 'Reason'], 'the empty Archive takes the right tab\'s headings');
-  assert.equal(env.triggers.length, 3);
+  assert.equal(env.triggers.length, 4);
   assert.match(result, /changed from "Petshop Listings" to "Overseas"/);
   assert.match(result, /Listings tab: "Overseas", 8 rows/);
 });

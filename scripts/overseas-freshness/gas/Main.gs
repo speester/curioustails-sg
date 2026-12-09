@@ -16,12 +16,15 @@
 //   weeklyEmail()   Monday summary, sent to whoever ran install.
 //   selfTest()      can this script read the sites it is allowed to check?
 //   useThisTab()    menu only: the owner opens the listings tab and points the script at it.
+//   tidy()          every hour: selling prices end in 88, rows with no price and rows marked
+//                   Sold or Gone leave. No web request, no shelf life, no link checks.
 //
-// Every decision (what is sold, what is gone, what has expired) is made in Core.gs.
+// Every decision (what is sold, what is gone, what has expired, what a price should be) is
+// made in Core.gs.
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.1.3';
+var FRESHNESS_VERSION = '1.2.0';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
@@ -34,7 +37,8 @@ var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness setti
 // to look a column up in a colMap_.
 var HEAD = {
   ID: 'Puppy ID', URL: 'Listing URL', BREED: 'Breed', DOB: 'Date of Birth', AGE: 'Age',
-  FIRST: 'First Seen', LAST: 'Last Checked', CHECK: 'Check', ARCHIVED_ON: 'Archived On', REASON: 'Reason'
+  FIRST: 'First Seen', LAST: 'Last Checked', CHECK: 'Check', ARCHIVED_ON: 'Archived On', REASON: 'Reason',
+  PRICE: 'Price', MARKUP: 'Mark Up Price', HALF: '50% Price'
 };
 function headKey_(heading) {
   return (heading === null || heading === undefined ? '' : String(heading)).toLowerCase().replace(/[^a-z0-9%]+/g, '');
@@ -44,7 +48,7 @@ var COL = (function () {
   for (var name in HEAD) keys[name] = headKey_(HEAD[name]);
   return keys;
 })();
-var LOG_HEADERS = ['Date', 'Time', 'Mode', 'Rows', 'Checked', 'Live', 'Sold', 'Gone', 'NotJudged', 'Expired', 'Archived', 'Waiting', 'ReAdded', 'SitesBlocked', 'Note'];
+var LOG_HEADERS = ['Date', 'Time', 'Mode', 'Rows', 'Checked', 'Live', 'Sold', 'Gone', 'NotJudged', 'Expired', 'Archived', 'Waiting', 'ReAdded', 'SitesBlocked', 'PriceFixed', 'NoPrice', 'Note'];
 var PREVIEW_HEADERS = ['Puppy ID', 'Breed', 'Listing URL', 'Reason', 'Unconfirmed Since', 'Status'];
 var STATE_HEADERS = ['Key', 'LastTried', 'Strikes', 'LastVerdict', 'LastBad', 'LastLive', 'OwnerHold'];
 var SITE_KEY = '#site ';
@@ -58,7 +62,9 @@ var SETTING_ROWS = [
   ['DAILY_BUDGET', 60, 'Listing links checked per night, longest-unchecked first (1 to 200).'],
   ['BACKLOG', 'STAGGER', 'Rows already here at install: STAGGER = oldest puppies leave first, FULL = every row gets the whole shelf life. Read once, at install.'],
   ['LIVE_TAB_ID', '', 'Set by the script: the tab that holds the listings. To change it, open the right tab and choose Listing freshness > Use this tab for the listings in the menu bar.'],
-  ['SEEDED_ON', '', 'Set by the script: the day the rows already here got their first-seen date.']
+  ['SEEDED_ON', '', 'Set by the script: the day the rows already here got their first-seen date.'],
+  ['PRICE_88', 'ON', 'ON = every selling price (Mark Up Price) ends in 88, for example 4450 becomes 4488, and 50% Price is half of it. OFF = prices are left as typed.'],
+  ['NO_PRICE', 'ALL', 'ALL = a row with no selling price is moved to the Archive tab. NEW = only rows added after install. OFF = rows with no price stay.']
 ];
 
 // ---- menu ---------------------------------------------------------------------------------------
@@ -75,6 +81,7 @@ function onOpen() {
     .addItem('Test the sites the script may read', 'selfTest')
     .addItem('Install or repair', 'install')
     .addItem(USE_TAB_LABEL, 'useThisTab')
+    .addItem('Tidy prices now', 'tidy')
     .addToUi();
 }
 
@@ -480,7 +487,9 @@ function readTab_(live, tz) {
       // An unreadable Last Checked keeps its text, so Core can refuse to expire the row on it.
       lastChecked: cellDate_(cell(COL.LAST), tz) || text_(cell(COL.LAST)),
       check: text_(cell(COL.CHECK)),
-      dob: cellDate_(cell(COL.DOB), tz), age: text_(cell(COL.AGE))
+      dob: cellDate_(cell(COL.DOB), tz), age: text_(cell(COL.AGE)),
+      // Raw cells: Core reads them (readPrice), so "$4,450" typed as text still counts.
+      price: cell(COL.PRICE), markup: cell(COL.MARKUP), half: cell(COL.HALF)
     });
   }
   return table;
@@ -488,6 +497,11 @@ function readTab_(live, tz) {
 
 function setCell_(table, row, name, value) {
   table.changes.push({ row: row, name: name, value: value });
+}
+
+// One price cell to write. expect = what the cell held when read; formula = value is a formula.
+function setPrice_(table, row, name, value, formula, expect) {
+  table.changes.push({ row: row, name: name, value: value, cell: true, formula: !!formula, expect: expect });
 }
 
 function isSameRow_(live, values, row) {
@@ -517,6 +531,14 @@ function writeChanges_(live, table) {
     var c = live.col[ch.name];
     if (ch.name === COL.CHECK) {
       if (text_(fresh[ch.row.r - 2][c - 1]).toLowerCase() === ch.row.check.toLowerCase()) sheet.getRange(ch.row.r, c).setValue(ch.value);
+      continue;
+    }
+    if (ch.cell) {
+      // A price cell is written alone, never as part of a whole column: a column write would
+      // turn every formula in it into a number. Skipped when the cell changed since the read.
+      if (text_(fresh[ch.row.r - 2][c - 1]) !== text_(ch.expect)) continue;
+      if (ch.formula) sheet.getRange(ch.row.r, c).setFormula(ch.value);
+      else sheet.getRange(ch.row.r, c).setValue(ch.value);
       continue;
     }
     fresh[ch.row.r - 2][c - 1] = ch.value;
@@ -737,11 +759,33 @@ function saveState_(ss, state, linksInTab) {
   writeBlock_(sheet, 1, 1, out);
 }
 
+// Writes one line under the headings the tab has. A log made by an older version gains the
+// newer headings at its right end, so its old columns keep their meaning.
 function appendLog_(ss, line) {
   var sheet = tab_(ss, TAB.LOG, LOG_HEADERS);
-  writeBlock_(sheet, sheet.getLastRow() + 1, 1, [LOG_HEADERS.map(function (h) {
+  var headers = headerRow_(sheet);
+  var missing = LOG_HEADERS.filter(function (h) {
+    return headers.indexOf(h) === -1;
+  });
+  if (missing.length) {
+    writeBlock_(sheet, 1, headers.length + 1, [missing]);
+    headers = headers.concat(missing);
+  }
+  writeBlock_(sheet, sheet.getLastRow() + 1, 1, [headers.map(function (h) {
     return line[h] === undefined ? '' : line[h];
   })]);
+}
+
+// Every line of the log tab, as { heading: value }.
+function readLog_(ss) {
+  var sheet = ss.getSheetByName(TAB.LOG);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  var headers = headerRow_(sheet);
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues().map(function (v) {
+    var line = {};
+    for (var i = 0; i < headers.length; i++) line[headers[i]] = v[i];
+    return line;
+  });
 }
 
 // Has the nightly check ever run here? (Install and error lines do not count.)
@@ -755,14 +799,127 @@ function hadRun_(ss) {
 
 // The rows that are due to leave but have not left: all of them in a dry run, or the ones
 // held back when live. Rewritten on every run.
-function writePreview_(ss, waiting, mode) {
+// priceLines: in a dry run, the first rows whose price would change ([{ row, from, to }]).
+function writePreview_(ss, waiting, mode, priceLines) {
   var sheet = tab_(ss, TAB.PREVIEW, PREVIEW_HEADERS);
   var last = sheet.getLastRow();
   if (last > 1) sheet.getRange(2, 1, last - 1, PREVIEW_HEADERS.length).clearContent();
   var status = mode === 'LIVE' ? 'waiting its turn' : 'would be archived (dry run)';
-  writeBlock_(sheet, 2, 1, waiting.map(function (w) {
+  var lines = waiting.map(function (w) {
     return [w.row.id, w.row.breed, w.row.url, w.reason, w.base || '', status];
-  }));
+  });
+  (priceLines || []).forEach(function (p) {
+    lines.push([p.row.id, p.row.breed, p.row.url, 'price ' + p.from + ' -> ' + p.to, '', 'price would change (dry run)']);
+  });
+  writeBlock_(sheet, 2, 1, lines);
+}
+
+// ---- prices -----------------------------------------------------------------------------------------------------------------
+//
+// The rules live in Core.gs (priceAction). This part only finds out how a price column is
+// filled and records the writes. It makes no web request.
+
+// How one price column is filled: 'values' (typed numbers), 'row-formulas' (a formula in some
+// rows), 'array-formula' (one formula fills the column, in the header or a row) or 'missing'.
+// formulas[i] is the formula of sheet row i + 1, '' for a typed value.
+function priceColumn_(live, key) {
+  var at = live.col[key];
+  if (!at) return { kind: 'missing', formulas: [] };
+  var last = Math.max(1, live.sheet.getLastRow());
+  var formulas = live.sheet.getRange(1, at, last, 1).getFormulas().map(function (r) {
+    return r[0] || '';
+  });
+  var kind = 'values';
+  for (var i = 0; i < formulas.length; i++) {
+    if (!formulas[i]) continue;
+    if (SPILL_FORMULA_.test(formulas[i])) return { kind: 'array-formula', formulas: formulas };
+    kind = 'row-formulas';
+  }
+  return { kind: kind, formulas: formulas };
+}
+
+var PRICE_KIND_WORDS_ = {
+  'values': 'typed values',
+  'row-formulas': 'a formula in each row (the script wraps it so the price ends in 88)',
+  'array-formula': 'one formula fills the column (the script cannot change it: see the runbook)',
+  'missing': 'no such heading found (no price is checked or changed)'
+};
+
+// What every row's prices need, and the price writes when write is true (LIVE only).
+// Returns { kind, fixed, priced, noPrice, needsMarkup, odd, changed, notes }:
+//   fixed    rows whose price was (or, without write, would be) corrected
+//   priced   rows with a readable selling price (none at all means a broken column)
+//   changed  [{ row, from, to }] for the preview
+function pricePass_(live, table, cfg, write) {
+  var markupCol = priceColumn_(live, COL.MARKUP);
+  var halfCol = priceColumn_(live, COL.HALF);
+  var out = { kind: markupCol.kind, fixed: 0, priced: 0, noPrice: [], needsMarkup: [], odd: [], changed: [], notes: [] };
+  var canMarkup = markupCol.kind === 'values' || markupCol.kind === 'row-formulas';
+  var canHalf = halfCol.kind === 'values' || halfCol.kind === 'row-formulas';
+  var held = 0;
+  for (var i = 0; i < table.rows.length; i++) {
+    var row = table.rows[i];
+    var act = priceAction({ price: row.price, markup: row.markup, half: row.half }, cfg);
+    if (act.kind === 'no-price') {
+      out.noPrice.push(row);
+      continue;
+    }
+    if (act.kind === 'needs-markup') {
+      out.needsMarkup.push(row);
+      continue;
+    }
+    out.priced++;
+    if (act.kind === 'odd') out.odd.push(row);
+    if (act.kind !== 'fix') continue;
+    if (!canMarkup) {
+      held++;
+      continue;
+    }
+    var did = false;
+    var markupFormula = markupCol.formulas[row.r - 1] || '';
+    if (markupFormula) {
+      var wrapped = wrapFormula88(markupFormula);
+      if (wrapped !== markupFormula) {
+        did = true;
+        if (write) setPrice_(table, row, COL.MARKUP, wrapped, true, row.markup);
+      }
+    } else if (readPrice(row.markup) !== act.markup) {
+      did = true;
+      if (write) setPrice_(table, row, COL.MARKUP, act.markup, false, row.markup);
+    }
+    // A half that is a formula follows the price by itself.
+    if (canHalf && !(halfCol.formulas[row.r - 1] || '') && readPrice(row.half) !== act.half) {
+      did = true;
+      if (write) setPrice_(table, row, COL.HALF, act.half, false, row.half);
+    }
+    if (did) {
+      out.fixed++;
+      out.changed.push({ row: row, from: readPrice(row.markup), to: act.markup });
+    }
+  }
+  if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) not ending in 88 were left as they are; change that formula as the runbook shows');
+  if (markupCol.kind === 'missing') out.notes.push('no "' + HEAD.MARKUP + '" heading was found, so no price was checked');
+  return out;
+}
+
+// The rows the no-price rule takes out, or null when no price is readable at all (a renamed or
+// broken price column must never empty the sheet). seededOn = install day ('YYYY-MM-DD').
+function noPriceRows_(prices, rowCount, seededOn, cfg) {
+  if (pricesUnreadable(rowCount, prices.priced)) return null;
+  var out = {};
+  for (var i = 0; i < prices.noPrice.length; i++) {
+    var row = prices.noPrice[i];
+    if (noPriceApplies(row.firstSeen, seededOn, cfg)) out[row.r] = true;
+  }
+  return out;
+}
+
+function unreadableAlarm_(rows) {
+  return {
+    subject: 'Listing freshness: no row has a readable price',
+    body: 'None of the ' + rows + ' rows in the listings tab has a selling price the script can read in the "' + HEAD.MARKUP + '" column. That looks like a renamed, moved or broken column, not like ' + rows + ' listings without a price, so no row was removed for having no price.\n\n'
+      + 'Check that row 1 still says "' + HEAD.MARKUP + '" above the selling prices. Once a price can be read again, everything goes back to normal by itself.'
+  };
 }
 
 // ---- fetching, politely ---------------------------------------------------------------------------------------------
@@ -918,7 +1075,8 @@ function runNightly_(ss) {
     Date: today, Time: clock_(), Mode: settings.mode, Rows: done.rows,
     Checked: looked.counts.checked, Live: looked.counts.live, Sold: looked.counts.sold, Gone: looked.counts.gone, NotJudged: looked.counts.notJudged,
     Expired: done.expired, Archived: done.archived, Waiting: done.waiting.length, ReAdded: done.readded,
-    SitesBlocked: looked.blocked.join(', '), Note: settings.notes.concat(looked.notes, done.notes).join('; ')
+    SitesBlocked: looked.blocked.join(', '), PriceFixed: done.priceFixed, NoPrice: done.noPrice,
+    Note: settings.notes.concat(looked.notes, done.notes).join('; ')
   };
   appendLog_(ss, line);
 
@@ -1009,7 +1167,7 @@ function lookAtListings_(ss, live, tz, cfg, today, startedAt) {
 function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   var cfg = settings.cfg;
   var mode = settings.mode;
-  var out = { rows: 0, expired: 0, archived: 0, readded: 0, waiting: [], notes: [], alarms: [] };
+  var out = { rows: 0, expired: 0, archived: 0, readded: 0, priceFixed: 0, noPrice: 0, waiting: [], notes: [], alarms: [] };
   var table = readTab_(live, tz);
   out.rows = table.rows.length;
 
@@ -1019,6 +1177,16 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   var seeding = !text_(settings.raw.SEEDED_ON);
   out.readded = stampFirstSeen_(table, today, cfg, seeding, archivedLinks).readded;
   if (seeding) setSetting_(ss, 'SEEDED_ON', today);
+
+  // Prices first: they are written with the dates below, in LIVE only. A dry run counts them.
+  var prices = pricePass_(live, table, cfg, mode === 'LIVE');
+  out.priceFixed = prices.fixed;
+  out.notes = out.notes.concat(prices.notes);
+  var noPriceRows = noPriceRows_(prices, table.rows.length, seeding ? today : cellDate_(settings.raw.SEEDED_ON, tz), cfg);
+  if (!noPriceRows) {
+    noPriceRows = {};
+    out.alarms.push(unreadableAlarm_(table.rows.length));
+  }
 
   // An owner Live confirms the whole listing page and holds the checker off it for the
   // shelf life. Record that before deciding, so a litter-mate is not archived the same night.
@@ -1037,11 +1205,17 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   if (anyConfirmed) saveState_(ss, state, linksInTab);
 
   var owner = [];
+  var noPrice = [];
   var rest = [];
   var unreadable = 0;
   for (var k = 0; k < table.rows.length; k++) {
     var row = table.rows[k];
     var mark = row.check.toLowerCase();
+    // No price, no listing: after the owner's own Sold / Gone, before every other reason.
+    if (mark !== 'sold' && mark !== 'gone' && noPriceRows[row.r]) {
+      noPrice.push({ row: row, reason: 'no-price', base: shelfBase(row) });
+      continue;
+    }
     var pageConfirmed = mark !== 'sold' && mark !== 'gone' && row.url && confirmed[row.url];
     var act = rowAction(pageConfirmed ? { url: row.url, firstSeen: row.firstSeen, lastChecked: row.lastChecked, check: 'Live' } : row, state.links[row.url], today, cfg);
     if (act.action === 'archive') {
@@ -1055,27 +1229,31 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   }
   if (unreadable) out.notes.push(unreadable + ' row(s) have a Last Checked value the script cannot read as a date; they are kept until it is corrected or cleared');
   rest = sortArchive(rest);
+  out.noPrice = noPrice.length;
+  var priceLines = mode === 'LIVE' ? [] : prices.changed.slice(0, 5);
 
   if (!writeChanges_(live, table)) {
     out.notes.push('the listings tab changed while the check was running, so nothing was written or archived tonight');
-    out.waiting = owner.concat(rest);
-    writePreview_(ss, out.waiting, mode);
+    out.priceFixed = 0;
+    out.waiting = owner.concat(noPrice, rest);
+    writePreview_(ss, out.waiting, mode, priceLines);
     return out;
   }
 
   // The nightly limits. Rows found sold or gone at the source go first, then the rows nobody
   // has confirmed for longest. Rows the owner marked go ahead of the limit, but only
-  // OWNER_MARK_LIMIT of them a night: more than that at once looks like a slip.
+  // OWNER_MARK_LIMIT of them a night: more than that at once looks like a slip. Rows with no
+  // price are outside the nightly limit (the owner decided they all go); only the clock stops them.
   var capped = capArchive(rest, table.rows.length, cfg);
   var ownerNow = owner.slice(0, cfg.OWNER_MARK_LIMIT);
   var ownerLater = owner.slice(cfg.OWNER_MARK_LIMIT);
   if (mode !== 'LIVE') {
-    out.waiting = owner.concat(capped.allowed, capped.held);
-    writePreview_(ss, out.waiting, mode);
+    out.waiting = owner.concat(noPrice, capped.allowed, capped.held);
+    writePreview_(ss, out.waiting, mode, priceLines);
     return out;
   }
 
-  var moved = archiveRows_(ss, live, ownerNow.concat(capped.allowed), today, deadline);
+  var moved = archiveRows_(ss, live, ownerNow.concat(noPrice, capped.allowed), today, deadline);
   out.archived = moved.moved;
   out.waiting = moved.left.concat(ownerLater, capped.held);
   if (moved.protectedRows) out.notes.push(moved.protectedRows + ' row(s) due to leave hold a formula that fills a whole column and were left in place; move that formula into the header row and they can be archived');
@@ -1114,6 +1292,8 @@ function firstNightBody_(settings, line, done) {
     'Listing links checked: ' + line.Checked + ' (live ' + line.Live + ', sold ' + line.Sold + ', gone ' + line.Gone + ', not judged ' + line.NotJudged + ')',
     'Sites that refused the check: ' + (line.SitesBlocked || 'none'),
     'Rows archived tonight: ' + line.Archived,
+    (line.Mode === 'LIVE' ? 'Selling prices set to end in 88: ' : 'Selling prices that would be set to end in 88: ') + line.PriceFixed,
+    (line.Mode === 'LIVE' ? 'Rows with no price, archived or waiting: ' : 'Rows with no price that would be archived: ') + line.NoPrice,
     (line.Mode === 'LIVE' ? 'Rows waiting their turn: ' : 'Rows that would be archived: ') + done.waiting.length,
     ''
   ];
@@ -1126,6 +1306,50 @@ function firstNightBody_(settings, line, done) {
   lines.push('If the script is wrong about a listing, pick Live in its Check cell: that keeps it, and holds the checker off that listing for ' + settings.cfg.SHELF_DAYS + ' days.');
   if (line.Note) lines.push('Notes: ' + line.Note);
   return lines.join('\n');
+}
+
+// ---- the hourly tidy ------------------------------------------------------------------------------------------------------------
+
+// Every hour, in LIVE only: selling prices end in 88, rows with no price leave, and rows marked
+// Sold or Gone in their Check cell leave (the daily automation writes Gone, and a script's
+// write fires no edit trigger). No web request, no shelf life, no link checks, no email. It
+// writes a log line only when it changed something, so a quiet hour leaves no trace.
+function tidy() {
+  return guarded_('hourly tidy', true, runTidy_);
+}
+
+function runTidy_(ss) {
+  var settings = loadSettings_(ss);
+  if (!settings || settings.mode !== 'LIVE') return null;
+  var cfg = settings.cfg;
+  var tz = ss.getSpreadsheetTimeZone() || FRESHNESS_TZ;
+  var today = today_();
+  var deadline = Date.now() + cfg.HARD_STOP_SECONDS * 1000;
+  var live = findLiveTab_(ss, settings);
+  if (!hasOwnColumns_(live.headers)) return null; // the nightly run adds the columns first
+  var table = readTab_(live, tz);
+  var prices = pricePass_(live, table, cfg, true);
+  var noPriceRows = noPriceRows_(prices, table.rows.length, cellDate_(settings.raw.SEEDED_ON, tz), cfg) || {};
+  var owner = [];
+  var noPrice = [];
+  for (var i = 0; i < table.rows.length; i++) {
+    var row = table.rows[i];
+    var mark = row.check.toLowerCase();
+    if (mark === 'sold' || mark === 'gone') owner.push({ row: row, reason: 'owner-' + mark, base: shelfBase(row) });
+    else if (noPriceRows[row.r]) noPrice.push({ row: row, reason: 'no-price', base: shelfBase(row) });
+  }
+  if (!writeChanges_(live, table)) return null; // the tab moved under us: the next hour tries again
+  var moved = archiveRows_(ss, live, owner.slice(0, cfg.OWNER_MARK_LIMIT).concat(noPrice), today, deadline);
+  if (!prices.fixed && !moved.moved) return null;
+  var notes = prices.notes.slice();
+  if (moved.changed) notes.push('the listings tab changed while rows were being archived; the rest wait for the next run');
+  if (moved.timedOut) notes.push('time ran out while archiving; ' + moved.left.length + ' row(s) wait for the next run');
+  var line = {
+    Date: today, Time: clock_(), Mode: 'TIDY', Rows: table.rows.length, Archived: moved.moved,
+    PriceFixed: prices.fixed, NoPrice: noPrice.length, Note: notes.join('; ')
+  };
+  appendLog_(ss, line);
+  return line;
 }
 
 // ---- the owner's Check dropdown -----------------------------------------------------------------------------------------
@@ -1218,11 +1442,18 @@ function weeklyEmail() {
     var table = readTab_(live, tz);
     var state = loadState_(ss, tz);
 
+    var prices = pricePass_(live, table, cfg, false);
+    var noPriceRows = noPriceRows_(prices, table.rows.length, cellDate_(settings.raw.SEEDED_ON, tz), cfg) || {};
     var due = [];
     var unconfirmed = [];
     var unreadable = [];
     for (var i = 0; i < table.rows.length; i++) {
       var row = table.rows[i];
+      var mark0 = row.check.toLowerCase();
+      if (mark0 !== 'sold' && mark0 !== 'gone' && noPriceRows[row.r]) {
+        due.push({ row: row, reason: 'no-price', base: shelfBase(row) });
+        continue;
+      }
       var act = rowAction(row, state.links[row.url], today, cfg);
       var base = shelfBase(row);
       if (act.action === 'archive') due.push({ row: row, reason: act.reason, base: base });
@@ -1236,14 +1467,28 @@ function weeklyEmail() {
     var byReason = {};
     var week = 0;
     var ownerLinks = {};
+    var noPriceLinks = {};
+    var putBack = 0;
     var past = readArchive_(ss, tz);
     for (var a = 0; a < past.length; a++) {
       if (past[a].reason.indexOf('owner-') === 0 && past[a].url) ownerLinks[past[a].url] = past[a].on;
       var age = daysBetween(past[a].on, today);
-      if (!(age >= 0 && age < 7)) continue;
+      var thisWeek = age >= 0 && age < 7;
+      // A listing archived for no price that was archived for no price before: the daily
+      // automation put it back.
+      if (past[a].reason === 'no-price' && past[a].url) {
+        if (thisWeek && noPriceLinks[past[a].url]) putBack++;
+        noPriceLinks[past[a].url] = true;
+      }
+      if (!thisWeek) continue;
       week++;
       byReason[past[a].reason] = (byReason[past[a].reason] || 0) + 1;
     }
+    var fixedThisWeek = 0;
+    readLog_(ss).forEach(function (l) {
+      var days = daysBetween(cellDate_(l.Date, tz), today);
+      if (days >= 0 && days < 7 && (l.Mode === 'LIVE' || l.Mode === 'TIDY')) fixedThisWeek += Number(l.PriceFixed) || 0;
+    });
     var back = table.rows.filter(function (row) {
       return row.url && ownerLinks[row.url] && row.firstSeen > ownerLinks[row.url];
     });
@@ -1256,6 +1501,9 @@ function weeklyEmail() {
       'Archived in the last 7 days: ' + week
     ];
     for (var reason in byReason) lines.push('  ' + reason + ': ' + byReason[reason]);
+    lines.push('Prices corrected this week: ' + fixedThisWeek + (cfg.PRICE_88 === 'OFF' ? ' (PRICE_88 is OFF)' : ''));
+    lines.push('Rows removed for no price: ' + (byReason['no-price'] || 0));
+    lines.push('Price-less listings put back by the automation: ' + putBack);
     lines.push((settings.mode === 'LIVE' ? 'Waiting their turn to be archived: ' : 'Would be archived now: ') + due.length);
     for (var site in state.sites) {
       var s = state.sites[site];
@@ -1270,6 +1518,15 @@ function weeklyEmail() {
       lines.push('', 'Last Checked holds something that is not a date on these rows. They are kept until it is corrected or cleared:');
       for (var q = 0; q < unreadable.length && q < 50; q++) lines.push('  PuppyID ' + unreadable[q].id + ' - "' + unreadable[q].lastChecked + '"');
     }
+    if (prices.needsMarkup.length) {
+      lines.push('', 'Rows with a source price but no selling price in ' + HEAD.MARKUP + '. They stay on the sites; add the selling price:');
+      for (var nm = 0; nm < prices.needsMarkup.length && nm < 50; nm++) lines.push('  PuppyID ' + prices.needsMarkup[nm].id);
+    }
+    if (prices.odd.length) {
+      lines.push('', 'Selling prices below ' + cfg.PRICE_MIN + ' (a typing slip?). They are kept as typed:');
+      for (var od = 0; od < prices.odd.length && od < 50; od++) lines.push('  PuppyID ' + prices.odd[od].id + ' - ' + text_(prices.odd[od].markup));
+    }
+    if (prices.notes.length) lines.push('', 'Prices: ' + prices.notes.join('; '));
     if (back.length) {
       lines.push('', 'Listing pages back in the sheet after you marked a row on them Sold or Gone (the daily intake added a row again):');
       for (var k = 0; k < back.length && k < 50; k++) lines.push('  PuppyID ' + back[k].id + ' - ' + back[k].url);
@@ -1322,12 +1579,13 @@ function selfTest() {
 }
 
 function installTriggers_(ss) {
-  var mine = { nightly: true, weeklyEmail: true, onCheckEdit: true };
+  var mine = { nightly: true, weeklyEmail: true, onCheckEdit: true, tidy: true };
   var existing = ScriptApp.getProjectTriggers();
   for (var i = 0; i < existing.length; i++) if (mine[existing[i].getHandlerFunction()]) ScriptApp.deleteTrigger(existing[i]);
   ScriptApp.newTrigger('nightly').timeBased().everyDays(1).atHour(5).inTimezone(FRESHNESS_TZ).create();
   ScriptApp.newTrigger('weeklyEmail').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).inTimezone(FRESHNESS_TZ).create();
   ScriptApp.newTrigger('onCheckEdit').forSpreadsheet(ss).onEdit().create();
+  ScriptApp.newTrigger('tidy').timeBased().everyHours(1).create();
 }
 
 // One-time set-up. Safe to run again: it adds what is missing and never resets a setting,
@@ -1425,7 +1683,8 @@ function setUp_(ss, picked) {
     'Listing freshness ' + FRESHNESS_VERSION + ' is installed. Mode: ' + settings.mode + (settings.mode === 'DRY-RUN' ? ' (it reports only and removes nothing).' : '.'),
     'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + others,
     (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
-    'It runs by itself every night between 05:00 and 06:00 Singapore time, and emails a summary on Mondays.'
+    'It runs by itself every night between 05:00 and 06:00 Singapore time, tidies prices every hour, and emails a summary on Mondays.',
+    'Selling prices, ' + HEAD.MARKUP + ': ' + PRICE_KIND_WORDS_[priceColumn_(live, COL.MARKUP).kind] + '. PRICE_88 ' + settings.cfg.PRICE_88 + ', NO_PRICE ' + settings.cfg.NO_PRICE + '.'
   ];
   if (moved) lines.splice(1, 0, moved);
   var spill = Object.keys(spillRows_(live));

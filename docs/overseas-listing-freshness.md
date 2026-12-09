@@ -74,7 +74,10 @@ its place and catches up by itself once you have clicked Allow.
    Click **Advanced**, then **Go to … (unsafe)**, then **Allow**. Only you can click these;
    Claude must not.
 6. The result appears in the "Execution log" at the bottom of the editor and in the
-   `Freshness log` tab. Send the session the lines under "Self-test".
+   `Freshness log` tab. Read the line that starts `Listings tab:`. It names the tab the
+   script works on and how many rows it has. **That must be your overseas listings tab.** If it
+   names another tab, see "If the script is on the wrong tab" below. Then send the session the
+   whole log.
 7. Reload the sheet once. The **Listing freshness** menu appears after a reload.
 
 If you would rather not continue at step 5, delete the `freshness` file and save. The other
@@ -100,6 +103,42 @@ running it would add a second set of timers.
 **Updating later.** Open the `freshness` file, select all, paste the new version over it,
 save, and run `install` once. Never paste into another file.
 
+### If the script is on the wrong tab
+
+The workbook has more than one tab with a `Listing URL` heading (`Petshop Listings` is one,
+seen 2026-12-09). The script picks the tab with the most rows that link to an overseas site
+it knows. The install report lists every such tab with its count, for example
+`"Petshop Listings" 0, "Overseas" 713`, and names the tab it is set to work on. A count can be
+lower than the tab's row count: a row whose link is on a site the script does not know is
+still handled, it is only not counted here.
+
+- **The script is on a tab with no overseas listing at all, and nothing has been archived
+  yet** (what version 1.1.2 did on 2026-12-09): run `install` again. It moves by itself to the
+  tab that holds overseas listings and says so in the report.
+- **Any other case**: the script never leaves its tab by itself, because the fuller tab could
+  be a backup copy. The report says `"…" has more such rows`. Open the tab that holds the
+  overseas listings in the sheet, then in the menu bar choose **Listing freshness → Use this
+  tab for the listings**. A question names the tab you are on, the tab the script leaves and
+  the current mode. Answer Yes. (The menu appears after the sheet is reloaded.)
+
+Either way the move does the same things:
+
+- It takes `First Seen`, `Last Checked` and `Check` off the old tab, but only when they are
+  plainly its own: the last three columns, in that order, holding nothing but dates and an
+  empty `Check`. Otherwise all three stay, and the report says which cell or what stopped it.
+  The old tab can end up three empty columns narrower at its right edge; no data is involved.
+- It adds the three columns to the new tab and dates the rows there as at a fresh install.
+- It forgets what it remembered about the old tab's links and clears the preview.
+- Your settings and every row already in `Archive` are kept. An `Archive` that holds no row
+  yet is made again so its headings match the new tab.
+
+Clearing `LIVE_TAB_ID` by hand also makes `install` choose again, but then the script no
+longer knows which tab it was on, so it cannot clean that tab; use `install` or the menu
+instead.
+
+Never move or rename tabs to steer the script. Other systems read this workbook (the lead
+feed, the site's data feed), and how each of them finds its tab has not been checked.
+
 ## What install adds to the sheet
 
 | Added | What it is for |
@@ -112,7 +151,7 @@ save, and run `install` once. Never paste into another file.
 | Tab `Freshness log` | One line per night: what was checked, what was removed. |
 | Tab `Freshness preview` | In dry run: every row that would be removed. When live: rows waiting for the nightly limit. |
 | Hidden tab `_freshness_state` | The script's memory of each link. Leave it alone. |
-| Menu **Listing freshness** | Run the check now, email the summary, test the sites. |
+| Menu **Listing freshness** | Run the check now, email the summary, test the sites, install or repair, and "Use this tab for the listings" (see "If the script is on the wrong tab"). |
 
 If the three new columns show up on the cards at `overseas.spread.name`, hide them in
 SpreadSimple's column settings.
@@ -146,7 +185,7 @@ that are still there at night are archived by the nightly run, 10 a night.
 | `SHELF_DAYS` | `21` | Days a row may stay with nobody confirming it (7 to 90). |
 | `DAILY_BUDGET` | `60` | Links checked per night, longest-unchecked first. With more links than this it becomes a rotation: 60 a night covers 420 links a week. |
 | `BACKLOG` | `STAGGER` | How rows already there at install were dated. Read once, at install. |
-| `LIVE_TAB_ID`, `SEEDED_ON` | | Filled in by the script. Leave them. |
+| `LIVE_TAB_ID`, `SEEDED_ON` | | Filled in by the script. Leave them. To change the tab use the menu, not `LIVE_TAB_ID`. |
 
 A value the script cannot read falls back to the safe choice, and the nightly log line says so.
 
@@ -281,6 +320,23 @@ punctuation (`headKey_` in `Main.gs`): look a column up with `colMap_(headers)[C
 sheet's real row 1 (`HEADERS` in `tests/fake-apps-script.mjs`). How the feed will name the
 three new columns is an inference (`FirstSeen-`, `LastChecked-`, `Check-`); `report.mjs`
 matches loosely too, so a different spelling still works.
+
+**Which tab is the listings tab.** The first real install (1.1.2, 2026-12-09) landed on the
+wrong tab: the workbook has a second tab with a `Listing URL` heading, `Petshop Listings`
+(109 rows), to the left of the overseas listings, and the script took the leftmost. It added
+its three columns there and dated 109 rows; it was in dry run, so nothing was removed. Since
+1.1.3 the tab is chosen by content: the count of rows whose link is on a known overseas site
+(`CHECK_HOSTS` plus `NEVER_FETCH_HOSTS`; `overseasRows_`, `findLiveTab_`). `chooseLiveTab_`
+holds the rules for changing tab: by itself only off a tab with zero such rows and an empty
+`Archive`, otherwise only on the owner's menu pick (`useThisTab`). `changeTab_` does the move
+and `removeOwnColumns_` decides whether the three columns on the old tab are the script's to
+delete. A heading or a position is never enough to identify a tab in a workbook the script
+shares; ask the owner for the list of tabs, not only for row 1 of one. Known gaps, from the
+review of 1.1.3: what `deleteColumns` does on a protected, filtered or table-backed tab is
+not documented by Google (a failure is caught and reported, and the move completes); a move
+made after the first nightly run sends no "first night" email for the new tab; an owner who
+deliberately picks a tab with no known overseas link is moved off it by the next `install`
+while the `Archive` is empty.
 
 | Path | What |
 |---|---|

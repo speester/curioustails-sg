@@ -58,7 +58,7 @@ test('the built file on disk matches a fresh build', () => {
 
 test('the built file is one script with every entry point', () => {
   const env = makeEnv();
-  for (const fn of ['install', 'nightly', 'onCheckEdit', 'weeklyEmail', 'selfTest', 'onOpen']) assert.equal(typeof env.gs[fn], 'function', fn);
+  for (const fn of ['install', 'nightly', 'onCheckEdit', 'weeklyEmail', 'selfTest', 'onOpen', 'useThisTab']) assert.equal(typeof env.gs[fn], 'function', fn);
 });
 
 // ---- sharing the Apps Script project with the owner's other scripts ----------------------------------
@@ -294,6 +294,291 @@ test('a backup copy of the listings tab is left alone', () => {
   assert.deepEqual(env.ids(copy), ['90001']);
   assert.match(result, /Sheet1/);
   assert.ok(!env.ids().includes('10004'));
+});
+
+// ---- which tab holds the listings ----------------------------------------------------------------
+//
+// The owner's workbook (first install, 2026-12-09) has a second tab with a "Listing URL"
+// heading, "Petshop Listings", to the left of the overseas listings. Version 1.1.2 took the
+// leftmost such tab, so it installed itself on the wrong one. The tab is now chosen by what it
+// holds: listings from the overseas sites this script knows.
+
+const PETSHOP_HEADERS = ['Puppy ID', 'Breed', 'Price', 'Listing URL', 'Shop'];
+const petshopRows = () => [1, 2, 3].map((n) => [`P${n}`, 'Poodle', 3000, `https://petshop.example/puppy/${n}`, 'Shop A']);
+const OWN_COLUMNS = ['First Seen', 'Last Checked', 'Check'];
+const liveTabId = (env) => String(env.setting('LIVE_TAB_ID'));
+
+// What 1.1.2 left behind: the script installed on "Petshop Listings", the overseas tab beside it.
+function onWrongTab() {
+  const env = makeEnv({ liveTab: 'Petshop Listings', headers: PETSHOP_HEADERS, rows: petshopRows(), maxColumns: PETSHOP_HEADERS.length, web: WEB });
+  env.gs.install(); // the only tab with a Listing URL heading at this point, so it is chosen
+  env.petshop = env.live;
+  env.overseas = env.ss.add('Overseas', [HEADERS, ...eightRows()], { maxRows: 14, maxColumns: HEADERS.length });
+  assert.deepEqual(env.headers(env.petshop), [...PETSHOP_HEADERS, ...OWN_COLUMNS], 'set-up: the script sits on the wrong tab');
+  return env;
+}
+
+test('install picks the tab that holds overseas listings, wherever it sits', () => {
+  const env = makeEnv({ rows: eightRows(), web: WEB, leftTabs: [['Petshop Listings', [PETSHOP_HEADERS, ...petshopRows()]]] });
+  const result = env.gs.install();
+  const petshop = env.tab('Petshop Listings');
+  assert.deepEqual(env.headers(petshop), PETSHOP_HEADERS, 'the other tab is left exactly as it was');
+  assert.deepEqual(env.data(petshop), petshopRows());
+  assert.equal(liveTabId(env), String(env.live.getSheetId()));
+  assert.equal(env.headers().length, 17);
+  assert.match(result, /Listings tab: "Sheet1", 8 rows/);
+  assert.match(result, /Rows that link to an overseas site this script knows: "Petshop Listings" 0, "Sheet1" 8\. The script is set to work on "Sheet1"/, 'the install report shows what each tab holds');
+  assert.match(result, /Use this tab for the listings/);
+  assert.match(env.ss.toasts.at(-1), /on the tab "Sheet1"/, 'the pop-up names the tab too');
+});
+
+test('of tabs that hold equally many overseas listings, the left one is chosen', () => {
+  const env = makeEnv({ rows: [], extraTabs: [['Later', [HEADERS]]] });
+  env.gs.install();
+  assert.equal(liveTabId(env), String(env.live.getSheetId()));
+  assert.deepEqual(env.headers(env.tab('Later')), HEADERS);
+});
+
+test('install moves off a tab that holds no overseas listings', () => {
+  const env = onWrongTab();
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.deepEqual(env.headers(env.petshop), PETSHOP_HEADERS, 'its three columns are taken off the wrong tab');
+  assert.deepEqual(env.data(env.petshop), petshopRows(), 'and the rows there are as they were');
+  assert.deepEqual(env.headers(env.overseas), [...HEADERS, ...OWN_COLUMNS]);
+  for (const id of env.ids(env.overseas)) assert.match(String(env.get(id, 'First Seen', env.overseas)), /^\d{4}-\d{2}-\d{2}$/, `row ${id} gets a first-seen date`);
+  assert.deepEqual(env.headers(env.tab('Archive')), [...HEADERS, ...OWN_COLUMNS, 'Archived On', 'Reason'], 'the empty Archive takes the right tab\'s headings');
+  assert.equal(env.triggers.length, 3);
+  assert.match(result, /changed from "Petshop Listings" to "Overseas"/);
+  assert.match(result, /Listings tab: "Overseas", 8 rows/);
+});
+
+test('after the move the nightly check reads the overseas tab', () => {
+  const env = onWrongTab();
+  env.gs.install();
+  env.requests.length = 0;
+  env.gs.nightly();
+  assert.ok(env.listingRequests().includes(IRISH_DEAD), 'an overseas listing was looked at');
+  assert.equal(env.lastLog().Rows, 8);
+  assert.deepEqual(env.headers(env.petshop), PETSHOP_HEADERS);
+});
+
+test('install still moves off the wrong tab after dry-run nights have passed', () => {
+  const env = onWrongTab();
+  env.gs.nightly(); // the owner got to it a day late: the 05:00 check has already run there
+  env.nextDay();
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.deepEqual(env.headers(env.petshop), PETSHOP_HEADERS);
+  assert.match(result, /changed from "Petshop Listings" to "Overseas"/);
+});
+
+test('columns the owner has used are left on the old tab, and the report says which cell', () => {
+  const env = onWrongTab();
+  env.set('P2', 'Check', 'Sold');
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.deepEqual(env.headers(env.petshop), [...PETSHOP_HEADERS, ...OWN_COLUMNS]);
+  assert.equal(env.get('P2', 'Check'), 'Sold');
+  assert.deepEqual(env.petshop.deletedColumns, []);
+  assert.match(result, /left in "Petshop Listings" because Check in row 3 holds something this script did not write/);
+});
+
+test('a column the old tab had before install is never deleted', () => {
+  // "Petshop Listings" kept its own "Last Checked" dates. Install adopted that column and
+  // added only the other two, so the three are not the last three columns in install's order.
+  const headers = [...PETSHOP_HEADERS, 'Last Checked'];
+  const rows = petshopRows().map((r) => [...r, '2026-11-20']);
+  const env = makeEnv({ liveTab: 'Petshop Listings', headers, rows, maxColumns: headers.length, web: WEB });
+  env.gs.install();
+  assert.deepEqual(env.headers(), [...headers, 'First Seen', 'Check'], 'set-up: install adopted the column that was there');
+  const overseas = env.ss.add('Overseas', [HEADERS, ...eightRows()], { maxRows: 14, maxColumns: HEADERS.length });
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(overseas.getSheetId()));
+  assert.deepEqual(env.headers(), [...headers, 'First Seen', 'Check'], 'nothing is deleted from the old tab');
+  assert.equal(env.get('P1', 'Last Checked'), '2026-11-20');
+  assert.deepEqual(env.live.deletedColumns, []);
+  assert.match(result, /left in "Petshop Listings" because they are not its last three columns/);
+});
+
+test('columns that cannot be deleted are reported, and the move still completes', () => {
+  const env = onWrongTab();
+  env.petshop.refuseColumnDelete = 'You are trying to edit a protected cell or object.';
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.deepEqual(env.headers(env.petshop), [...PETSHOP_HEADERS, ...OWN_COLUMNS]);
+  assert.deepEqual(env.headers(env.overseas), [...HEADERS, ...OWN_COLUMNS]);
+  assert.match(result, /could not be taken off "Petshop Listings" \(You are trying to edit a protected cell or object\.\)/);
+});
+
+test('install stays on a tab that holds some overseas listings, and points at a fuller one', () => {
+  const env = onWrongTab();
+  env.append(['P4', 'Poodle', 3000, GUMTREE, 'Shop B']); // one overseas link among the pet shop rows
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.petshop.getSheetId()), 'it cannot tell a small listings tab from a wrong one, so it does not move');
+  assert.deepEqual(env.petshop.deletedColumns, []);
+  assert.deepEqual(env.headers(env.overseas), HEADERS);
+  assert.match(result, /"Petshop Listings" 1, "Overseas" 8\. The script is set to work on "Petshop Listings"\. "Overseas" has more such rows/);
+  assert.match(result, /Use this tab for the listings/);
+});
+
+test('install never leaves a listings tab for a copy that holds more rows', () => {
+  const env = makeEnv({ rows: eightRows(), web: WEB });
+  env.gs.install();
+  env.ss.add('Bigger copy', [HEADERS, ...eightRows(), puppy('90001', DOGZ(50))]);
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.live.getSheetId()));
+  assert.deepEqual(env.headers(env.tab('Bigger copy')), HEADERS);
+  assert.doesNotMatch(result, /changed/);
+});
+
+test('install stays on a listings tab that has run empty when no tab holds overseas listings', () => {
+  const env = makeEnv({ rows: [puppy('10001', DOGZ(1))], web: WEB, leftTabs: [['Other', [HEADERS]]] });
+  env.gs.install(); // "Sheet1" is chosen: it holds the one overseas listing
+  env.set('10001', 'Listing URL', ''); // the link is cleared; now no tab holds any
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.live.getSheetId()));
+  assert.deepEqual(env.headers(env.tab('Other')), HEADERS);
+  assert.doesNotMatch(result, /changed/);
+});
+
+test('install never leaves its tab once a row has been archived from it', () => {
+  // A listings tab can run empty. Rows in the Archive show the script has really worked there.
+  const env = onWrongTab();
+  const archive = env.tab('Archive');
+  archive.appendRow(env.headers(archive).map((h) => (h === 'Puppy ID' ? 'P9' : h === 'Reason' ? 'owner-sold' : '')));
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.petshop.getSheetId()));
+  assert.deepEqual(env.petshop.deletedColumns, []);
+  assert.equal(env.archive().length, 1);
+  assert.match(result, /"Overseas" has more such rows/);
+});
+
+test('clearing LIVE_TAB_ID makes install choose again, and it says the old columns may remain', () => {
+  const env = onWrongTab();
+  env.setting('LIVE_TAB_ID', ''); // what the 1.1.2 settings tab told the owner to do
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.match(result, /8 rows were given a first-seen date/, 'the rows of the newly chosen tab are dated like a fresh install');
+  assert.match(result, /changed to "Overseas"/);
+  assert.deepEqual(env.headers(env.petshop), [...PETSHOP_HEADERS, ...OWN_COLUMNS], 'the script no longer knows which tab it was on, so it deletes nothing');
+  assert.match(result, /still on another tab, delete them there by hand/);
+});
+
+test('clearing LIVE_TAB_ID on a healthy install loses nothing', () => {
+  const env = installed();
+  env.gs.nightly();
+  const state = env.table('_freshness_state');
+  assert.ok(state.length > 0, 'set-up: the script remembers links');
+  env.nextDay();
+  env.setting('LIVE_TAB_ID', '');
+  const result = env.gs.install();
+  assert.equal(liveTabId(env), String(env.live.getSheetId()), 'the same tab is found again');
+  assert.deepEqual(env.table('_freshness_state'), state, 'what it remembered about each link is kept');
+  assert.equal(env.setting('SEEDED_ON'), '2026-11-26');
+  assert.equal(env.get('10004', 'First Seen'), '2026-10-27');
+  assert.doesNotMatch(result, /changed/);
+});
+
+test('install refreshes the explanation beside a setting, never its value', () => {
+  const env = installed({ mode: 'LIVE' });
+  const settings = env.tab('Freshness settings');
+  const row = settings.rows.find((r) => r[0] === 'LIVE_TAB_ID');
+  row[2] = 'Set by the script: the tab that holds the listings. Clear it and run install to make the script look again.'; // the 1.1.2 text
+  const id = row[1];
+  env.gs.install();
+  assert.match(row[2], /Use this tab for the listings/);
+  assert.doesNotMatch(row[2], /Clear it/);
+  assert.equal(row[1], id);
+  assert.equal(env.setting('MODE'), 'LIVE');
+});
+
+test('"Use this tab" moves the script to the tab the owner has open', () => {
+  const env = onWrongTab();
+  env.set('P1', 'First Seen', '2026-10-01'); // past its shelf life: one line in the preview
+  env.gs.nightly();
+  env.tab('_freshness_state').appendRow(['https://petshop.example/puppy/1', '2026-11-26', 1, 'gone', 'HTTP 404', '', '']);
+  assert.equal(env.table('Freshness preview').length, 1, 'set-up: the old tab has a preview line');
+  env.open('Overseas');
+  const result = env.gs.useThisTab();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.deepEqual(env.headers(env.petshop), PETSHOP_HEADERS);
+  assert.deepEqual(env.headers(env.overseas), [...HEADERS, ...OWN_COLUMNS]);
+  assert.equal(env.table('Freshness preview').length, 0, 'the old tab\'s preview is cleared');
+  assert.equal(env.table('_freshness_state').length, 0, 'and so is what was remembered about its links');
+  assert.equal(env.setting('SEEDED_ON'), '2026-11-26', 'the rows of the new tab get their first-seen dates');
+  assert.match(result, /changed from "Petshop Listings" to "Overseas"/);
+});
+
+test('a change of tab never removes rows from the Archive', () => {
+  const env = onWrongTab();
+  const archive = env.tab('Archive');
+  archive.appendRow(env.headers(archive).map((h) => (h === 'Puppy ID' ? 'P9' : h === 'Reason' ? 'owner-sold' : h === 'Archived On' ? '2026-11-26' : '')));
+  env.open('Overseas');
+  env.gs.useThisTab();
+  assert.equal(liveTabId(env), String(env.overseas.getSheetId()));
+  assert.deepEqual(env.ss.deletedSheets, [], 'no tab is deleted');
+  assert.deepEqual(env.archive(), [{ id: 'P9', reason: 'owner-sold', on: '2026-11-26' }]);
+  for (const h of HEADERS) assert.ok(env.headers(env.tab('Archive')).includes(h), `the Archive gains the new tab's "${h}" column`);
+});
+
+test('"Use this tab" names the tab and does nothing when the owner says no', () => {
+  const env = onWrongTab();
+  env.open('Overseas');
+  env.answer = 'NO';
+  env.gs.useThisTab();
+  assert.equal(env.alerts.length, 1);
+  const asked = env.alerts[0].prompt;
+  assert.match(asked, /Use the tab "Overseas" for the listings\?/, 'the question names the tab');
+  assert.match(asked, /stop working on "Petshop Listings"/, 'and the tab it leaves');
+  assert.match(asked, /First Seen, Last Checked and Check/, 'and the columns that move');
+  assert.match(asked, /DRY-RUN/, 'and what the mode means for the new tab');
+  assert.equal(liveTabId(env), String(env.petshop.getSheetId()));
+  assert.deepEqual(env.headers(env.overseas), HEADERS);
+  assert.deepEqual(env.headers(env.petshop), [...PETSHOP_HEADERS, ...OWN_COLUMNS]);
+});
+
+test('"Use this tab" warns in the question when the script is live', () => {
+  const env = onWrongTab();
+  env.setting('MODE', 'LIVE');
+  env.open('Overseas');
+  env.answer = 'NO';
+  env.gs.useThisTab();
+  assert.match(env.alerts[0].prompt, /LIVE/);
+  assert.match(env.alerts[0].prompt, /moved from "Overseas" to the Archive tab/);
+});
+
+test('"Use this tab" on the tab already in use changes nothing and asks nothing', () => {
+  const env = installed();
+  env.open('Sheet1');
+  const before = env.live.rows.map((r) => r.slice());
+  const result = env.gs.useThisTab();
+  assert.equal(env.alerts.length, 0);
+  assert.equal(liveTabId(env), String(env.live.getSheetId()));
+  assert.deepEqual(env.live.rows.map((r) => r.slice()), before);
+  assert.deepEqual(env.live.deletedColumns, []);
+  assert.match(result, /already works on the tab "Sheet1"/);
+});
+
+test('"Use this tab" says so when another run is in progress', () => {
+  const env = onWrongTab();
+  env.open('Overseas');
+  env.locks.document.heldByOther = true;
+  env.gs.useThisTab();
+  assert.equal(liveTabId(env), String(env.petshop.getSheetId()));
+  assert.match(env.ss.toasts.at(-1), /in progress.*nothing was changed/i);
+});
+
+test('"Use this tab" refuses a tab that cannot be the listings', () => {
+  const env = installed();
+  env.ss.add('Notes', [['Name', 'Phone'], ['A', '1']]);
+  env.open('Notes');
+  assert.throws(() => env.gs.useThisTab(), /no "Listing URL" heading/);
+  env.open('Freshness settings');
+  assert.throws(() => env.gs.useThisTab(), /one of this script's own tabs/);
+  assert.equal(liveTabId(env), String(env.live.getSheetId()));
+  assert.deepEqual(env.headers(env.tab('Notes')), ['Name', 'Phone']);
+  assert.equal(env.headers().length, 17);
 });
 
 test('nightly before install does nothing', () => {
@@ -1063,6 +1348,7 @@ test('onOpen adds a menu whose items are real functions', () => {
   assert.equal(env.menus.length, 1);
   assert.ok(env.menus[0].items.length >= 3);
   for (const item of env.menus[0].items) assert.equal(typeof env.gs[item.fn], 'function', item.fn);
+  assert.ok(env.menus[0].items.some((item) => item.fn === 'useThisTab' && /Use this tab for the listings/.test(item.label)), 'the owner can choose the tab from the menu');
 });
 
 test('selfTest says plainly which site answers and which refuses', () => {

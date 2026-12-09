@@ -77,6 +77,7 @@ class FakeSheet {
     this.formats = {};
     this.validations = {};
     this.deleted = []; // [start, count] of every deleteRows call
+    this.deletedColumns = []; // column number of every deleteColumn call
     this.hooks = {}; // shared with the env: afterRead, afterWrite, afterDelete
     this.costs = { deleteMs: 0 }; // shared with the env: clock time one deleteRows call takes
     this.clock = null;
@@ -108,6 +109,27 @@ class FakeSheet {
     return this;
   }
   deleteRow(row) { return this.deleteRows(row, 1); }
+  // Everything to the right moves left, with its format, validation and formulas. One call
+  // deletes all the columns or none. A test makes it fail the way a protected tab would by
+  // setting sheet.refuseColumnDelete to the error text.
+  deleteColumns(start, howMany) {
+    if (this.refuseColumnDelete) throw new Error(this.refuseColumnDelete);
+    if (!(start >= 1) || !(howMany >= 1) || start + howMany - 1 > this.maxColumns) throw new Error('Those columns are out of bounds.');
+    if (this.maxColumns - howMany < 1) throw new Error('Sorry, it is not possible to delete all columns.');
+    const moved = (key, base) => (key < base ? key : key >= base + howMany ? key - howMany : null); // null = deleted
+    const shift = (map, base) => Object.fromEntries(Object.entries(map).map(([k, v]) => [moved(Number(k), base), v]).filter(([k]) => k !== null));
+    for (const r of this.rows) {
+      if (!r) continue;
+      if (r.formulas) r.formulas = shift(r.formulas, start - 1); // formulas are keyed from 0
+      if (r.length >= start) r.splice(start - 1, howMany);
+    }
+    this.formats = shift(this.formats, start);
+    this.validations = shift(this.validations, start);
+    this.maxColumns -= howMany;
+    for (let c = start; c < start + howMany; c++) this.deletedColumns.push(c);
+    return this;
+  }
+  deleteColumn(col) { return this.deleteColumns(col, 1); }
   appendRow(values) {
     const at = this.getLastRow();
     if (at + 1 > this.maxRows) this.maxRows = at + 1;
@@ -121,7 +143,7 @@ class FakeSheet {
 }
 
 class FakeSpreadsheet {
-  constructor() { this.sheets = []; this.nextId = 100; this.toasts = []; this.hooks = {}; this.costs = { deleteMs: 0 }; this.clock = null; }
+  constructor() { this.sheets = []; this.nextId = 100; this.toasts = []; this.deletedSheets = []; this.hooks = {}; this.costs = { deleteMs: 0 }; this.clock = null; }
   add(name, rows, opts) {
     const s = new FakeSheet(name, this.nextId++, rows, opts);
     Object.assign(s, { hooks: this.hooks, costs: this.costs, clock: this.clock });
@@ -129,10 +151,20 @@ class FakeSpreadsheet {
     return s;
   }
   getSheets() { return this.sheets.slice(); }
+  // The tab the owner has open. A test sets it with env.open(name).
+  getActiveSheet() { return this.active ?? this.sheets[0] ?? null; }
   getSheetByName(name) { return this.sheets.find((s) => s.name === name) ?? null; }
   insertSheet(name) {
     if (this.getSheetByName(name)) throw new Error(`A sheet with the name "${name}" already exists.`);
     return this.add(name, []);
+  }
+  deleteSheet(sheet) {
+    const at = this.sheets.indexOf(sheet);
+    if (at < 0) throw new Error('Sheet not found.');
+    if (this.sheets.length < 2) throw new Error("You can't remove all the sheets in a document.");
+    this.sheets.splice(at, 1);
+    this.deletedSheets.push(sheet.name);
+    if (this.active === sheet) this.active = null;
   }
   getSpreadsheetTimeZone() { return 'Asia/Singapore'; }
   toast(message) { this.toasts.push(String(message)); }
@@ -152,7 +184,8 @@ export function page(title, status = 200) { return { status, body: `<html><head>
 
 // Builds a spreadsheet, the service stand-ins and a V8 context holding the built script.
 // web: { [url]: { status, body, location } }. Unknown URLs answer 404.
-export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = 'Sheet1', maxColumns = HEADERS.length, extraTabs = [], headers = HEADERS } = {}) {
+// leftTabs sit to the left of the listings tab, extraTabs to its right.
+export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = 'Sheet1', maxColumns = HEADERS.length, extraTabs = [], leftTabs = [], headers = HEADERS } = {}) {
   const clock = { ms: Date.parse(`${today}T05:30:00+08:00`) };
   const RealDate = Date;
   class FakeDate extends RealDate {
@@ -162,10 +195,11 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
 
   const ss = new FakeSpreadsheet();
   ss.clock = clock;
+  for (const [name, tabRows] of leftTabs) ss.add(name, tabRows);
   const live = liveTab === null ? null : ss.add(liveTab, [headers, ...rows], { maxRows: rows.length + 6, maxColumns });
   for (const [name, tabRows] of extraTabs) ss.add(name, tabRows);
 
-  const env = { ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], logs: [], fetchMs: 300, hooks: ss.hooks, costs: ss.costs };
+  const env = { ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], alerts: [], answer: 'YES', logs: [], fetchMs: 300, hooks: ss.hooks, costs: ss.costs };
 
   const shift = (d) => new RealDate(d.getTime() + 8 * 3600e3).toISOString(); // Asia/Singapore, no DST
   const Utilities = {
@@ -239,6 +273,14 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
       },
       getUi() {
         return {
+          ButtonSet: { YES_NO: 'YES_NO' },
+          Button: { YES: 'YES', NO: 'NO' },
+          // A question put to the owner. A test answers with env.answer ('YES' unless set).
+          alert(title, prompt, buttons) {
+            if (buttons !== 'YES_NO') throw new Error('alert needs a title, a prompt and ui.ButtonSet.YES_NO');
+            env.alerts.push({ title, prompt });
+            return env.answer;
+          },
           createMenu(name) {
             const menu = { name, items: [] };
             const b = { addItem(label, fn) { menu.items.push({ label, fn }); return b; }, addSeparator() { return b; }, addToUi() { env.menus.push(menu); } };
@@ -266,6 +308,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   env.noDocumentLock = false;
   env.addTrigger = (handler, kind = 'time') => { const t = trigger(handler, kind); env.triggers.push(t); return t; }; // a timer another script made
   env.tab = (name) => ss.getSheetByName(name);
+  env.open = (name) => { ss.active = ss.getSheetByName(name); if (!ss.active) throw new Error(`no tab ${name}`); return ss.active; }; // the owner clicks a tab
   env.headers = (sheet = env.live) => (sheet.rows[0] ?? []).map(String);
   // By exact heading; failing that, by the same heading spelled another way ("Puppy ID" finds "PuppyID-").
   env.col = (name, sheet = env.live) => {

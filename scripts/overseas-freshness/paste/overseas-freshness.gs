@@ -1,4 +1,4 @@
-// Overseas listing freshness, version 1.1.2.
+// Overseas listing freshness, version 1.1.3.
 //
 // GENERATED FILE. Do not edit it here: edit scripts/overseas-freshness/gas/*.gs in the
 // Curious Tails repo and run "npm run build:overseas-freshness".
@@ -27,12 +27,13 @@
 //   onCheckEdit(e)  runs when a Check cell is edited.
 //   weeklyEmail()   Monday summary, sent to whoever ran install.
 //   selfTest()      can this script read the sites it is allowed to check?
+//   useThisTab()    menu only: the owner opens the listings tab and points the script at it.
 //
 // Every decision (what is sold, what is gone, what has expired) is made in Core.gs.
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.1.2';
+var FRESHNESS_VERSION = '1.1.3';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
@@ -68,11 +69,15 @@ var SETTING_ROWS = [
   ['SHELF_DAYS', 21, 'Days a listing may stay with nobody confirming it (7 to 90).'],
   ['DAILY_BUDGET', 60, 'Listing links checked per night, longest-unchecked first (1 to 200).'],
   ['BACKLOG', 'STAGGER', 'Rows already here at install: STAGGER = oldest puppies leave first, FULL = every row gets the whole shelf life. Read once, at install.'],
-  ['LIVE_TAB_ID', '', 'Set by the script: the tab that holds the listings. Clear it and run install to make the script look again.'],
+  ['LIVE_TAB_ID', '', 'Set by the script: the tab that holds the listings. To change it, open the right tab and choose Listing freshness > Use this tab for the listings in the menu bar.'],
   ['SEEDED_ON', '', 'Set by the script: the day the rows already here got their first-seen date.']
 ];
 
 // ---- menu ---------------------------------------------------------------------------------------
+
+var USE_TAB_LABEL = 'Use this tab for the listings';
+// What a message tells the owner to do when the script is on the wrong tab.
+var USE_TAB_HOW = 'open that tab in the sheet and, in the menu bar, choose Listing freshness > ' + USE_TAB_LABEL + ' (reload the sheet first if the menu is not there)';
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -81,6 +86,7 @@ function onOpen() {
     .addItem('Email me the summary', 'weeklyEmail')
     .addItem('Test the sites the script may read', 'selfTest')
     .addItem('Install or repair', 'install')
+    .addItem(USE_TAB_LABEL, 'useThisTab')
     .addToUi();
 }
 
@@ -233,13 +239,19 @@ function setSetting_(ss, key, value) {
   writeBlock_(sheet, n + 1, 1, [[key, value, '']]);
 }
 
-// Adds any setting that is not there yet. Never changes a value the owner has set.
+// Adds any setting that is not there yet. Never changes a value the owner has set. The
+// explanation beside a setting is this script's own text, so an older wording is replaced.
 function ensureSettings_(ss) {
   var sheet = tab_(ss, TAB.SETTINGS, ['Setting', 'Value', 'What it means']);
   var n = sheet.getLastRow();
-  var keys = sheet.getRange(1, 1, n, 1).getValues();
+  ensureGrid_(sheet, n, 3);
+  var keys = sheet.getRange(1, 1, n, 3).getValues();
   var have = {};
   for (var i = 0; i < keys.length; i++) have[text_(keys[i][0]).toUpperCase()] = i + 1;
+  SETTING_ROWS.forEach(function (row) {
+    var at = have[row[0]];
+    if (at && text_(keys[at - 1][2]) !== row[2]) sheet.getRange(at, 3).setValue(row[2]);
+  });
   var missing = SETTING_ROWS.filter(function (row) {
     return !have[row[0]];
   });
@@ -252,31 +264,186 @@ function ensureSettings_(ss) {
 
 // ---- the listings tab ---------------------------------------------------------------------------------------
 
-// Finds the listings tab by its Listing URL header, never by name or position. Once install
-// has chosen a tab its id is remembered. If that tab later disappears the script stops: it
-// never moves on to another tab by itself, because that tab could be a backup copy.
+// How many rows of a tab link to one of the overseas sites this script knows: the ones it may
+// read and the ones it never requests. Only the text of the link is compared; nothing is fetched.
+function overseasRows_(sheet, headers, cfg) {
+  var at = colMap_(headers)[COL.URL];
+  var last = sheet.getLastRow();
+  if (!at || last < 2) return 0;
+  var known = cfg.CHECK_HOSTS.concat(cfg.NEVER_FETCH_HOSTS);
+  var links = sheet.getRange(2, at, last - 1, 1).getValues();
+  var n = 0;
+  for (var i = 0; i < links.length; i++) {
+    var host = hostOf(text_(links[i][0]));
+    if (host && hostListed_(host, known)) n++;
+  }
+  return n;
+}
+
+// Every tab that could be the listings tab (a Listing URL heading in row 1, and not one of
+// this script's own tabs), left to right, with its count of overseas listings.
+function listingTabs_(ss, cfg) {
+  var sheets = ss.getSheets();
+  var found = [];
+  for (var i = 0; i < sheets.length; i++) {
+    if (isOurTab_(sheets[i].getName())) continue;
+    var headers = headerRow_(sheets[i]);
+    if (!colMap_(headers)[COL.URL]) continue;
+    found.push({ sheet: sheets[i], headers: headers, overseas: overseasRows_(sheets[i], headers, cfg) });
+  }
+  return found;
+}
+
+function liveOf_(sheet, headers) {
+  return { sheet: sheet, headers: headers, col: colMap_(headers) };
+}
+
+function sheetById_(ss, id) {
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) if (String(sheets[i].getSheetId()) === String(id)) return sheets[i];
+  return null;
+}
+
+// Finds the listings tab. With nothing remembered, it is the tab that holds the most overseas
+// listings (the leftmost when equal): a workbook can have a second tab with a Listing URL
+// heading, so the heading or the position alone is not enough. Once a tab is chosen its id is
+// remembered. If that tab later disappears the script stops: it never moves on to another tab
+// by itself, because that tab could be a backup copy.
 function findLiveTab_(ss, settings) {
   var wantId = settings && settings.raw ? text_(settings.raw.LIVE_TAB_ID) : '';
-  var sheets = ss.getSheets();
-  var candidates = [];
-  for (var i = 0; i < sheets.length; i++) {
-    var sheet = sheets[i];
-    if (isOurTab_(sheet.getName())) continue;
-    var headers = headerRow_(sheet);
-    var hasListings = !!colMap_(headers)[COL.URL];
-    if (wantId && String(sheet.getSheetId()) === wantId) {
-      if (!hasListings) {
-        throw new Error('The listings tab "' + sheet.getName() + '" no longer has a "' + HEAD.URL + '" heading in row 1. Put the heading back, or clear LIVE_TAB_ID in the "' + TAB.SETTINGS + '" tab and run install again.');
-      }
-      return { sheet: sheet, headers: headers, col: colMap_(headers), candidates: 1 };
-    }
-    if (hasListings) candidates.push({ sheet: sheet, headers: headers });
-  }
   if (wantId) {
-    throw new Error('The listings tab chosen at install (LIVE_TAB_ID ' + wantId + ') is no longer in this spreadsheet, so nothing was done. If the listings now live in another tab, clear LIVE_TAB_ID in the "' + TAB.SETTINGS + '" tab, move that tab to the far left and run install again.');
+    var sheet = sheetById_(ss, wantId);
+    if (!sheet || isOurTab_(sheet.getName())) {
+      throw new Error('The listings tab chosen at install (LIVE_TAB_ID ' + wantId + ') is no longer in this spreadsheet, so nothing was done. If the listings now live in another tab, ' + USE_TAB_HOW + '.');
+    }
+    var headers = headerRow_(sheet);
+    if (!colMap_(headers)[COL.URL]) {
+      throw new Error('The listings tab "' + sheet.getName() + '" no longer has a "' + HEAD.URL + '" heading in row 1. Put the heading back. If the listings now live in another tab, ' + USE_TAB_HOW + '.');
+    }
+    return liveOf_(sheet, headers);
   }
-  if (!candidates.length) throw new Error('No tab has a "' + HEAD.URL + '" heading in row 1, so the listings tab cannot be found. Nothing was changed.');
-  return { sheet: candidates[0].sheet, headers: candidates[0].headers, col: colMap_(candidates[0].headers), candidates: candidates.length };
+  var tabs = listingTabs_(ss, settings ? settings.cfg : FRESHNESS_DEFAULTS);
+  if (!tabs.length) throw new Error('No tab has a "' + HEAD.URL + '" heading in row 1, so the listings tab cannot be found. Nothing was changed.');
+  var best = tabs[0];
+  for (var i = 1; i < tabs.length; i++) if (tabs[i].overseas > best.overseas) best = tabs[i];
+  return liveOf_(best.sheet, best.headers);
+}
+
+// A tab the owner points at must be able to hold the listings. Throws, having changed nothing.
+function pickable_(sheet) {
+  var name = sheet.getName();
+  if (isOurTab_(name)) throw new Error('"' + name + '" is one of this script\'s own tabs. Open the tab that holds the listings and choose "' + USE_TAB_LABEL + '" again. Nothing was changed.');
+  var headers = headerRow_(sheet);
+  if (!colMap_(headers)[COL.URL]) throw new Error('The tab "' + name + '" has no "' + HEAD.URL + '" heading in row 1, so it cannot be the listings tab. Nothing was changed.');
+  return liveOf_(sheet, headers);
+}
+
+function archiveHasRows_(ss) {
+  var archive = ss.getSheetByName(TAB.ARCHIVE);
+  return !!archive && archive.getLastRow() > 1;
+}
+
+// True when a tab carries all three of this script's columns.
+function hasOwnColumns_(headers) {
+  var col = colMap_(headers);
+  return !!(col[COL.FIRST] && col[COL.LAST] && col[COL.CHECK]);
+}
+
+// Which tab set-up works on, and whether that is a change from the tab remembered.
+// picked: the tab the owner chose from the menu, or null.
+// Without a pick, a remembered tab is kept, with one exception: a tab that holds no overseas
+// listing at all gives way to a tab that holds some, as long as nothing has ever been archived.
+// That corrects a wrong first choice (version 1.1.2 took the leftmost tab with a Listing URL
+// heading, and landed on a tab of pet shop listings). A remembered tab that holds even one
+// overseas listing is never left by the script itself, however full another tab is: the other
+// tab could be a backup copy. The install report says what each tab holds, and only the
+// owner's own pick from the menu changes the tab then.
+function chooseLiveTab_(ss, settings, cfg, picked) {
+  var prevId = settings ? text_(settings.raw.LIVE_TAB_ID) : '';
+  var out = { live: null, from: null, changed: false, chosen: false, why: '' };
+  if (picked) {
+    out.live = pickable_(picked);
+  } else {
+    out.live = findLiveTab_(ss, settings);
+    out.chosen = !prevId;
+    if (prevId && !archiveHasRows_(ss) && overseasRows_(out.live.sheet, out.live.headers, cfg) === 0) {
+      var tabs = listingTabs_(ss, cfg);
+      var best = null;
+      for (var i = 0; i < tabs.length; i++) if (tabs[i].overseas > 0 && (!best || tabs[i].overseas > best.overseas)) best = tabs[i];
+      if (best) {
+        out.why = '"' + out.live.sheet.getName() + '" has no row that links to an overseas site this script knows, and "' + best.sheet.getName() + '" has ' + best.overseas;
+        out.live = liveOf_(best.sheet, best.headers);
+        out.chosen = true;
+      }
+    }
+  }
+  var newId = String(out.live.sheet.getSheetId());
+  if (settings && newId !== prevId) {
+    // With LIVE_TAB_ID cleared by hand the old tab is not known. A tab that already carries the
+    // script's columns is the tab it was on, found again: nothing has changed.
+    out.changed = prevId ? true : !!text_(settings.raw.SEEDED_ON) && !hasOwnColumns_(out.live.headers);
+    if (out.changed && prevId) out.from = sheetById_(ss, prevId);
+  }
+  return out;
+}
+
+function clearBelowHeader_(sheet) {
+  if (sheet && sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).clearContent();
+}
+
+// Takes First Seen, Last Checked and Check off a tab the script is leaving. It deletes them
+// only when they are plainly its own: the last three columns, in the order install adds them,
+// holding nothing but dates and an empty Check. A column the tab had before (install adopts a
+// column that is already there) sits elsewhere, and a typed mark means someone has used them;
+// in both cases all three stay. Returns a sentence for the report.
+function removeOwnColumns_(sheet, tz) {
+  var name = sheet.getName();
+  var own = [HEAD.FIRST, HEAD.LAST, HEAD.CHECK];
+  var listed = own[0] + ', ' + own[1] + ' and ' + own[2];
+  var byHand = ' Delete them by hand if you do not want them there.';
+  var headers = headerRow_(sheet);
+  var n = headers.length;
+  var col = colMap_(headers);
+  if (!col[COL.FIRST] && !col[COL.LAST] && !col[COL.CHECK]) return '';
+  if (n < 4 || col[COL.FIRST] !== n - 2 || col[COL.LAST] !== n - 1 || col[COL.CHECK] !== n) {
+    return 'The columns ' + listed + ' were left in "' + name + '" because they are not its last three columns, in that order, as this script adds them.' + byHand;
+  }
+  var last = sheet.getLastRow();
+  if (last > 1) {
+    var cells = sheet.getRange(2, n - 2, last - 1, 3).getValues();
+    for (var i = 0; i < cells.length; i++) {
+      for (var j = 0; j < 3; j++) {
+        if (text_(cells[i][j]) && (j === 2 || !cellDate_(cells[i][j], tz))) {
+          return 'The columns ' + listed + ' were left in "' + name + '" because ' + own[j] + ' in row ' + (i + 2) + ' holds something this script did not write.' + byHand;
+        }
+      }
+    }
+  }
+  try {
+    sheet.deleteColumns(n - 2, 3); // one call: all three go or none does
+  } catch (err) {
+    return 'The columns ' + listed + ' could not be taken off "' + name + '" (' + String((err && err.message) || err) + ').' + byHand;
+  }
+  return 'The columns ' + listed + ' were taken off "' + name + '".';
+}
+
+// The script moves to another listings tab: it takes its columns off the old tab and forgets
+// what it knew about that tab's rows, so the new tab starts like a fresh install. Settings the
+// owner typed and rows already in the Archive are kept. Returns a sentence for the report.
+function changeTab_(ss, choice, tz) {
+  var from = choice.from;
+  var note = 'The listings tab was changed' + (from ? ' from "' + from.getName() + '"' : '') + ' to "' + choice.live.sheet.getName() + '"' + (choice.why ? ' because ' + choice.why : '') + '.';
+  var cleaned = from
+    ? removeOwnColumns_(from, tz)
+    : 'The tab the script worked on before is not known. If the columns ' + HEAD.FIRST + ', ' + HEAD.LAST + ' and ' + HEAD.CHECK + ' are still on another tab, delete them there by hand.';
+  setSetting_(ss, 'SEEDED_ON', '');
+  clearBelowHeader_(ss.getSheetByName(TAB.STATE));
+  clearBelowHeader_(ss.getSheetByName(TAB.PREVIEW));
+  // An Archive with nothing archived yet is made again, so it takes the new tab's headings
+  // and no leftover cell format. (foreignTabs_ has already checked the tab is this script's.)
+  var archive = ss.getSheetByName(TAB.ARCHIVE);
+  if (archive && archive.getLastRow() <= 1) ss.deleteSheet(archive);
+  return note + (cleaned ? ' ' + cleaned : '');
 }
 
 // Adds First Seen, Last Checked and Check at the right edge when missing.
@@ -1179,51 +1346,112 @@ function installTriggers_(ss) {
 // a date or the Archive. It removes nothing from the listings tab.
 function install() {
   return guarded_('install', true, function (ss) {
-    var today = today_();
-    var tz = ss.getSpreadsheetTimeZone() || FRESHNESS_TZ;
-    var live = findLiveTab_(ss, loadSettings_(ss)); // stops here, having changed nothing, when there is no listings tab
-    var foreign = foreignTabs_(ss);
-    if (foreign.length) {
-      throw new Error('This spreadsheet already has a tab named "' + foreign.join('" and "') + '" that this script did not make, and the script needs that name for its own tab. Nothing was changed. Rename your tab (for example add " old" to its name) and run install again.');
-    }
-    ensureSettings_(ss);
-    setSetting_(ss, 'LIVE_TAB_ID', String(live.sheet.getSheetId()));
-    ensureColumns_(live);
-    ensureArchive_(ss, live.headers);
-    tab_(ss, TAB.LOG, LOG_HEADERS);
-    tab_(ss, TAB.PREVIEW, PREVIEW_HEADERS);
-    tab_(ss, TAB.STATE, STATE_HEADERS).hideSheet();
-
-    var settings = loadSettings_(ss);
-    var table = readTab_(live, tz);
-    var stamped = 0;
-    var seedNote = '';
-    if (!text_(settings.raw.SEEDED_ON)) {
-      stamped = stampFirstSeen_(table, today, settings.cfg, true, null).stamped;
-      if (writeChanges_(live, table)) setSetting_(ss, 'SEEDED_ON', today);
-      else seedNote = ' The tab changed while the dates were being written, so none were; the nightly run will add them.';
-    }
-    installTriggers_(ss);
-
-    var lines = [
-      'Listing freshness ' + FRESHNESS_VERSION + ' is installed. Mode: ' + settings.mode + (settings.mode === 'DRY-RUN' ? ' (it reports only and removes nothing).' : '.'),
-      'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + (live.candidates > 1 ? ' ' + live.candidates + ' tabs have a "' + HEAD.URL + '" heading; the leftmost was chosen. If that is wrong, clear LIVE_TAB_ID in "' + TAB.SETTINGS + '", move the right tab to the left and run install again.' : ''),
-      (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
-      'It runs by itself every night between 05:00 and 06:00 Singapore time, and emails a summary on Mondays.'
-    ];
-    var spill = Object.keys(spillRows_(live));
-    if (spill.length) {
-      lines.push('Warning: row ' + spill.join(', ') + ' of the listings tab holds a formula that fills a whole column. The script never removes such a row, because that would blank the column for every listing. To let it be archived like any other row, move that formula into the header row.');
-    }
-    lines = lines.concat(['Self-test:'], selfTest().split('\n').map(function (l) {
-      return '  ' + l;
-    }));
-    var text = lines.join('\n');
-    appendLog_(ss, { Date: today, Time: clock_(), Mode: 'INSTALL', Rows: table.rows.length, Note: lines.join(' | ') });
-    console.log(text);
-    ss.toast('Installed in ' + settings.mode + ' mode. Details are in the "' + TAB.LOG + '" tab.', 'Listing freshness', 30);
-    return text;
+    return setUp_(ss, null);
   });
+}
+
+// Menu only. The owner opens the tab that holds the listings and chooses this; the script
+// then works on that tab. It asks first, naming the tab, because run from the script editor
+// "the tab that is open" is not something the owner can see.
+function useThisTab() {
+  var book = SpreadsheetApp.getActive();
+  var sheet = book.getActiveSheet();
+  pickable_(sheet);
+  var name = sheet.getName();
+  var settings = loadSettings_(book);
+  var prevId = settings ? text_(settings.raw.LIVE_TAB_ID) : '';
+  if (prevId === String(sheet.getSheetId())) {
+    var same = 'The script already works on the tab "' + name + '". Nothing was changed.';
+    book.toast(same, 'Listing freshness', 15);
+    return same;
+  }
+  var old = prevId ? sheetById_(book, prevId) : null;
+  var own = HEAD.FIRST + ', ' + HEAD.LAST + ' and ' + HEAD.CHECK;
+  var mode = settings ? settings.mode : 'DRY-RUN';
+  var question = 'Use the tab "' + name + '" for the listings?\n\n'
+    + (old ? 'The script will stop working on "' + old.getName() + '" and take its columns ' + own + ' off that tab. ' : '')
+    + 'It will add the columns ' + own + ' to "' + name + '".\n\n'
+    + (mode === 'LIVE' ? 'The mode is LIVE: from the next nightly check, dead, sold and expired rows are moved from "' + name + '" to the Archive tab.'
+      : mode === 'OFF' ? 'The mode is OFF: nothing more happens until you change it.'
+        : 'The mode is DRY-RUN: the script only reports, and removes no row from "' + name + '".');
+  var ui = SpreadsheetApp.getUi();
+  if (ui.alert('Listing freshness', question, ui.ButtonSet.YES_NO) !== ui.Button.YES) return 'Nothing was changed.';
+  var result = guarded_('change of listings tab', true, function (ss) {
+    return setUp_(ss, sheet);
+  });
+  if (result === null) book.toast('Another run of this script is in progress, so nothing was changed. Try again in a minute.', 'Listing freshness', 15);
+  return result;
+}
+
+// picked: the tab the owner chose from the menu, or null to let the script find it.
+function setUp_(ss, picked) {
+  var today = today_();
+  var tz = ss.getSpreadsheetTimeZone() || FRESHNESS_TZ;
+  var before = loadSettings_(ss);
+  var choice = chooseLiveTab_(ss, before, before ? before.cfg : FRESHNESS_DEFAULTS, picked); // stops here, having changed nothing, when there is no listings tab
+  var live = choice.live;
+  var foreign = foreignTabs_(ss);
+  if (foreign.length) {
+    throw new Error('This spreadsheet already has a tab named "' + foreign.join('" and "') + '" that this script did not make, and the script needs that name for its own tab. Nothing was changed. Rename your tab (for example add " old" to its name) and run install again.');
+  }
+  ensureSettings_(ss);
+  var moved = choice.changed ? changeTab_(ss, choice, tz) : '';
+  setSetting_(ss, 'LIVE_TAB_ID', String(live.sheet.getSheetId()));
+  ensureColumns_(live);
+  ensureArchive_(ss, live.headers);
+  tab_(ss, TAB.LOG, LOG_HEADERS);
+  tab_(ss, TAB.PREVIEW, PREVIEW_HEADERS);
+  tab_(ss, TAB.STATE, STATE_HEADERS).hideSheet();
+
+  var settings = loadSettings_(ss);
+  var table = readTab_(live, tz);
+  var stamped = 0;
+  var seedNote = '';
+  if (!text_(settings.raw.SEEDED_ON)) {
+    stamped = stampFirstSeen_(table, today, settings.cfg, true, null).stamped;
+    if (writeChanges_(live, table)) setSetting_(ss, 'SEEDED_ON', today);
+    else seedNote = ' The tab changed while the dates were being written, so none were; the nightly run will add them.';
+  }
+  installTriggers_(ss);
+
+  // With more than one possible listings tab, the report says what each holds, every time.
+  var tabs = listingTabs_(ss, settings.cfg);
+  var others = '';
+  if (tabs.length > 1) {
+    var mine = 0;
+    var fuller = null;
+    tabs.forEach(function (t) {
+      if (t.sheet.getSheetId() === live.sheet.getSheetId()) mine = t.overseas;
+    });
+    tabs.forEach(function (t) {
+      if (t.overseas > mine && (!fuller || t.overseas > fuller.overseas)) fuller = t;
+    });
+    others = ' ' + tabs.length + ' tabs have a "' + HEAD.URL + '" heading. Rows that link to an overseas site this script knows: ' + tabs.map(function (t) {
+      return '"' + t.sheet.getName() + '" ' + t.overseas;
+    }).join(', ') + '. The script is set to work on "' + live.sheet.getName() + '".'
+      + (fuller
+        ? ' "' + fuller.sheet.getName() + '" has more such rows. If "' + fuller.sheet.getName() + '" is your listings tab, ' + USE_TAB_HOW + '.'
+        : ' If your listings are in another tab, ' + USE_TAB_HOW + '.');
+  }
+  var lines = [
+    'Listing freshness ' + FRESHNESS_VERSION + ' is installed. Mode: ' + settings.mode + (settings.mode === 'DRY-RUN' ? ' (it reports only and removes nothing).' : '.'),
+    'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + others,
+    (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
+    'It runs by itself every night between 05:00 and 06:00 Singapore time, and emails a summary on Mondays.'
+  ];
+  if (moved) lines.splice(1, 0, moved);
+  var spill = Object.keys(spillRows_(live));
+  if (spill.length) {
+    lines.push('Warning: row ' + spill.join(', ') + ' of the listings tab holds a formula that fills a whole column. The script never removes such a row, because that would blank the column for every listing. To let it be archived like any other row, move that formula into the header row.');
+  }
+  lines = lines.concat(['Self-test:'], selfTest().split('\n').map(function (l) {
+    return '  ' + l;
+  }));
+  var text = lines.join('\n');
+  appendLog_(ss, { Date: today, Time: clock_(), Mode: 'INSTALL', Rows: table.rows.length, Note: lines.join(' | ') });
+  console.log(text);
+  ss.toast('Installed in ' + settings.mode + ' mode on the tab "' + live.sheet.getName() + '". Details are in the "' + TAB.LOG + '" tab.', 'Listing freshness', 30);
+  return text;
 }
 
 // ===================================== gas/Core.gs =====================================

@@ -15,6 +15,13 @@ Plan and background: `D:\Claude Code\PLAN-overseas-listing-freshness.md`.
    all read this one sheet.
 5. Nothing is ever deleted outright. Every removed row sits in `Archive` with the date and the
    reason, and can be put back.
+6. **Every selling price ends in 88** (since 1.2.0). `Mark Up Price` keeps its thousands and
+   hundreds and ends in 88: 4,450 becomes 4,488, 7,000 becomes 7,088. `50% Price` is set to
+   exactly half (2,244). See "Prices and listings without a price".
+7. **No listing without a price** (since 1.2.0). A row with no selling price moves to
+   `Archive` with reason `no-price`.
+8. Every hour a short pass (`tidy`) fixes prices, moves out rows with no price and acts on
+   `Sold` / `Gone` marks, so new rows from the daily intake are put right within the hour.
 
 It starts in **dry run**: it reports what it would remove and removes nothing, until you
 switch it to live.
@@ -36,6 +43,9 @@ switch it to live.
   meanwhile, it stops and tries again the next night.
 - It never overrules you. A listing you marked `Live` is safe from the checker for 21 days,
   even if the script reads the page as sold or gone.
+- The price rules never open a web page, and never type a number over a formula.
+- If not one row has a readable selling price (a renamed or broken `Mark Up Price` column), it
+  removes no row for having no price and emails you instead.
 
 ## Install (once, about 5 minutes)
 
@@ -148,10 +158,11 @@ feed, the site's data feed), and how each of them finds its tab has not been che
 | Column `Check` | Your dropdown: `Live`, `Sold`, `Gone`. See below. |
 | Tab `Archive` | Every removed row, with `Archived On` and `Reason`. |
 | Tab `Freshness settings` | The switch and the numbers. See below. |
-| Tab `Freshness log` | One line per night: what was checked, what was removed. |
-| Tab `Freshness preview` | In dry run: every row that would be removed. When live: rows waiting for the nightly limit. |
+| Tab `Freshness log` | One line per night: what was checked, what was removed, `PriceFixed` and `NoPrice`. The hourly pass adds a `TIDY` line only when it changed something. |
+| Tab `Freshness preview` | In dry run: every row that would be removed, then the first five prices that would change. When live: rows waiting for the nightly limit. |
 | Hidden tab `_freshness_state` | The script's memory of each link. Leave it alone. |
-| Menu **Listing freshness** | Run the check now, email the summary, test the sites, install or repair, and "Use this tab for the listings" (see "If the script is on the wrong tab"). |
+| Menu **Listing freshness** | Run the check now, email the summary, test the sites, install or repair, "Use this tab for the listings" (see "If the script is on the wrong tab") and "Tidy prices now". |
+| Timer `tidy` | Every hour: prices, rows with no price, `Sold` / `Gone` marks. |
 
 If the three new columns show up on the cards at `overseas.spread.name`, hide them in
 SpreadSimple's column settings.
@@ -175,6 +186,42 @@ as sold), pick `Live` on one of its rows. That is the remedy, and it lasts 21 da
 Nothing is removed and you get a message. If you meant it, mark 10 or fewer at a time. Marks
 that are still there at night are archived by the nightly run, 10 a night.
 
+## Prices and listings without a price
+
+Owner decisions of 2026-12-06. Both rules act only when `MODE` is `LIVE`; in dry run they are
+counted in the log (`PriceFixed`, `NoPrice`) and listed in `Freshness preview`.
+
+**Prices end in 88.** The selling price is `Mark Up Price`. The script keeps its thousands and
+hundreds and sets the last two digits to 88: 4,450 → 4,488, 4,300 → 4,388, 7,000 → 7,088,
+4,490 → 4,488. A price moves up by at most 88 and down by at most 11. `50% Price` becomes
+exactly half (4,488 → 2,244). `Price` (the source price) is never changed. The markup (source
+price + 3,500) stays as it is; the 88 ending is applied after it.
+
+- A typed price is rewritten in its own cell. Text like `$4,450` is read as 4,450.
+- A price that is a formula in its row (for example `=F2+3500`) is not replaced: it is wrapped,
+  `=IFERROR(FLOOR((F2+3500),100)+88,"")`, so it keeps following the source price. A `50% Price`
+  formula is left alone; it follows the price by itself.
+- A column filled by **one formula** (an `ARRAYFORMULA`, in the header or in a row) cannot be
+  changed cell by cell. The script leaves it, and install and the log say so. Change that one
+  formula yourself: wrap its inner part as `FLOOR(<old>,100)+88`, for example
+  `=ARRAYFORMULA(IF(F2:F="",,FLOOR(F2:F+3500,100)+88))`.
+- A selling price below 1,000 is taken for a typing slip: it is kept as typed and named in the
+  weekly email.
+- **To keep a special price** that must not end in 88, set `PRICE_88` to `OFF`. That switches
+  the rule off for every row.
+
+**No price, no listing.** A row whose `Mark Up Price` holds no number above zero, and whose
+`Price` is empty too, moves to `Archive` with reason `no-price` and leaves every site.
+
+- On 2026-12-06 that was 456 of 720 rows (450 from Dogz Online). With `NO_PRICE` = `ALL` they
+  all go on the first live night; they are outside the 60-a-night limit, which still protects
+  every other reason. If the night's time runs out, the rest go the next hour.
+- A row with a source `Price` but an empty `Mark Up Price` stays (the script never invents a
+  selling price). The weekly email lists them by `Puppy ID`; type their selling price.
+- If the daily intake adds a price-less listing again, it is archived again within the hour,
+  counted in `ReAdded`, and the weekly email says how many came back. A steady number means the
+  intake's rules (`docs/overseas-intake-rules.md`) were not pasted or not followed.
+
 ## Settings (`Freshness settings` tab)
 
 | Setting | Value | Meaning |
@@ -185,6 +232,11 @@ that are still there at night are archived by the nightly run, 10 a night.
 | `SHELF_DAYS` | `21` | Days a row may stay with nobody confirming it (7 to 90). |
 | `DAILY_BUDGET` | `60` | Links checked per night, longest-unchecked first. With more links than this it becomes a rotation: 60 a night covers 420 links a week. |
 | `BACKLOG` | `STAGGER` | How rows already there at install were dated. Read once, at install. |
+| `PRICE_88` | `ON` | Every selling price ends in 88 and `50% Price` is half of it. |
+| | `OFF` | Prices are left as typed. |
+| `NO_PRICE` | `ALL` | Every row with no selling price moves to `Archive` (owner decision, 2026-12-06). |
+| | `NEW` | Only rows added after install; rows already there stay. |
+| | `OFF` | Rows with no price stay. |
 | `LIVE_TAB_ID`, `SEEDED_ON` | | Filled in by the script. Leave them. To change the tab use the menu, not `LIVE_TAB_ID`. |
 
 A value the script cannot read falls back to the safe choice, and the nightly log line says so.
@@ -196,6 +248,8 @@ A value the script cannot read falls back to the safe choice, and the nightly lo
    is right.
 2. A dead link needs two nights before it is listed, so look again on the second morning.
 3. In `Freshness settings`, change `MODE` to `LIVE`.
+4. Within the hour the `tidy` pass sets the prices to end in 88 and moves the rows with no
+   price to `Archive`. The sites pick the change up at their next sync.
 
 ## Emails you may get
 
@@ -208,6 +262,7 @@ A value the script cannot read falls back to the safe choice, and the nightly lo
 | more removals than the nightly limit | More dead or sold links than the limit at once, or (from a month after install) any row held back by the limit | Glance at `Freshness preview`. If it looks wrong, set `MODE` to `DRY-RUN`. |
 | … rows were marked Sold or Gone at once | Over 10 marks in one edit | If it was a slip, clear those cells. Nothing was removed. |
 | … rows are marked Sold or Gone | Over 10 marks waiting at night | 10 were archived. If it was a slip, clear the rest and restore those 10 from `Archive`. |
+| no row has a readable price | Not one row has a number in `Mark Up Price` | Check that row 1 still says `Mark Up Price` above the selling prices. Nothing was removed for having no price. |
 | the nightly check failed | The script hit an error | Send the message to a Claude session. Look for today's date in the `Archive` tab to see whether any row moved before it stopped. |
 
 ## Put an archived row back
@@ -226,7 +281,7 @@ listings tab is filled by one formula, do not paste into that column; let the fo
 
 - **Off for now:** set `MODE` to `OFF`. Nothing runs, nothing is sent. Set it back to resume.
 - **Remove completely:** in the Apps Script editor open **Triggers** (the clock icon) and
-  delete only the three whose function is `nightly`, `weeklyEmail` or `onCheckEdit`. Leave
+  delete only the four whose function is `nightly`, `weeklyEmail`, `onCheckEdit` or `tidy`. Leave
   `feedMonitor` and anything else: those belong to the enquiry system. Then delete only the
   `freshness` file. In the sheet, delete the five tabs and the three columns. The `Archive`
   tab is your only record of removed rows; keep it if you want it.
@@ -240,7 +295,7 @@ timers and locks. This is what the script does about each, and a test pins every
 |---|---|---|
 | Permissions | A line that limits a script to "this spreadsheet only" applies to every file. The lead feed opens a second spreadsheet and would stop working. | Carries no such line. |
 | Names | Two files defining the same name: the later one silently replaces the earlier. | Defines none of the names the other two files use. |
-| Timers | Removing "all" timers would stop the lead feed. | Only ever removes its own three. |
+| Timers | Removing "all" timers would stop the lead feed. | Only ever removes its own four. |
 | Lock | The lead feed takes the editor-wide lock every minute. A nightly run holding it for minutes would delay lead alerts. | Uses a separate lock (the document lock). |
 | Tabs | A tab of yours named `Archive` would be filled with puppy rows. | Install refuses and changes nothing. |
 
@@ -248,7 +303,7 @@ What it cannot rule out, and what you would see:
 
 - **Google's daily running-time allowance** is shared by every timer in the editor (90 minutes
   a day on a free Google account). The lead feed runs 1,440 times a day; this script adds
-  about two to five minutes a night. If the allowance ran out, Google would email you
+  about two to five minutes a night, and a few seconds an hour for the `tidy` pass. If the allowance ran out, Google would email you
   "Service using too much computer time for one day" and both would pause until the next
   day. If that email ever arrives, set `MODE` to `OFF` and tell a Claude session.
 - **The `onEdit` in `PupSG Webhook.gs` is not limited to one tab.** When a person types into
@@ -281,6 +336,9 @@ The automation that adds new listings every day was built before these columns e
 The strongest improvement available is also one line in the intake's instructions: "when a
 listing already in the sheet is still on its source site, set its `Check` cell to `Live`".
 Rows it keeps seeing then never expire, and rows it stops seeing leave after 21 days.
+
+The paste-ready rules for the intake (no price no listing, the 88 ending, no re-adding,
+confirm what it sees) are in `docs/overseas-intake-rules.md` (2026-12-06).
 
 ## Limits you should know
 
@@ -358,8 +416,18 @@ npm run build:overseas-freshness
 npm run overseas:freshness -- --shelf-days 21
 ```
 
-The report prints counts only and exits 0 when every row in the feed is within the rules. It
-exits 1 before the script is installed, because no row has a `First Seen` date yet.
+The report prints counts only and exits 0 when every row in the feed is within the rules:
+dated, inside the shelf life, every selling price ending in 88 and no row without a selling
+price. It exits 1 before the script is installed, because no row has a `First Seen` date yet.
+With `NO_PRICE` set to `NEW` or `OFF`, add `--allow-no-price` so rows without a price are
+still counted but no longer fail the check.
+
+**Prices (1.2.0).** The rules are in `Core.gs` (`readPrice`, `priceTo88`, `priceAction`,
+`noPriceApplies`, `pricesUnreadable`, `wrapFormula88`); `Main.gs` only finds out how
+`Mark Up Price` and `50% Price` are filled (`priceColumn_`) and records the writes
+(`pricePass_`, `setPrice_`). Price cells are written one cell at a time, never as a column, so
+no formula elsewhere in the column is flattened. `tidy()` must stay free of web requests and
+of shelf-life decisions; the tests pin both.
 
 After any change to `gas/*.gs`: run the tests, run the build, commit the built file, and have
 the owner paste it over the contents of the `freshness` file only (never another file in the

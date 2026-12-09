@@ -4,8 +4,10 @@
 // question: is every row within the rules? It prints counts only (no link, no puppy ID),
 // writes nothing and requests no listing site.
 //
-// Run:  npm run overseas:freshness -- --shelf-days 21
+// Run:  npm run overseas:freshness -- --shelf-days 21 [--allow-no-price]
 // Exit: 0 when every row is within the rules, 1 when not, 2 when the feed cannot be read.
+// The rules: every row dated and inside its shelf life, every selling price ending in 88, and
+// no row without a selling price (--allow-no-price drops that last one, for NO_PRICE NEW or OFF).
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +18,12 @@ const CHECK_STALE_DAYS = 7; // a link the script may open should be looked at ev
 
 export function parseArgs(argv) {
   let shelfDays = 21;
+  let allowNoPrice = false;
   for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--allow-no-price') {
+      allowNoPrice = true;
+      continue;
+    }
     const m = /^--shelf-days(?:=(.*))?$/.exec(argv[i]);
     if (!m) continue;
     const text = m[1] ?? argv[++i];
@@ -24,7 +31,7 @@ export function parseArgs(argv) {
     if (!Number.isInteger(n) || n < 1 || n > 365) throw new Error(`--shelf-days must be a whole number of days, got "${text}"`);
     shelfDays = n;
   }
-  return { shelfDays };
+  return { shelfDays, allowNoPrice };
 }
 
 // A column of one feed row, whatever its spelling: the sheet says "Listing URL", the feed
@@ -36,10 +43,13 @@ const pick = (row, name) => {
 };
 
 // rows: [{ [columnName]: value }] straight from the feed.
-export function summarise(rows, { today, shelfDays }) {
+export function summarise(rows, { today, shelfDays, allowNoPrice = false }) {
   const cfg = { ...core.FRESHNESS_DEFAULTS, SHELF_DAYS: shelfDays };
-  const out = { rows: rows.length, hasColumns: rows.some((r) => Object.keys(r).some((k) => loose(k) === 'firstseen')), noFirstSeen: 0, pastShelf: 0, staleChecked: 0, ok: false };
+  const out = { rows: rows.length, hasColumns: rows.some((r) => Object.keys(r).some((k) => loose(k) === 'firstseen')), noFirstSeen: 0, pastShelf: 0, staleChecked: 0, noPrice: 0, not88: 0, ok: false };
   for (const r of rows) {
+    const selling = core.readPrice(pick(r, 'markupprice'));
+    if (selling === null) out.noPrice++;
+    else if (selling % 100 !== 88) out.not88++;
     const first = core.parseSheetDate(pick(r, 'firstseen'));
     if (!first) { out.noFirstSeen++; continue; }
     const last = core.parseSheetDate(pick(r, 'lastchecked'));
@@ -47,7 +57,7 @@ export function summarise(rows, { today, shelfDays }) {
     if (core.daysBetween(base, today) > shelfDays + 1) out.pastShelf++; // one day of grace: tonight's run takes it
     if (core.classifyUrl(pick(r, 'listingurl'), cfg) === 'check' && core.daysBetween(last ?? first, today) > CHECK_STALE_DAYS) out.staleChecked++;
   }
-  out.ok = out.noFirstSeen === 0 && out.pastShelf === 0 && out.staleChecked === 0;
+  out.ok = out.noFirstSeen === 0 && out.pastShelf === 0 && out.staleChecked === 0 && out.not88 === 0 && (allowNoPrice || out.noPrice === 0);
   return out;
 }
 
@@ -59,6 +69,8 @@ export function formatReport(s, { today, shelfDays }) {
     `  rows with no first-seen date: ${s.noFirstSeen}`,
     `  rows more than a day past their shelf life: ${s.pastShelf}`,
     `  rows on a checkable site not checked for over ${CHECK_STALE_DAYS} days: ${s.staleChecked}`,
+    `  rows with no selling price: ${s.noPrice}`,
+    `  selling prices not ending in 88: ${s.not88}`,
     s.ok ? 'PASS: every row is within the rules' : 'FAIL: see the counts above',
   ].filter((line) => line !== null).join('\n');
 }

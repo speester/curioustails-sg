@@ -6,11 +6,11 @@ import { summarise, formatReport, parseArgs } from '../report.mjs';
 const TODAY = '2026-11-26';
 const DOGZ = 'https://www.dogzonline.com.au/breeds/puppies/litter-1.asp';
 const IRISH = 'https://dogsforsaleireland.ie/ad/labrador-puppy-3/';
-const row = (url, firstSeen, lastChecked) => ({ 'PuppyID-': '1', 'ListingURL-': url, 'FirstSeen-': firstSeen, 'LastChecked-': lastChecked });
+const row = (url, firstSeen, lastChecked, markup = 4488) => ({ 'PuppyID-': '1', 'ListingURL-': url, 'FirstSeen-': firstSeen, 'LastChecked-': lastChecked, 'MarkUpPrice-': markup });
 
 test('summarise: a feed with no FirstSeen- column fails on every row', () => {
   const got = summarise([{ 'PuppyID-': '1', 'ListingURL-': DOGZ }, { 'PuppyID-': '2', 'ListingURL-': IRISH }], { today: TODAY, shelfDays: 21 });
-  assert.deepEqual(got, { rows: 2, hasColumns: false, noFirstSeen: 2, pastShelf: 0, staleChecked: 0, ok: false });
+  assert.deepEqual(got, { rows: 2, hasColumns: false, noFirstSeen: 2, pastShelf: 0, staleChecked: 0, noPrice: 2, not88: 0, ok: false });
 });
 
 test('summarise: rows inside the rules pass', () => {
@@ -20,7 +20,7 @@ test('summarise: rows inside the rules pass', () => {
     row(IRISH, '2026-09-01', '2026-11-25'), // checked last night
     row(IRISH, 46350, 46351), // dates as Sheets serial numbers: 2026-11-24 and 2026-11-25
   ], { today: TODAY, shelfDays: 21 });
-  assert.deepEqual(got, { rows: 4, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 0, ok: true });
+  assert.deepEqual(got, { rows: 4, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 0, noPrice: 0, not88: 0, ok: true });
 });
 
 test('summarise: a row more than a day past its shelf life is counted', () => {
@@ -49,7 +49,7 @@ test('summarise: the columns are found however the feed spells them', () => {
   // The feed renames the sheet's headings ("Listing URL" becomes "ListingURL-"). How it will
   // name the three new columns is not known until the script is installed.
   const rows = [{ 'Puppy ID': '1', 'Listing URL': IRISH, 'First Seen': '2026-09-01', 'Last Checked': '2026-11-25' }, { 'puppyid-': '2', 'listingurl-': IRISH, 'firstseen-': '2026-11-01', 'lastchecked-': '2026-11-10' }];
-  assert.deepEqual(summarise(rows, { today: TODAY, shelfDays: 21 }), { rows: 2, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 1, ok: false });
+  assert.deepEqual(summarise(rows, { today: TODAY, shelfDays: 21 }), { rows: 2, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 1, noPrice: 2, not88: 0, ok: false });
 });
 
 test('summarise: the shelf life is a parameter', () => {
@@ -69,4 +69,46 @@ test('parseArgs reads --shelf-days and rejects nonsense', () => {
   assert.equal(parseArgs(['--shelf-days', '28']).shelfDays, 28);
   assert.equal(parseArgs(['--shelf-days=14']).shelfDays, 14);
   assert.throws(() => parseArgs(['--shelf-days', 'soon']), /shelf-days/);
+});
+
+// ---- 1.2.0: prices -------------------------------------------------------------------------------
+
+test('summarise: a row with no selling price is counted and fails the check', () => {
+  const got = summarise([row(DOGZ, '2026-11-20', ''), row(DOGZ, '2026-11-20', '', ''), row(DOGZ, '2026-11-20', '', 'POA')], { today: TODAY, shelfDays: 21 });
+  assert.equal(got.noPrice, 2);
+  assert.equal(got.ok, false);
+});
+
+test('summarise: a selling price not ending in 88 is counted, as number or text', () => {
+  const got = summarise([row(DOGZ, '2026-11-20', '', 4450), row(DOGZ, '2026-11-20', '', '$4,488'), row(DOGZ, '2026-11-20', '', '7,000')], { today: TODAY, shelfDays: 21 });
+  assert.equal(got.not88, 2);
+  assert.equal(got.noPrice, 0);
+  assert.equal(got.ok, false);
+});
+
+test('summarise: --allow-no-price drops the no-price count from the verdict, not from the report', () => {
+  const rows = [row(DOGZ, '2026-11-20', ''), row(DOGZ, '2026-11-20', '', '')];
+  const got = summarise(rows, { today: TODAY, shelfDays: 21, allowNoPrice: true });
+  assert.equal(got.noPrice, 1);
+  assert.equal(got.ok, true);
+  assert.equal(summarise([row(DOGZ, '2026-11-20', '', 4450)], { today: TODAY, shelfDays: 21, allowNoPrice: true }).ok, false, 'a price not ending in 88 still fails');
+});
+
+test('summarise: the selling price is found however the feed spells it', () => {
+  const got = summarise([{ 'Puppy ID': '1', 'Listing URL': DOGZ, 'First Seen': '2026-11-20', 'Mark Up Price': 4450 }], { today: TODAY, shelfDays: 21 });
+  assert.equal(got.not88, 1);
+});
+
+test('formatReport prints the two price counts, still no link and no puppy ID', () => {
+  const opts = { today: TODAY, shelfDays: 21 };
+  const text = formatReport(summarise([row(DOGZ, '2026-11-20', '', 4450), row(DOGZ, '2026-11-20', '', '')], opts), opts);
+  assert.match(text, /rows with no selling price: 1/);
+  assert.match(text, /selling prices not ending in 88: 1/);
+  assert.doesNotMatch(text, /https?:|dogzonline/);
+});
+
+test('parseArgs reads --allow-no-price', () => {
+  assert.equal(parseArgs([]).allowNoPrice, false);
+  assert.equal(parseArgs(['--allow-no-price']).allowNoPrice, true);
+  assert.equal(parseArgs(['--allow-no-price', '--shelf-days', '28']).shelfDays, 28);
 });

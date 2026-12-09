@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-08T11:03:16.812Z",
+  "syncedAt": "2026-12-09T11:45:02.172Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -320,7 +320,7 @@
             "3015-3-1a838ee3.webp",
             "3015-4-fdf7d3da.webp"
           ],
-          "price": 4088,
+          "price": 3888,
           "image": "3015-1-904bb04b.webp",
           "location": "Balestier Area",
           "origin": "Local",
@@ -729,22 +729,20 @@
       ]
     },
     "maltipoo": {
-      "available": [
+      "available": [],
+      "recentlyPlaced": [
         {
           "id": 2950,
           "name": "Smokey",
           "color": "Red",
           "gender": "Male",
           "age": "3 months",
-          "dob": "2026-08-28",
+          "dob": null,
           "images": [
-            "2950-1-149d282b.webp",
-            "2950-2-530b139a.webp",
-            "2950-3-943a28b2.webp",
-            "2950-4-3b4537b2.webp"
+            "2950-2-530b139a.webp"
           ],
           "price": 3488,
-          "image": "2950-1-149d282b.webp",
+          "image": "2950-2-530b139a.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -752,9 +750,7 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2950"
-        }
-      ],
-      "recentlyPlaced": [
+        },
         {
           "id": 2938,
           "name": "Biscuit",
@@ -814,26 +810,6 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2579"
-        },
-        {
-          "id": 2581,
-          "name": null,
-          "color": "Apricot",
-          "gender": "Male",
-          "age": "6 months",
-          "dob": null,
-          "images": [
-            "2581-2-c2a03dac.webp"
-          ],
-          "price": 3488,
-          "image": "2581-2-c2a03dac.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2581"
         }
       ]
     },
@@ -1024,7 +1000,7 @@
           "name": "Mango",
           "color": "Brown",
           "gender": "Male",
-          "age": "2 months",
+          "age": "3 months",
           "dob": null,
           "images": [
             "3013-2-fe343ef2.webp"
@@ -1044,7 +1020,7 @@
           "name": "Pip",
           "color": "Red",
           "gender": "Male",
-          "age": "2 months",
+          "age": "3 months",
           "dob": null,
           "images": [
             "3014-2-ce2b2866.webp"
@@ -1131,7 +1107,7 @@
       "id": 3025,
       "name": "Avery",
       "color": "Red White",
-      "gender": "Female",
+      "gender": "Male",
       "age": "2 months",
       "dob": "2026-09-29",
       "images": [
@@ -1140,7 +1116,7 @@
         "3025-3-a583d1c2.webp",
         "3025-4-2de77c37.webp"
       ],
-      "price": 1888,
+      "price": 2288,
       "image": "3025-1-d28ec534.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1150,35 +1126,10 @@
       "video": null,
       "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3025",
       "breedLabel": "Corgi X"
-    },
-    {
-      "id": 2985,
-      "name": "Dakota",
-      "color": "Tri Color",
-      "gender": "Male",
-      "age": "2 months",
-      "dob": "2026-09-11",
-      "images": [
-        "2985-1-10d1c81d.webp",
-        "2985-2-943a1985.webp",
-        "2985-3-ee50e582.webp",
-        "2985-4-373bd5f6.webp"
-      ],
-      "price": 2488,
-      "image": "2985-1-10d1c81d.webp",
-      "location": "Balestier Area",
-      "origin": "Local",
-      "sizeNote": null,
-      "crossLabel": null,
-      "hdbApproved": true,
-      "video": null,
-      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2985",
-      "breedLabel": "Corgipoo"
     }
   ],
   "unmapped": [
-    "Corgi X",
-    "Corgipoo"
+    "Corgi X"
   ],
   "excluded": [
     {
@@ -1187,20 +1138,6 @@
       "breedLabel": "Import Services",
       "location": null,
       "reason": "no location in the sheet"
-    },
-    {
-      "id": 3036,
-      "name": "Sky",
-      "breedLabel": "Corgi X",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3035,
-      "name": "Zane",
-      "breedLabel": "Corgi X",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3029,
@@ -1212,6 +1149,20 @@
     {
       "id": 3024,
       "name": "Quinn",
+      "breedLabel": "Corgi X",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3036,
+      "name": "Sky",
+      "breedLabel": "Corgi X",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3035,
+      "name": "Zane",
       "breedLabel": "Corgi X",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
@@ -1231,16 +1182,16 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
-      "id": 2916,
-      "name": "Milo",
-      "breedLabel": "Dachshund",
+      "id": 2899,
+      "name": "Archie",
+      "breedLabel": "Cockapoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
-      "id": 2899,
-      "name": "Archie",
-      "breedLabel": "Cockapoo",
+      "id": 2985,
+      "name": "Dakota",
+      "breedLabel": "Corgipoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1280,6 +1231,41 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
+      "id": 3037,
+      "name": "Oakley",
+      "breedLabel": "Sheepadoodle",
+      "location": "Bedok",
+      "reason": "location \"Bedok\" is not Balestier"
+    },
+    {
+      "id": 3038,
+      "name": "Ziggy",
+      "breedLabel": "Bichon Frise",
+      "location": "Bedok",
+      "reason": "location \"Bedok\" is not Balestier"
+    },
+    {
+      "id": 3039,
+      "name": "Mason",
+      "breedLabel": "Bichon Frise",
+      "location": "Bedok",
+      "reason": "location \"Bedok\" is not Balestier"
+    },
+    {
+      "id": 3040,
+      "name": "Cali",
+      "breedLabel": "Labrador",
+      "location": "Bedok",
+      "reason": "location \"Bedok\" is not Balestier"
+    },
+    {
+      "id": 3041,
+      "name": "Aspen",
+      "breedLabel": "Labrador",
+      "location": "Bedok",
+      "reason": "location \"Bedok\" is not Balestier"
+    },
+    {
       "id": 3032,
       "name": "Lennon",
       "breedLabel": "Shichon",
@@ -1308,22 +1294,8 @@
       "reason": "location \"Eng Kong\" is not Balestier"
     },
     {
-      "id": 3004,
-      "name": "Keiko",
-      "breedLabel": "Yorkshire Terrier",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
       "id": 3005,
       "name": "Pax",
-      "breedLabel": "Yorkshire Terrier",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
-      "id": 3006,
-      "name": "Piper",
       "breedLabel": "Yorkshire Terrier",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
@@ -1334,20 +1306,6 @@
       "breedLabel": "Cavapoo",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
-      "id": 2999,
-      "name": "Sutton",
-      "breedLabel": "Shihpoo",
-      "location": "Joo Chiat",
-      "reason": "location \"Joo Chiat\" is not Balestier"
-    },
-    {
-      "id": 3000,
-      "name": "Haven",
-      "breedLabel": "Shihpoo",
-      "location": "Joo Chiat",
-      "reason": "location \"Joo Chiat\" is not Balestier"
     },
     {
       "id": 3001,
@@ -1476,25 +1434,11 @@
       "reason": "location \"Eng Kong\" is not Balestier"
     },
     {
-      "id": 2920,
-      "name": "Willow",
-      "breedLabel": "Maltipoo",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
       "id": 2922,
       "name": "Churro",
       "breedLabel": "Golden Retriever",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2889,
-      "name": "Bandit",
-      "breedLabel": "Bichon Frise",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
     },
     {
       "id": 2695,
@@ -1516,13 +1460,6 @@
       "breedLabel": "Maltipoo",
       "location": "Eng Kong",
       "reason": "location \"Eng Kong\" is not Balestier"
-    },
-    {
-      "id": 2655,
-      "name": "Theo",
-      "breedLabel": "Corgi",
-      "location": "Katong",
-      "reason": "location \"Katong\" is not Balestier"
     },
     {
       "id": 2656,
@@ -1565,16 +1502,44 @@
       "breedLabel": "Cockapoo",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2672,
+      "name": "Pippa",
+      "breedLabel": "Cockapoo",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2673,
+      "name": "Onyx",
+      "breedLabel": "Dachshund",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2676,
+      "name": "Koda",
+      "breedLabel": "Cavachon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2677,
+      "name": "Bambi",
+      "breedLabel": "Poochon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 118,
+    "Choa Chu Kang": 119,
+    "Bedok": 62,
     "Joo Chiat": 112,
     "Eng Kong": 28,
     "MacPherson": 59,
     "Serangoon": 197,
-    "Bedok": 57,
     "Katong": 32,
     "Paya Lebar": 20,
     "Choa Chu Kang Area": 10,

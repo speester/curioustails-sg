@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-08T11:03:16.811Z",
+    "at": "2026-12-09T11:45:02.170Z",
     "listed": [
       {
         "id": 3010,
@@ -14,19 +14,6 @@
         "origin": "UK",
         "sizeNote": null,
         "crossLabel": "Maltese x Shih Tzu",
-        "hdbApproved": true
-      },
-      {
-        "id": 2950,
-        "breed": "maltipoo",
-        "name": "Smokey",
-        "color": "Red",
-        "gender": "Male",
-        "age": "3 months",
-        "image": "2950-1-149d282b.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
         "hdbApproved": true
       },
       {
@@ -97,6 +84,24 @@
     ]
   },
   "pups": [
+    {
+      "id": 2950,
+      "breed": "maltipoo",
+      "name": "Smokey",
+      "color": "Red",
+      "gender": "Male",
+      "age": "3 months",
+      "image": "2950-1-149d282b.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-09",
+      "lastListed": "2026-12-08",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3030,
       "breed": "bichon-frise",

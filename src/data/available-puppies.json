@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-09T11:45:02.172Z",
+  "syncedAt": "2026-12-10T14:38:40.807Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -306,22 +306,20 @@
       ]
     },
     "cavapoo": {
-      "available": [
+      "available": [],
+      "recentlyPlaced": [
         {
           "id": 3015,
           "name": "Nico",
           "color": "Brown White",
           "gender": "Male",
           "age": "2 months",
-          "dob": "2026-09-24",
+          "dob": null,
           "images": [
-            "3015-1-904bb04b.webp",
-            "3015-2-dd10f836.webp",
-            "3015-3-1a838ee3.webp",
-            "3015-4-fdf7d3da.webp"
+            "3015-2-dd10f836.webp"
           ],
-          "price": 3888,
-          "image": "3015-1-904bb04b.webp",
+          "price": 4088,
+          "image": "3015-2-dd10f836.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -329,9 +327,7 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3015"
-        }
-      ],
-      "recentlyPlaced": [
+        },
         {
           "id": 2652,
           "name": "Coco",
@@ -391,26 +387,6 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2895"
-        },
-        {
-          "id": 2917,
-          "name": "Tulip",
-          "color": "Cream",
-          "gender": "Female",
-          "age": null,
-          "dob": null,
-          "images": [
-            "2917-2-d4d4e2a2.webp"
-          ],
-          "price": 4088,
-          "image": "2917-2-d4d4e2a2.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2917"
         }
       ]
     },
@@ -512,7 +488,7 @@
           "name": null,
           "color": "Red White",
           "gender": "Male",
-          "age": "8 months",
+          "age": "9 months",
           "dob": null,
           "images": [
             "2431-2-792159ed.webp"
@@ -532,7 +508,7 @@
           "name": null,
           "color": "Red White",
           "gender": "Female",
-          "age": "8 months",
+          "age": "9 months",
           "dob": null,
           "images": [
             "2432-2-5f72bc0a.webp"
@@ -976,7 +952,7 @@
           "name": "Buddy",
           "color": "Apricot",
           "gender": "Female",
-          "age": "2 months",
+          "age": "3 months",
           "dob": "2026-09-10",
           "images": [
             "3018-1-f074fe7d.webp",
@@ -1080,27 +1056,51 @@
   },
   "other": [
     {
-      "id": 3028,
-      "name": "Winter",
+      "id": 3029,
+      "name": "Cocoa",
       "color": "Tri Color",
-      "gender": "Female",
+      "gender": "Male",
       "age": "2 months",
       "dob": "2026-09-27",
       "images": [
-        "3028-1-703bf50c.webp",
-        "3028-2-d1b33aff.webp",
-        "3028-3-6f1ff9e3.webp",
-        "3028-4-b8cd2b34.webp"
+        "3029-1-95c3fa48.webp",
+        "3029-2-a58c5103.webp",
+        "3029-3-cbc7e774.webp",
+        "3029-4-114d96da.webp"
       ],
       "price": 3288,
-      "image": "3028-1-703bf50c.webp",
+      "image": "3029-1-95c3fa48.webp",
       "location": "Balestier Area",
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,
       "hdbApproved": true,
       "video": null,
-      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3028",
+      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3029",
+      "breedLabel": "Corgi X"
+    },
+    {
+      "id": 3024,
+      "name": "Quinn",
+      "color": "Tri Color",
+      "gender": "Male",
+      "age": "2 months",
+      "dob": "2026-09-29",
+      "images": [
+        "3024-1-93d1f6dc.webp",
+        "3024-2-91a818b6.webp",
+        "3024-3-da5c2db9.webp",
+        "3024-4-47693a18.webp"
+      ],
+      "price": 3288,
+      "image": "3024-1-93d1f6dc.webp",
+      "location": "Balestier Area",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "video": null,
+      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3024",
       "breedLabel": "Corgi X"
     },
     {
@@ -1140,20 +1140,6 @@
       "reason": "no location in the sheet"
     },
     {
-      "id": 3029,
-      "name": "Cocoa",
-      "breedLabel": "Corgi X",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3024,
-      "name": "Quinn",
-      "breedLabel": "Corgi X",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
       "id": 3036,
       "name": "Sky",
       "breedLabel": "Corgi X",
@@ -1185,13 +1171,6 @@
       "id": 2899,
       "name": "Archie",
       "breedLabel": "Cockapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 2985,
-      "name": "Dakota",
-      "breedLabel": "Corgipoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1287,13 +1266,6 @@
       "reason": "location \"Eng Kong\" is not Balestier"
     },
     {
-      "id": 3022,
-      "name": "Marley",
-      "breedLabel": "Dachshund",
-      "location": "Eng Kong",
-      "reason": "location \"Eng Kong\" is not Balestier"
-    },
-    {
       "id": 3005,
       "name": "Pax",
       "breedLabel": "Yorkshire Terrier",
@@ -1320,13 +1292,6 @@
       "breedLabel": "Pug",
       "location": "Joo Chiat",
       "reason": "location \"Joo Chiat\" is not Balestier"
-    },
-    {
-      "id": 2996,
-      "name": "Logan",
-      "breedLabel": "Schnoodle",
-      "location": "Eng Kong",
-      "reason": "location \"Eng Kong\" is not Balestier"
     },
     {
       "id": 2997,
@@ -1390,13 +1355,6 @@
       "breedLabel": "Poochon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2948,
-      "name": "Jamie",
-      "breedLabel": "Labradoodle",
-      "location": "Eng Kong",
-      "reason": "location \"Eng Kong\" is not Balestier"
     },
     {
       "id": 2941,
@@ -1530,11 +1488,53 @@
       "breedLabel": "Poochon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2680,
+      "name": "Fudge",
+      "breedLabel": "Poochon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2681,
+      "name": "Skye",
+      "breedLabel": "Cavachon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": "",
+      "name": null,
+      "breedLabel": "SOLD",
+      "location": null,
+      "reason": "no location in the sheet"
+    },
+    {
+      "id": 2948,
+      "name": "Jamie",
+      "breedLabel": "Labradoodle",
+      "location": "Eng Kong",
+      "reason": "location \"Eng Kong\" is not Balestier"
+    },
+    {
+      "id": 2996,
+      "name": "Logan",
+      "breedLabel": "Schnoodle",
+      "location": "Eng Kong",
+      "reason": "location \"Eng Kong\" is not Balestier"
+    },
+    {
+      "id": 3022,
+      "name": "Marley",
+      "breedLabel": "Dachshund",
+      "location": "Eng Kong",
+      "reason": "location \"Eng Kong\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 119,
+    "Choa Chu Kang": 117,
     "Bedok": 62,
     "Joo Chiat": 112,
     "Eng Kong": 28,

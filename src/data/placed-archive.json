@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-09T11:45:02.170Z",
+    "at": "2026-12-10T14:38:40.804Z",
     "listed": [
       {
         "id": 3010,
@@ -48,7 +48,7 @@
         "name": "Buddy",
         "color": "Apricot",
         "gender": "Female",
-        "age": "2 months",
+        "age": "3 months",
         "image": "3018-1-f074fe7d.webp",
         "origin": "Local",
         "sizeNote": null,
@@ -67,23 +67,28 @@
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
-      },
-      {
-        "id": 3015,
-        "breed": "cavapoo",
-        "name": "Nico",
-        "color": "Brown White",
-        "gender": "Male",
-        "age": "2 months",
-        "image": "3015-1-904bb04b.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
       }
     ]
   },
   "pups": [
+    {
+      "id": 3015,
+      "breed": "cavapoo",
+      "name": "Nico",
+      "color": "Brown White",
+      "gender": "Male",
+      "age": "2 months",
+      "image": "3015-1-904bb04b.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-10",
+      "lastListed": "2026-12-09",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 2950,
       "breed": "maltipoo",

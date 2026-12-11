@@ -400,3 +400,60 @@ test('install adds the 1.3.0 settings with their defaults', () => {
     ['RULES_START', ''], ['INTAKE', 'OFF'], ['INTAKE_WORKBOOK', ''], ['INTAKE_TAB', 'AU Puppy Listings'], ['INTAKE_MAX', 40],
   ]);
 });
+
+// ---- Final review of the branch ----------------------------------------------------------------------------
+
+test('pasted over 1.2.0 but install not yet run: tidy and nightly remove nothing under the new rules', () => {
+  const env = asOf120(installed([soldRow('1', DOGZ(1)), puppy('2', GUMTREE(2)), puppy('3', DOGZ(3)), puppy('4', DOGZ(4))]));
+  env.set('2', 'First Seen', daysAgo(env, 11));
+  env.gs.tidy();
+  env.gs.nightly();
+  assert.deepEqual(reasons(env), []);
+  assert.match(env.lastLog().Note, /wait for install/);
+});
+
+test('a RULES_START that is not a date removes nothing under the new rules and says so', () => {
+  const env = installed([soldRow('1', DOGZ(1)), puppy('2', DOGZ(2)), puppy('3', DOGZ(3))]);
+  env.setting('RULES_START', 'tomorrow');
+  env.gs.nightly();
+  assert.deepEqual(reasons(env), []);
+  assert.match(env.lastLog().Note, /RULES_START "tomorrow" is not a date/);
+});
+
+test('a text price in a Plain text cell becomes a number with the $, and the next hour leaves it', () => {
+  const env = installed([puppy('1', DOGZ(1), { markup: '6088', half: 3044 })]);
+  env.setFormat('1', 'Mark Up Price', '@');
+  env.gs.tidy();
+  assert.equal(env.get('1', 'Mark Up Price'), 6088);
+  assert.equal(env.format('1', 'Mark Up Price'), MONEY);
+  const lines = env.table('Freshness log').length;
+  env.gs.tidy();
+  assert.equal(env.table('Freshness log').length, lines);
+});
+
+test('intake leaves a column filled by one formula empty, so that formula keeps working', () => {
+  const { env } = withScans([scanRow('50', GUMTREE(50))], 'ON');
+  env.live.rows[0].formulas = { [env.col('Button')]: '=ARRAYFORMULA(IF(A2:A="","","https://wa.me/0?text="&A2:A))' };
+  env.gs.nightly();
+  assert.ok(env.ids().includes('50'));
+  assert.equal(env.get('50', 'Button'), '');
+  assert.equal(env.get('50', 'Mark Up Price'), 4488);
+});
+
+test('a column that cannot take a format does not stop the night: rows leave, the log line is written', () => {
+  const env = installed([puppy('1', DOGZ(1)), puppy('2', DOGZ(2)), puppy('3', DOGZ(3))]);
+  env.set('1', 'Check', 'Sold');
+  env.live.failFormats = true;
+  env.gs.nightly();
+  assert.deepEqual(reasons(env), ['1:owner-sold']);
+  assert.match(env.lastLog().Note, /number formats could not be set/);
+});
+
+test('a second workbook that fails while being read does not stop the night', () => {
+  const { env, book } = withScans([scanRow('50', GUMTREE(50))], 'ON');
+  book.sheets[0].failReads = true;
+  env.set('1', 'Check', 'Sold');
+  env.gs.nightly();
+  assert.deepEqual(reasons(env), ['1:owner-sold']);
+  assert.match(env.lastLog().Note, /new listings could not be read/);
+});

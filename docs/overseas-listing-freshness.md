@@ -246,6 +246,9 @@ price + 3,500) stays as it is; the 88 ending is applied after it.
 - It writes `RULES_START` = tomorrow. Until then the sold-picture rule and the short shelf life
   remove nothing: the rows they will remove are listed in `Freshness preview` with the status
   "leaves from ...", and the install line in `Freshness log` says how many.
+- Between pasting 1.3.0 and running install, the old triggers already run the new code, but
+  the new rules still remove nothing: the log says they "wait for install". A `RULES_START`
+  that is not a date ("tomorrow") holds them too, with a note in the log.
 - Within the hour every price gets its `$` and every birth date shown as a number gets a date
   format. No value changes.
 - Deposits stay exactly half until you set `DEPOSIT` to `ROUND`.

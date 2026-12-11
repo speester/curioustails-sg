@@ -562,8 +562,14 @@ function writeChanges_(live, table) {
       // A price cell is written alone, never as part of a whole column: a column write would
       // turn every formula in it into a number. Skipped when the cell changed since the read.
       if (text_(fresh[ch.row.r - 2][c - 1]) !== text_(ch.expect)) continue;
-      if (ch.formula) sheet.getRange(ch.row.r, c).setFormula(ch.value);
-      else sheet.getRange(ch.row.r, c).setValue(ch.value);
+      var cell = sheet.getRange(ch.row.r, c);
+      if (ch.formula) cell.setFormula(ch.value);
+      else {
+        // In a cell formatted as Plain text a number is stored as text, and would be
+        // "corrected" again every hour without ever showing its $. Give it the $ format first.
+        if (typeof ch.value === 'number' && String(cell.getNumberFormat()).indexOf('@') !== -1) cell.setNumberFormat(MONEY_FORMAT);
+        cell.setValue(ch.value);
+      }
       continue;
     }
     fresh[ch.row.r - 2][c - 1] = ch.value;
@@ -637,6 +643,19 @@ function readArchive_(ss, tz) {
     out.push({ id: text_(get(COL.ID)), url: text_(get(COL.URL)), on: cellDate_(get(COL.ARCHIVED_ON), tz), reason: text_(get(COL.REASON)) });
   }
   return out;
+}
+
+// Column numbers filled by one formula, in the header row or any row (see SPILL_FORMULA_).
+function spillColumns_(live) {
+  var found = {};
+  var last = Math.max(1, live.sheet.getLastRow());
+  var formulas = live.sheet.getRange(1, 1, last, live.headers.length).getFormulas();
+  for (var i = 0; i < formulas.length; i++) {
+    for (var j = 0; j < formulas[i].length; j++) {
+      if (formulas[i][j] && SPILL_FORMULA_.test(formulas[i][j])) found[j + 1] = true;
+    }
+  }
+  return found;
 }
 
 // Sheet row numbers that hold a column-filling formula (see SPILL_FORMULA_).
@@ -974,8 +993,18 @@ function noPriceRows_(prices, rowCount, seededOn, cfg) {
 var MONEY_FORMAT = '"$"#,##0';
 var DATE_FORMAT = 'yyyy-mm-dd';
 
-// Returns { prices, dates, notes }: cells given (or, without write, needing) a format.
+// Returns { prices, dates, notes }: cells given (or, without write, needing) a format. It runs
+// last, after rows were archived, so a failure here (a protected column) becomes a note: it
+// must never cost the run its log line or its emails.
 function formatPass_(live, write) {
+  try {
+    return formatCells_(live, write);
+  } catch (err) {
+    return { prices: 0, dates: 0, notes: ['number formats could not be set (' + String((err && err.message) || err) + ')'] };
+  }
+}
+
+function formatCells_(live, write) {
   var out = { prices: 0, dates: 0, notes: [] };
   var last = live.sheet.getLastRow();
   if (last < 2) return out;
@@ -1308,6 +1337,7 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
   if (anyConfirmed) saveState_(ss, state, linksInTab);
 
   var rules = newRules_(ss, settings, table, today, tz);
+  if (rules.note) out.notes.push(rules.note);
   if (rules.unsafe) {
     out.notes.push(rules.unsafeNote);
     if (!lastNightSaid_(ss, 'too many rows look sold')) out.alarms.push(soldUnsafeAlarm_(rules.marked, table.rows.length, cfg));
@@ -1415,14 +1445,25 @@ function decideAndApply_(ss, live, tz, settings, today, state, deadline) {
 // trusted tonight, and whether the rules remove rows yet (RULES_START).
 function newRules_(ss, settings, table, today, tz) {
   var cfg = settings.cfg;
-  var start = cellDate_(settings.raw.RULES_START, tz);
+  // 1.3.0 pasted over 1.2.0, install not run yet: the old triggers already call the new code,
+  // but RULES_START is only written by install. Until then the new rules remove nothing.
+  var hasStart = Object.prototype.hasOwnProperty.call(settings.raw, 'RULES_START');
+  var waiting = !hasStart && !!text_(settings.raw.SEEDED_ON);
+  var rawStart = hasStart ? settings.raw.RULES_START : '';
+  var start = cellDate_(rawStart, tz);
+  // A RULES_START the script cannot read as a date ("tomorrow") holds the rules too.
+  var unreadable = !start && text_(rawStart) !== '';
+  var note = waiting ? 'the rules new in 1.3.0 wait for install (run install once): until then they remove no row'
+    : unreadable ? 'RULES_START "' + text_(rawStart) + '" is not a date, so the rules new in 1.3.0 remove no row; write a date (YYYY-MM-DD) or clear it'
+      : '';
   var marked = 0;
   for (var i = 0; i < table.rows.length; i++) if (isSoldPicture(table.rows[i].image, cfg)) marked++;
   var unsafe = soldPicturesUnsafe(table.rows.length, marked);
   return {
-    active: rulesActive(today, start),
+    active: !waiting && !unreadable && rulesActive(today, start),
     start: start,
-    status: 'leaves from ' + start + ' (rules new in 1.3.0)',
+    note: note,
+    status: start ? 'leaves from ' + start + ' (rules new in 1.3.0)' : 'waits (rules new in 1.3.0): ' + note,
     marked: marked,
     unsafe: unsafe,
     unsafeNote: 'too many rows look sold: ' + marked + ' of ' + table.rows.length + ' rows have a picture that matches SOLD_PICTURE_MARK, so none was removed for it',
@@ -1487,11 +1528,16 @@ function intakePass_(ss, live, tz, cfg, today, mode) {
   }
   var sheet = book.getSheetByName(cfg.INTAKE_TAB);
   if (!sheet) return fail('that workbook has no tab named "' + cfg.INTAKE_TAB + '"');
-  var headers = headerRow_(sheet);
-  var c = colMap_(headers);
-  if (!c[COL.ID] || !c[COL.URL] || !c[COL.MARKUP]) return fail('the tab "' + cfg.INTAKE_TAB + '" has no "' + HEAD.ID + '", "' + HEAD.URL + '" or "' + HEAD.MARKUP + '" heading in row 1');
-  var last = sheet.getLastRow();
-  var values = last >= 2 ? sheet.getRange(2, 1, last - 1, headers.length).getValues() : [];
+  var headers, c, values;
+  try {
+    headers = headerRow_(sheet);
+    c = colMap_(headers);
+    if (!c[COL.ID] || !c[COL.URL] || !c[COL.MARKUP]) return fail('the tab "' + cfg.INTAKE_TAB + '" has no "' + HEAD.ID + '", "' + HEAD.URL + '" or "' + HEAD.MARKUP + '" heading in row 1');
+    var last = sheet.getLastRow();
+    values = last >= 2 ? sheet.getRange(2, 1, last - 1, headers.length).getValues() : [];
+  } catch (err) {
+    return fail('the tab "' + cfg.INTAKE_TAB + '" could not be read (' + String((err && err.message) || err) + ')');
+  }
   var rows = values.map(function (v) {
     var cells = {};
     INTAKE_COLUMNS.forEach(function (name) {
@@ -1524,9 +1570,13 @@ function intakePass_(ss, live, tz, cfg, today, mode) {
   INTAKE_COLUMNS.forEach(function (name) {
     byKey[headKey_(name)] = name;
   });
+  // A column filled by one formula (in the header or a row) is left empty: a value under it
+  // would block that formula, and the column would show an error on every listing.
+  var spill = spillColumns_(live);
   var lines = found.add.map(function (a) {
     return live.headers.map(function (h, j) {
       var key = headKey_(h);
+      if (spill[j + 1]) return '';
       if (live.col[key] !== j + 1) return ''; // a second column with the same heading
       if (key === COL.FIRST) return today;
       return byKey[key] ? a.cells[byKey[key]] : '';
@@ -1606,6 +1656,7 @@ function runTidy_(ss) {
   if (!prices.fixed && !moved.moved && !formatted) return null;
   var notes = prices.notes.concat(formats.notes);
   if (rules.unsafe) notes.push(rules.unsafeNote);
+  if (rules.note) notes.push(rules.note);
   if (moved.changed) notes.push('the listings tab changed while rows were being archived; the rest wait for the next run');
   if (moved.timedOut) notes.push('time ran out while archiving; ' + moved.left.length + ' row(s) wait for the next run');
   var line = {

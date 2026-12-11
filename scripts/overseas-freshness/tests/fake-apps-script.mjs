@@ -39,6 +39,7 @@ class FakeRange {
   getNumRows() { return this.numRows; }
   getNumColumns() { return this.numCols; }
   getValues() {
+    if (this.sheet.failReads) throw new Error('Service Spreadsheets failed while accessing document'); // a test's broken workbook
     const values = Array.from({ length: this.numRows }, (_, i) =>
       Array.from({ length: this.numCols }, (_, j) => {
         const v = this.sheet.rows[this.row - 1 + i]?.[this.col - 1 + j];
@@ -62,6 +63,8 @@ class FakeRange {
       }
       const target = (this.sheet.rows[this.row - 1 + i] ??= []);
       r.forEach((v, j) => {
+        // As in Sheets: a number written into a cell formatted as Plain text is stored as text.
+        if (typeof v === 'number' && (target.numFormats?.[this.col - 1 + j] ?? this.sheet.formats[this.col + j]) === '@') v = String(v);
         target[this.col - 1 + j] = v;
         if (target.formulas) delete target.formulas[this.col - 1 + j]; // as in Sheets: a typed value replaces a formula
         this.sheet.writes.push({ row: this.row + i, col: this.col + j, value: v });
@@ -96,6 +99,7 @@ class FakeRange {
     return this.setNumberFormats(Array.from({ length: this.numRows }, () => Array(this.numCols).fill(f)), true);
   }
   setNumberFormats(grid, quiet) {
+    if (this.sheet.failFormats) throw new Error('You are trying to edit a protected cell or object.'); // a test's protected column
     if (!Array.isArray(grid) || grid.length !== this.numRows || grid.some((r) => !Array.isArray(r) || r.length !== this.numCols)) {
       throw new Error('The number of rows or columns in the formats does not match the range.');
     }
@@ -107,6 +111,7 @@ class FakeRange {
     if (!quiet) this.sheet.formatWrites.push({ row: this.row, col: this.col, numRows: this.numRows, numCols: this.numCols });
     return this;
   }
+  getNumberFormat() { return this.getNumberFormats()[0][0]; }
   getNumberFormats() {
     return Array.from({ length: this.numRows }, (_, i) =>
       Array.from({ length: this.numCols }, (_, j) => this.sheet.rows[this.row - 1 + i]?.numFormats?.[this.col - 1 + j] ?? this.sheet.formats[this.col + j] ?? DEFAULT_FORMAT));

@@ -10,7 +10,7 @@ const row = (url, firstSeen, lastChecked, markup = 4488) => ({ 'PuppyID-': '1', 
 
 test('summarise: a feed with no FirstSeen- column fails on every row', () => {
   const got = summarise([{ 'PuppyID-': '1', 'ListingURL-': DOGZ }, { 'PuppyID-': '2', 'ListingURL-': IRISH }], { today: TODAY, shelfDays: 21 });
-  assert.deepEqual(got, { rows: 2, hasColumns: false, noFirstSeen: 2, pastShelf: 0, staleChecked: 0, noPrice: 2, not88: 0, ok: false });
+  assert.deepEqual(got, { rows: 2, hasColumns: false, noFirstSeen: 2, pastShelf: 0, staleChecked: 0, noPrice: 2, not88: 0, noDollar: 0, depositBad: 0, soldPicture: 0, uncheckedOld: 0, ok: false });
 });
 
 test('summarise: rows inside the rules pass', () => {
@@ -20,7 +20,7 @@ test('summarise: rows inside the rules pass', () => {
     row(IRISH, '2026-09-01', '2026-11-25'), // checked last night
     row(IRISH, 46350, 46351), // dates as Sheets serial numbers: 2026-11-24 and 2026-11-25
   ], { today: TODAY, shelfDays: 21 });
-  assert.deepEqual(got, { rows: 4, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 0, noPrice: 0, not88: 0, ok: true });
+  assert.deepEqual(got, { rows: 4, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 0, noPrice: 0, not88: 0, noDollar: 0, depositBad: 0, soldPicture: 0, uncheckedOld: 0, ok: true });
 });
 
 test('summarise: a row more than a day past its shelf life is counted', () => {
@@ -49,7 +49,7 @@ test('summarise: the columns are found however the feed spells them', () => {
   // The feed renames the sheet's headings ("Listing URL" becomes "ListingURL-"). How it will
   // name the three new columns is not known until the script is installed.
   const rows = [{ 'Puppy ID': '1', 'Listing URL': IRISH, 'First Seen': '2026-09-01', 'Last Checked': '2026-11-25' }, { 'puppyid-': '2', 'listingurl-': IRISH, 'firstseen-': '2026-11-01', 'lastchecked-': '2026-11-10' }];
-  assert.deepEqual(summarise(rows, { today: TODAY, shelfDays: 21 }), { rows: 2, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 1, noPrice: 2, not88: 0, ok: false });
+  assert.deepEqual(summarise(rows, { today: TODAY, shelfDays: 21 }), { rows: 2, hasColumns: true, noFirstSeen: 0, pastShelf: 0, staleChecked: 1, noPrice: 2, not88: 0, noDollar: 0, depositBad: 0, soldPicture: 0, uncheckedOld: 0, ok: false });
 });
 
 test('summarise: the shelf life is a parameter', () => {
@@ -111,4 +111,62 @@ test('parseArgs reads --allow-no-price', () => {
   assert.equal(parseArgs([]).allowNoPrice, false);
   assert.equal(parseArgs(['--allow-no-price']).allowNoPrice, true);
   assert.equal(parseArgs(['--allow-no-price', '--shelf-days', '28']).shelfDays, 28);
+});
+
+// ---- 1.3.0: the $ sign, the deposit, sold pictures, the short clock --------------------------------
+
+const GUMTREE = 'https://www.gumtree.com.au/s-ad/sydney/dogs-puppies/x/1330000001';
+const SOLD_IMG = 'https://cdn.example.com/uploads/au_puppy_sold/1.jpg';
+// A feed row as readFeed builds it: values, plus the text the sheet shows in __formatted.
+const fed = (over = {}, shown = {}) => ({ 'PuppyID-': '1', 'ListingURL-': IRISH, 'FirstSeen-': '2026-11-20', 'LastChecked-': '2026-11-25', 'Price-': 3500, 'MarkUpPrice-': 7088, '50%Price-': 3500, 'ImageURL-': 'https://img.example/p.jpg', ...over, __formatted: { 'Price-': '$3,500', 'MarkUpPrice-': '$7,088', '50%Price-': '$3,500', ...shown } });
+
+test('summarise: a price shown without $ is counted', () => {
+  const got = summarise([fed(), fed({}, { 'MarkUpPrice-': '7088' }), fed({}, { 'Price-': '3500', '50%Price-': '3500' })], { today: TODAY, shelfDays: 21, deposit: 'round', uncheckedDays: 7 });
+  assert.equal(got.noDollar, 2);
+  assert.equal(got.ok, false);
+});
+
+test('summarise: deposits are checked against the rule asked for', () => {
+  const rows = [fed(), fed({ '50%Price-': 3544 }, { '50%Price-': '$3,544' }), fed({ 'MarkUpPrice-': 4588, '50%Price-': 2200 }, { 'MarkUpPrice-': '$4,588', '50%Price-': '$2,200' })];
+  assert.equal(summarise(rows, { today: TODAY, shelfDays: 21, deposit: 'round', uncheckedDays: 7 }).depositBad, 1);
+  assert.equal(summarise(rows, { today: TODAY, shelfDays: 21, deposit: 'half', uncheckedDays: 7 }).depositBad, 2);
+  assert.equal(summarise(rows, { today: TODAY, shelfDays: 21 }).depositBad, 0, 'no rule asked for, no deposit check');
+});
+
+test('summarise: rows with a sold picture are counted', () => {
+  const got = summarise([fed(), fed({ 'ImageURL-': SOLD_IMG })], { today: TODAY, shelfDays: 21, deposit: 'round', uncheckedDays: 7 });
+  assert.equal(got.soldPicture, 1);
+  assert.equal(got.ok, false);
+});
+
+test('summarise: rows on unchecked sites past the short clock are counted, with a day of grace', () => {
+  const rows = [fed({ 'ListingURL-': GUMTREE, 'FirstSeen-': '2026-11-18', 'LastChecked-': '' }), fed({ 'ListingURL-': GUMTREE, 'FirstSeen-': '2026-11-17', 'LastChecked-': '' }), fed({ 'ListingURL-': IRISH, 'FirstSeen-': '2026-11-10', 'LastChecked-': '2026-11-25' })];
+  const got = summarise(rows, { today: TODAY, shelfDays: 21, deposit: 'round', uncheckedDays: 7 });
+  assert.equal(got.uncheckedOld, 1); // 9 days; the 8-day row leaves tonight
+  assert.equal(got.ok, false);
+});
+
+test('summarise: a clean 1.3.0 feed passes', () => {
+  const got = summarise([fed(), fed({ 'ListingURL-': GUMTREE, 'FirstSeen-': '2026-11-22', 'LastChecked-': '' })], { today: TODAY, shelfDays: 21, deposit: 'round', uncheckedDays: 7 });
+  assert.equal(got.ok, true, JSON.stringify(got));
+});
+
+test('formatReport prints the four 1.3.0 counts, no link and no puppy ID', () => {
+  const opts = { today: TODAY, shelfDays: 21, deposit: 'round', uncheckedDays: 7 };
+  const text = formatReport(summarise([fed({ 'ImageURL-': SOLD_IMG }, { 'MarkUpPrice-': '7088' })], opts), opts);
+  assert.match(text, /prices shown without \$: 1/);
+  assert.match(text, /deposits that break the ROUND rule: 0/);
+  assert.match(text, /rows with a sold picture: 1/);
+  assert.match(text, /rows on unchecked sites older than 7 days: 0/);
+  assert.doesNotMatch(text, /https?:|gumtree|cdn\.example/);
+});
+
+test('parseArgs reads --deposit and --unchecked-days, with the plan defaults', () => {
+  assert.equal(parseArgs([]).deposit, 'round');
+  assert.equal(parseArgs([]).uncheckedDays, 7);
+  assert.equal(parseArgs(['--deposit', 'half']).deposit, 'half');
+  assert.equal(parseArgs(['--deposit=ROUND']).deposit, 'round');
+  assert.equal(parseArgs(['--unchecked-days', '14']).uncheckedDays, 14);
+  assert.throws(() => parseArgs(['--deposit', 'third']), /deposit/);
+  assert.throws(() => parseArgs(['--unchecked-days', '0']), /unchecked-days/);
 });

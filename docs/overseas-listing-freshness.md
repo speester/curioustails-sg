@@ -9,19 +9,24 @@ Plan and background: `D:\Claude Code\PLAN-overseas-listing-freshness.md`.
    between 05:00 and 06:00 Singapore time. The PC does not need to be on.
 2. It opens the listing links a script is allowed to open (Dogs For Sale Ireland and Doggo).
    A link that is sold, or gone on two nights in a row, has its rows moved to the `Archive` tab.
-3. Every other row has a **shelf life of 21 days**. A row nobody has confirmed for longer than
-   that is moved to the `Archive` tab.
+3. Every other row has a **shelf life**: 21 days for a link the script checks, **7 days** for a
+   link on a site no script may open (Dogz Online, Gumtree, Pets4Homes; since 1.3.0). A row
+   nobody has confirmed for longer than that is moved to the `Archive` tab.
 4. A row that leaves the sheet leaves the overseas site and every puppy website, because they
    all read this one sheet.
 5. Nothing is ever deleted outright. Every removed row sits in `Archive` with the date and the
    reason, and can be put back.
 6. **Every selling price ends in 88** (since 1.2.0). `Mark Up Price` keeps its thousands and
-   hundreds and ends in 88: 4,450 becomes 4,488, 7,000 becomes 7,088. `50% Price` is set to
-   exactly half (2,244). See "Prices and listings without a price".
+   hundreds and ends in 88: 4,450 becomes 4,488, 7,000 becomes 7,088. `50% Price` is the
+   deposit: exactly half (2,244) under `DEPOSIT` = `HALF`, half rounded down to a whole
+   hundred (2,200, balance 2,288) under `ROUND`. See "The deposit".
+   Every price shows a `$` and every birth date a date (since 1.3.0, "The $ sign").
 7. **No listing without a price** (since 1.2.0). A row with no selling price moves to
    `Archive` with reason `no-price`.
-8. Every hour a short pass (`tidy`) fixes prices, moves out rows with no price and acts on
-   `Sold` / `Gone` marks, so new rows from the daily intake are put right within the hour.
+8. Every hour a short pass (`tidy`) fixes prices and formats, moves out rows with no price and
+   rows with a "found a loving home" picture, and acts on `Sold` / `Gone` marks.
+9. With `INTAKE` on (since 1.3.0), the nightly run adds new listings from the second workbook,
+   `PupSG Market Scans`. See "New listings from the second workbook".
 
 It starts in **dry run**: it reports what it would remove and removes nothing, until you
 switch it to live.
@@ -173,7 +178,7 @@ Use it at the moment you already look at a listing, for example when a buyer ask
 
 | You pick | What happens |
 |---|---|
-| `Live` | Today's date goes into `Last Checked` for every row that shares that listing link, and the cell clears itself. The 21 days start again. It also overrules the script: for those 21 days the checker cannot archive that listing, whatever it reads on the page. |
+| `Live` | Today's date goes into `Last Checked` for every row that shares that listing link, and the cell clears itself. The shelf life starts again (21 days, or 7 on a site no script may open). It also overrules the script: for those 21 days the checker cannot archive that listing, whatever it reads on the page. |
 | `Sold` | That one row moves to `Archive` at once. Other puppies on the same listing page stay. |
 | `Gone` | Same as `Sold`, with reason `owner-gone`. Use it when the page is dead. It is per row too: on a dead litter page, mark each row. |
 
@@ -222,6 +227,115 @@ price + 3,500) stays as it is; the 88 ending is applied after it.
   counted in `ReAdded`, and the weekly email says how many came back. A steady number means the
   intake's rules (`docs/overseas-intake-rules.md`) were not pasted or not followed.
 
+## Version 1.3.0 (2026-12-11)
+
+### Update from 1.2.0 (about 3 minutes)
+
+1. Open the overseas sheet (`PupSG Enquiries`), then **Extensions > Apps Script**.
+2. Open the file named `freshness`. Select everything in it and delete it.
+3. Paste all of `scripts/overseas-freshness/paste/overseas-freshness.gs`. Its first line reads
+   `// Overseas listing freshness, version 1.3.0.`
+4. Save. In the function list choose `install` and press **Run**. If Google asks for access
+   again, approve it (only you can).
+5. Send the Execution log (or the last line of the `Freshness log` tab).
+
+### What 1.3.0 does on the day you install it
+
+- Install adds the new settings (`DEPOSIT` = `HALF`, `SOLD_PICTURE` = `ON`,
+  `SHELF_DAYS_UNCHECKED` = 7, `INTAKE` = `OFF`, ...) and changes no value you have set.
+- It writes `RULES_START` = tomorrow. Until then the sold-picture rule and the short shelf life
+  remove nothing: the rows they will remove are listed in `Freshness preview` with the status
+  "leaves from ...", and the install line in `Freshness log` says how many.
+- Within the hour every price gets its `$` and every birth date shown as a number gets a date
+  format. No value changes.
+- Deposits stay exactly half until you set `DEPOSIT` to `ROUND`.
+- From the next night: rows with a sold picture leave (all of them, outside the nightly limit);
+  rows on unchecked sites older than 7 days leave, at most 60 or a quarter of the sheet a night.
+
+### The $ sign
+
+A price is a typed number; the `$` is only the cell's number format (`"$"#,##0`). Rows written
+with no format show `7088` on the overseas site instead of `$7,088`. Every hour the script gives
+`Price`, `Mark Up Price` and `50% Price` that format wherever a number shows no currency sign,
+and gives `Date of Birth` the format `yyyy-mm-dd` where it shows a bare number such as `46279`.
+
+- A value is never changed for a format. A cell that already shows a currency (`€`, `£`) keeps
+  its format.
+- A price held as text (`'7088`) is rewritten as the number 7088 first, so it can take the `$`.
+- `Price` is the source price. Irish source prices are in euros; they get a `$` like the rest.
+- The log column `Formatted` counts the cells formatted in that run.
+
+### The deposit
+
+`DEPOSIT` chooses what goes into `50% Price` (the heading stays: 12 sites read it by name).
+
+| `DEPOSIT` | Deposit | Example, selling price 4,488 | Example, 4,588 |
+|---|---|---|---|
+| `HALF` (shipped) | exactly half | 2,244, balance 2,244 | 2,294, balance 2,294 |
+| `ROUND` | half, rounded **down** to a whole hundred (owner, 2026-12-11) | 2,200, balance 2,288 | 2,200, balance 2,388 |
+
+With `ROUND` the deposit is always a round hundred and the balance always ends in 88.
+**Set `ROUND` only after the websites stop saying "50% deposit"**: until then every card prints
+"50% deposit to reserve" in front of this number.
+
+- A typed deposit is rewritten within the hour.
+- A deposit that is a formula in its row (`=J2/2`) is wrapped under `ROUND`:
+  `=IFERROR(FLOOR((J2/2),100),"")`. Under `HALF` it is left alone. Switching back from `ROUND`
+  to `HALF` leaves a wrapped formula wrapped: unwrap it by hand.
+- A deposit column filled by one formula (an `ARRAYFORMULA`) cannot be changed cell by cell.
+  The log says so. Change that formula yourself:
+  `=ARRAYFORMULA(IF(J2:J="",,FLOOR(J2:J/2,100)))`.
+
+### Sold pictures
+
+When a listing sells, its `Image URL` is replaced by a "FOUND A LOVING HOME" picture. Every
+such picture's address contains `/au_puppy_sold/` (`SOLD_PICTURE_MARK`). With `SOLD_PICTURE` =
+`ON`, a row with that picture moves to `Archive` with reason `sold-picture`, within the hour,
+outside the nightly limit. No web page is opened for it.
+
+If more than half the rows match the mark, that looks like a mark typed wrong: no row is
+removed for its picture and you get one email, "too many rows look sold". Set `SOLD_PICTURE`
+to `OFF`, or clear `SOLD_PICTURE_MARK`, to switch the rule off.
+
+### Two clocks
+
+| Listing link | Shelf life |
+|---|---|
+| Dogs For Sale Ireland, Doggo (the script opens the link every night) | `SHELF_DAYS`, 21 days |
+| Dogz Online, Gumtree, Pets4Homes, RightPaw, any other site, no link | `SHELF_DAYS_UNCHECKED`, 7 days |
+
+The clock runs from `First Seen`, or from `Last Checked` when that is later. Picking `Live` in
+a row's `Check` cell stamps today in `Last Checked`, so the row gets its whole shelf life again.
+The script never opens the sites in the second row; what keeps their listings honest is the
+sold picture, the 7-day clock and your `Gone` mark.
+
+### New listings from the second workbook
+
+Since about 6 December 2026 new listings arrive in `PupSG Market Scans`, tab
+`AU Puppy Listings`, and no website reads that workbook. With `INTAKE` on, the nightly run
+reads that tab (it never writes to it) and adds to the listings tab every listing that:
+
+- has a `Puppy ID` that is not in the listings tab or in `Archive` (a row with no `Puppy ID`
+  is matched by its link);
+- has a link, and that link was not archived as sold or gone;
+- has a `Mark Up Price` of at least 1,000;
+- has no "found a loving home" picture.
+
+Each added row gets the selling price ending in 88, the deposit of the `DEPOSIT` rule, the `$`
+and `First Seen` = that night. At most `INTAKE_MAX` (40) a night, the first ones in that tab's
+order. The log column `Added` counts them.
+
+| `INTAKE` | What happens |
+|---|---|
+| `OFF` (shipped) | The second workbook is not opened. |
+| `PREVIEW` | The listings that would be added are listed in `Freshness preview` as `would-add`. Nothing is added. |
+| `ON` | They are added (in `LIVE` mode; in `DRY-RUN` they are only listed). |
+
+To switch it on: type the second workbook's link into `INTAKE_WORKBOOK` and `PREVIEW` into
+`INTAKE`. The next morning read `Freshness preview`; if the list looks right, set `ON`. If the
+workbook or its tab cannot be read, the nightly log line says why and the run carries on; after
+three such nights you get one email.
+
 ## Settings (`Freshness settings` tab)
 
 | Setting | Value | Meaning |
@@ -232,12 +346,21 @@ price + 3,500) stays as it is; the 88 ending is applied after it.
 | `SHELF_DAYS` | `21` | Days a row may stay with nobody confirming it (7 to 90). |
 | `DAILY_BUDGET` | `60` | Links checked per night, longest-unchecked first. With more links than this it becomes a rotation: 60 a night covers 420 links a week. |
 | `BACKLOG` | `STAGGER` | How rows already there at install were dated. Read once, at install. |
-| `PRICE_88` | `ON` | Every selling price ends in 88 and `50% Price` is half of it. |
+| `PRICE_88` | `ON` | Every selling price ends in 88 and `50% Price` is set by `DEPOSIT`. |
 | | `OFF` | Prices are left as typed. |
 | `NO_PRICE` | `ALL` | Every row with no selling price moves to `Archive` (owner decision, 2026-12-06). |
 | | `NEW` | Only rows added after install; rows already there stay. |
 | | `OFF` | Rows with no price stay. |
-| `LIVE_TAB_ID`, `SEEDED_ON` | | Filled in by the script. Leave them. To change the tab use the menu, not `LIVE_TAB_ID`. |
+| `DEPOSIT` | `HALF` | `50% Price` is exactly half the selling price. |
+| | `ROUND` | Half, rounded down to a whole hundred; the balance ends in 88. |
+| `SOLD_PICTURE` | `ON` | A row with a "found a loving home" picture moves to `Archive`. `OFF` keeps it. |
+| `SOLD_PICTURE_MARK` | `/au_puppy_sold/` | What such a picture's address contains. Empty switches the rule off. |
+| `SHELF_DAYS_UNCHECKED` | `7` | Shelf life on sites no script may open (3 to 90). |
+| `INTAKE` | `OFF` | `OFF`, `PREVIEW` or `ON`: see "New listings from the second workbook". |
+| `INTAKE_WORKBOOK` | | The second workbook's link. Typed by you; never in code or a document. |
+| `INTAKE_TAB` | `AU Puppy Listings` | Its tab that holds new listings. |
+| `INTAKE_MAX` | `40` | Listings added per night (1 to 200). |
+| `LIVE_TAB_ID`, `SEEDED_ON`, `RULES_START` | | Filled in by the script. Leave them. To change the tab use the menu, not `LIVE_TAB_ID`. |
 
 A value the script cannot read falls back to the safe choice, and the nightly log line says so.
 
@@ -258,6 +381,8 @@ A value the script cannot read falls back to the safe choice, and the nightly lo
 | first night's result | Once, after the first run | Read it; it is the dry-run list. |
 | weekly summary | Mondays, 08:00 to 09:00 | Nothing, unless a number looks wrong. |
 | … has refused the check 3 nights running | A checkable site blocks the script | Nothing. Its rows now rely on the shelf life. |
+| too many rows look sold | More than half the rows match `SOLD_PICTURE_MARK` | Check that setting; nothing was removed for it. |
+| new listings could not be read, 3 nights running | `INTAKE` is on and the second workbook or its tab cannot be read | Check `INTAKE_WORKBOOK` and `INTAKE_TAB`, or set `INTAKE` to `OFF`. |
 | … looks down, 3 nights running | Most live links on one site vanished together | Open one or two by hand. Mark them `Gone` if they are. |
 | more removals than the nightly limit | More dead or sold links than the limit at once, or (from a month after install) any row held back by the limit | Glance at `Freshness preview`. If it looks wrong, set `MODE` to `DRY-RUN`. |
 | … rows were marked Sold or Gone at once | Over 10 marks in one edit | If it was a slip, clear those cells. Nothing was removed. |
@@ -335,7 +460,7 @@ The automation that adds new listings every day was built before these columns e
 
 The strongest improvement available is also one line in the intake's instructions: "when a
 listing already in the sheet is still on its source site, set its `Check` cell to `Live`".
-Rows it keeps seeing then never expire, and rows it stops seeing leave after 21 days.
+Rows it keeps seeing then never expire, and rows it stops seeing leave after their shelf life (21 or 7 days).
 
 The paste-ready rules for the intake (no price no listing, the 88 ending, no re-adding,
 confirm what it sees) are in `docs/overseas-intake-rules.md` (2026-12-06).
@@ -344,7 +469,7 @@ confirm what it sees) are in `docs/overseas-intake-rules.md` (2026-12-06).
 
 - The script cannot tell that one puppy of a litter is sold while the litter page is still up.
   Mark that row `Sold` yourself.
-- A listing on a blocked site can be dead for up to 21 days before it leaves, unless someone
+- A listing on a blocked site can be dead for up to 7 days (21 before 1.3.0) before it leaves, unless someone
   marks it. That is the price of not checking those sites.
 - An Irish ad counts as sold when the word "sold" stands alone in its title or web address,
   the same rule the imports pipeline uses. An ad titled "2 sold, 3 left" is read as sold.
@@ -428,6 +553,17 @@ still counted but no longer fail the check.
 (`pricePass_`, `setPrice_`). Price cells are written one cell at a time, never as a column, so
 no formula elsewhere in the column is flattened. `tidy()` must stay free of web requests and
 of shelf-life decisions; the tests pin both.
+
+**1.3.0.** `Core.gs`: `depositFor`, `wrapDepositFormula`, `needsMoneyFormat`,
+`needsDateFormat`, `isSoldPicture`, `soldPicturesUnsafe`, `shelfDaysFor`, `rulesActive`,
+`intakeCandidates`. `Main.gs`: `formatPass_` (one `setNumberFormats` call per column, values
+never written), the deposit switch in `pricePass_`, `newRules_` (sold pictures and
+`RULES_START`), `pendingNewRules_` (install report), `intakePass_` (opens the second workbook
+by `INTAKE_WORKBOOK`, reads only). Tests: `tests/core-130.test.mjs`, `tests/sheet-130.test.mjs`.
+`report.mjs` adds four counts: prices shown without `$` (from the feed's `formattedValue`),
+deposits that break the rule (`--deposit round|half`, default `round`; use `half` while the
+sheet's `DEPOSIT` is `HALF`), rows with a sold picture, and rows on unchecked sites older than
+`--unchecked-days` (default 7).
 
 After any change to `gas/*.gs`: run the tests, run the build, commit the built file, and have
 the owner paste it over the contents of the `freshness` file only (never another file in the

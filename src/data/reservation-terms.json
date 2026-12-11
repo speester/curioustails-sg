@@ -1,7 +1,7 @@
 {
-  "_comment": "Final reservation terms, approved by the owners on 2026-11-22 without counsel review (owner decision: no lawyer). Version 2 (2026-12-08, owner decision): the balance is due when we collect the puppy from the breeder, not before the flight. Edit this file directly. It was first generated from reports/imported-puppy-legal-redline-2026-11-11.md by reports/k136-tools/extract-terms.mjs; that redline is now historical, so never re-extract it over this file. Bump version and effective when the wording changes.",
-  "version": "2",
-  "effective": "8 December 2026",
+  "_comment": "Final reservation terms, approved by the owners on 2026-11-22 without counsel review (owner decision: no lawyer). Version 2 (2026-12-08, owner decision): the balance is due when we collect the puppy from the breeder, not before the flight. Version 3 (2026-12-11, owner decision): the deposit is half the price rounded down to a whole S$100, so the balance ends in 88. Edit this file directly. It was first generated from reports/imported-puppy-legal-redline-2026-11-11.md by reports/k136-tools/extract-terms.mjs; that redline is now historical, so never re-extract it over this file. Bump version and effective when the wording changes.",
+  "version": "3",
+  "effective": "12 December 2026",
   "status": "final",
   "parts": [
     {
@@ -31,8 +31,8 @@
         {
           "heading": "A4. Deposit and balance",
           "paras": [
-            "4.1 To reserve, you pay a deposit of 50% of the price by PayNow or bank transfer, after we have confirmed availability. We send your written reservation confirmation within 1 business day of receiving the deposit. We pay the breeder only after your deposit has cleared.",
-            "4.2 The remaining 50% (the balance) is due when we collect your puppy from the breeder. Before that, we send you written confirmation of the collection date and copies of the puppy's vaccination, worming and microchip records.",
+            "4.1 To reserve, you pay a deposit of about half the price: half the price rounded down to a whole S$100. The exact deposit is shown on the listing and in your written reservation confirmation. You pay it by PayNow or bank transfer, after we have confirmed availability. We send your written reservation confirmation within 1 business day of receiving the deposit. We pay the breeder only after your deposit has cleared.",
+            "4.2 The rest of the price (the balance) is due when we collect your puppy from the breeder. Before that, we send you written confirmation of the collection date and copies of the puppy's vaccination, worming and microchip records.",
             "4.3 If the balance is not paid within 7 days after we send that confirmation, we will remind you in writing. If it is still unpaid 3 business days after the reminder, we may cancel the reservation, and clause 5.3 applies as if you had cancelled."
           ]
         },

@@ -1,7 +1,7 @@
 // K-136: the Australian reservations on the imports instrument.
 //
 // The 40 AU listings in src/data/overseas-puppies.json (npm run sync:overseas)
-// were live reservation cards taking 50% deposits with no written terms. This
+// were live reservation cards taking deposits with no written terms. This
 // module brings each one onto the same instrument as the Irish imports:
 //   - the same public record shape (scripts/imports/public-schema.json, origin
 //     "AU", ref CT-AU-XXXXXX, id imp-<10 hex> from the same HMAC as Ireland);

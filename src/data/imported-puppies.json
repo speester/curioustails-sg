@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-10T22:15:04.592Z",
+  "syncedAt": "2026-12-11T22:15:06.926Z",
   "schema": 1,
   "pups": [
     {
@@ -45,7 +45,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-11-18T14:38:23.425Z",
-      "updatedAt": "2026-12-10T22:15:04.592Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
       "sourceHash": "7ec9239fff3783c7152afc86a01928eef8d61a64efe64a691d63c3ad9f5578ab",
       "hdbApproved": null,
       "eligibleSG": true,
@@ -97,7 +97,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-11-20T22:15:02.839Z",
-      "updatedAt": "2026-12-10T22:15:04.592Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
       "sourceHash": "4a63e791f074024eaaa7a042d2f61ccf635e5860db11e7a59a9a7170478bd507",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -148,7 +148,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-11-21T22:16:10.141Z",
-      "updatedAt": "2026-12-10T22:15:04.592Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
       "sourceHash": "db86bcbbafa7ceb030aeeafd7c3980111efd37387d9e20c9eeef50db5dbc3893",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -197,7 +197,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-11-26T22:15:08.475Z",
-      "updatedAt": "2026-12-10T22:15:04.592Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
       "sourceHash": "c33fecbebe6015ae07355a468f580e56ac1adbc171e495d79dd92561cf440793",
       "hdbApproved": null,
       "eligibleSG": true,
@@ -249,7 +249,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-12-05T22:15:01.599Z",
-      "updatedAt": "2026-12-10T22:15:04.592Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
       "sourceHash": "f354687aa332d37ad961499e2589a25a15f156d6ea2896882537e7735b9d161d",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -263,8 +263,8 @@
       "crossLabel": null,
       "name": null,
       "sex": {
-        "male": 0,
-        "female": 3
+        "male": 2,
+        "female": 2
       },
       "colours": [
         "Silver / Grey",
@@ -272,10 +272,10 @@
       ],
       "dob": "2026-10-03",
       "age": "9 weeks",
-      "priceSGD": 5188,
+      "priceSGD": 5088,
       "depositPct": 50,
-      "depositSGD": 2594,
-      "balanceSGD": 2594,
+      "depositSGD": 2544,
+      "balanceSGD": 2544,
       "balanceDue": "before-flight",
       "arrivalEstimate": "2027-01",
       "arrivalBasis": "dob",
@@ -295,14 +295,66 @@
         "imp-9e8e3807bf-3.webp"
       ],
       "photoAlt": [
-        "silver / grey Miniature Dachshund puppy, female, 9 weeks",
-        "silver / grey Miniature Dachshund puppy, female, 9 weeks",
-        "silver / grey Miniature Dachshund puppy, female, 9 weeks"
+        "silver / grey Miniature Dachshund puppy, male and female, 9 weeks",
+        "silver / grey Miniature Dachshund puppy, male and female, 9 weeks",
+        "silver / grey Miniature Dachshund puppy, male and female, 9 weeks"
       ],
       "status": "published",
       "publishedAt": "2026-12-08T22:15:04.891Z",
-      "updatedAt": "2026-12-10T22:15:04.592Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
       "sourceHash": "9e8e3807bf74c24ebe9e273d6039affe7e3d6ab2499f168981a899db4c674617",
+      "hdbApproved": true,
+      "eligibleSG": true,
+      "specified": false
+    },
+    {
+      "id": "imp-42f06b7c47",
+      "ref": "CT-IE-42F06B",
+      "breed": "mini-dachshund",
+      "breedLabel": "Miniature Dachshund",
+      "crossLabel": null,
+      "name": null,
+      "sex": {
+        "male": 1,
+        "female": 1
+      },
+      "colours": [
+        "Black / Tan",
+        "Brown / Tan"
+      ],
+      "dob": "2026-09-24",
+      "age": "11 weeks",
+      "priceSGD": 4888,
+      "depositPct": 50,
+      "depositSGD": 2444,
+      "balanceSGD": 2444,
+      "balanceDue": "before-flight",
+      "arrivalEstimate": "2026-12",
+      "arrivalBasis": "dob",
+      "imported": true,
+      "origin": "IE",
+      "reservation": true,
+      "perks": [
+        "starter-kit",
+        "home-delivery-setup",
+        "training-lesson",
+        "whatsapp-support",
+        "five-day-promise-from-arrival"
+      ],
+      "photos": [
+        "imp-42f06b7c47-1.webp",
+        "imp-42f06b7c47-2.webp",
+        "imp-42f06b7c47-3.webp"
+      ],
+      "photoAlt": [
+        "black / tan Miniature Dachshund puppy, male and female, 11 weeks",
+        "black / tan Miniature Dachshund puppy, male and female, 11 weeks",
+        "black / tan Miniature Dachshund puppy, male and female, 11 weeks"
+      ],
+      "status": "published",
+      "publishedAt": "2026-12-11T22:15:06.926Z",
+      "updatedAt": "2026-12-11T22:15:06.926Z",
+      "sourceHash": "42f06b7c47521c1dc03a34e772459585d9bc918cabc4c0b0fa1866e58e4eece7",
       "hdbApproved": true,
       "eligibleSG": true,
       "specified": false

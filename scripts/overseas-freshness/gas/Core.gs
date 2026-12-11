@@ -28,7 +28,15 @@ var FRESHNESS_DEFAULTS = {
   HARD_STOP_SECONDS: 320,    // stop archiving after this long (Apps Script ends a run at 360)
   PRICE_88: 'ON',            // ON = selling prices are rewritten to end in 88. OFF = prices are left alone.
   NO_PRICE: 'ALL',           // ALL = every row with no selling price is archived. NEW = only rows added after install. OFF = none.
-  PRICE_MIN: 1000            // a selling price below this is a typing slip: kept, reported, never rewritten
+  PRICE_MIN: 1000,           // a selling price below this is a typing slip: kept, reported, never rewritten
+  DEPOSIT: 'HALF',           // HALF = 50% Price is exactly half (as 1.2.0). ROUND = half rounded down to a whole hundred (owner, 2026-12-11).
+  SOLD_PICTURE: 'ON',        // ON = a row whose picture is a "found a loving home" picture is archived. OFF = kept.
+  SOLD_PICTURE_MARK: '/au_puppy_sold/', // what such a picture's address contains
+  SHELF_DAYS_UNCHECKED: 7,   // days a row may stay when no script may open its link (3 to 90)
+  INTAKE: 'OFF',             // OFF = the second workbook is not read. PREVIEW = new listings there are listed. ON = they are added.
+  INTAKE_WORKBOOK: '',       // the second workbook's link, typed into the settings tab by the owner, never in code
+  INTAKE_TAB: 'AU Puppy Listings', // the tab of that workbook that holds new listings
+  INTAKE_MAX: 40             // listings added per night (1 to 200)
 };
 
 // ---- dates ------------------------------------------------------------------------------
@@ -416,9 +424,26 @@ function shelfBase(row) {
   return last && last > first ? last : first;
 }
 
+// Days a row may stay with nobody confirming it. A link a script may open is looked at every
+// night, so it keeps SHELF_DAYS. A link no script may open (or no link) has nothing but the
+// clock, so it gets the shorter SHELF_DAYS_UNCHECKED (owner, 2026-12-11).
+function shelfDaysFor(url, cfg) {
+  return classifyUrl(url, cfg) === 'check' ? cfg.SHELF_DAYS : cfg.SHELF_DAYS_UNCHECKED;
+}
+
+// Do the rules added in 1.3.0 remove rows yet? rulesStart = RULES_START ('' = always).
+// On install day of an upgrade they only list what would leave, so nothing leaves by surprise.
+function rulesActive(today, rulesStart) {
+  var start = parseSheetDate(rulesStart);
+  if (!start) return true;
+  return String(today) >= start;
+}
+
 // What to do with one row tonight. row = { url, firstSeen, lastChecked, check };
 // urlState is the per-link memory of its listing page (undefined when never checked).
-function rowAction(row, urlState, today, cfg) {
+// active = rulesActive(...): false keeps the shorter clock to "would-expire" (the old
+// SHELF_DAYS rule still removes). Left out, the rules are active.
+function rowAction(row, urlState, today, cfg, active) {
   var check = String(row.check === null || row.check === undefined ? '' : row.check).trim().toLowerCase();
   var lastChecked = row.lastChecked === null || row.lastChecked === undefined ? '' : row.lastChecked;
   if (check === 'sold') return { action: 'archive', reason: 'owner-sold', lastChecked: lastChecked };
@@ -439,11 +464,31 @@ function rowAction(row, urlState, today, cfg) {
   // Something is written in Last Checked but it is not a date we can read (typed by hand,
   // perhaps). It may well be recent, so the row never expires on it.
   if (String(lastChecked).trim() && !parseSheetDate(lastChecked)) return { action: 'keep', reason: 'unreadable-last-checked', lastChecked: lastChecked };
-  if (daysBetween(base, today) > cfg.SHELF_DAYS) return { action: 'archive', reason: 'expired-unverified', lastChecked: lastChecked };
+  var age = daysBetween(base, today);
+  var limit = active === false ? cfg.SHELF_DAYS : shelfDaysFor(row.url, cfg);
+  if (age > limit) return { action: 'archive', reason: 'expired-unverified', lastChecked: lastChecked };
+  if (active === false && age > shelfDaysFor(row.url, cfg)) return { action: 'keep', reason: 'would-expire', lastChecked: lastChecked };
   return { action: 'keep', reason: 'within-shelf-life', lastChecked: lastChecked };
 }
 
-var ARCHIVE_ORDER_ = { 'owner-sold': 0, 'owner-gone': 0, 'no-price': 1, 'source-sold': 1, 'source-gone': 2, 'expired-unverified': 3 };
+var ARCHIVE_ORDER_ = { 'owner-sold': 0, 'owner-gone': 0, 'no-price': 1, 'sold-picture': 1, 'source-sold': 1, 'source-gone': 2, 'expired-unverified': 3 };
+
+// ---- sold pictures ----------------------------------------------------------------------------
+//
+// Rows whose picture is the sheet's own "FOUND A LOVING HOME" image are sold. No web request.
+
+function isSoldPicture(imageUrl, cfg) {
+  if (cfg.SOLD_PICTURE !== 'ON') return false;
+  var mark = String(cfg.SOLD_PICTURE_MARK === null || cfg.SOLD_PICTURE_MARK === undefined ? '' : cfg.SOLD_PICTURE_MARK).trim().toLowerCase();
+  if (!mark) return false;
+  return String(imageUrl === null || imageUrl === undefined ? '' : imageUrl).toLowerCase().indexOf(mark) !== -1;
+}
+
+// rows = rows in the tab, marked = rows with a sold picture. More than half looks like a mark
+// typed wrong (say "/upload/"): the caller archives none and raises one alarm.
+function soldPicturesUnsafe(rows, marked) {
+  return rows > 0 && marked * 2 > rows;
+}
 
 // Archive candidates in the order they should go when a cap applies: what the source said
 // first, then the rows nobody has confirmed for longest. items = [{ reason, base, ... }].
@@ -519,8 +564,89 @@ function priceAction(row, cfg) {
   if (markup < cfg.PRICE_MIN) return { kind: 'odd', markup: markup, half: half };
   if (cfg.PRICE_88 === 'OFF') return { kind: 'ok', markup: markup, half: half };
   var want = priceTo88(markup);
-  var wantHalf = want / 2;
-  return { kind: want === markup && half === wantHalf ? 'ok' : 'fix', markup: want, half: wantHalf };
+  var wantHalf = cfg.DEPOSIT === 'ROUND' ? depositFor(want) : want / 2;
+  // A price held as text ("7088", "$7,088") is rewritten as the number, so the cell can show
+  // the $ format like every other price.
+  var typed = typeof row.markup === 'number' && typeof row.half === 'number';
+  return { kind: want === markup && half === wantHalf && typed ? 'ok' : 'fix', markup: want, half: wantHalf };
+}
+
+// The deposit under DEPOSIT=ROUND (owner, 2026-12-11): half the selling price rounded down to
+// a whole hundred. For a price ending in 88 the balance then ends in 88 as well:
+// 4488 -> 2200 (balance 2288), 4588 -> 2200 (balance 2388).
+function depositFor(price) {
+  return Math.floor(Number(price) / 200) * 100;
+}
+
+var WRAPPED_DEPOSIT_ = /^=IFERROR\(FLOOR\(\(([\s\S]*)\),100\),""\)$/i;
+
+// A per-row deposit formula made to round down to a hundred, keeping the formula alive:
+// '=J2/2' -> '=IFERROR(FLOOR((J2/2),100),"")'. Already wrapped: unchanged.
+function wrapDepositFormula(formula) {
+  var f = String(formula === null || formula === undefined ? '' : formula).trim();
+  if (WRAPPED_DEPOSIT_.test(f)) return f;
+  return '=IFERROR(FLOOR((' + f.replace(/^=/, '') + '),100),"")';
+}
+
+// ---- number formats ----------------------------------------------------------------------------
+//
+// A price or a date is a typed number; how it shows is only the cell's number format. These
+// say which cells show a bare number. No value is ever changed for a format.
+
+// A number in a price column whose format shows no currency sign gets "$"#,##0.
+function needsMoneyFormat(value, format) {
+  if (typeof value !== 'number' || !isFinite(value)) return false;
+  return !/[$€£¥]/.test(String(format === null || format === undefined ? '' : format));
+}
+
+// A Sheets date serial number whose format is not a date format gets yyyy-mm-dd.
+function needsDateFormat(value, format) {
+  if (typeof value !== 'number' || !isFinite(value) || value < 20000 || value > 80000) return false;
+  return !/[dy]/i.test(String(format === null || format === undefined ? '' : format));
+}
+
+// ---- intake of new listings from the second workbook -----------------------------------------
+//
+// rows: [{ id, url, markup, image, cells: { heading: value } }] from the second workbook, in
+// sheet order. known: { ids, links, archivedLinks } as sets ({ key: true }) from the listings
+// tab and the Archive. Returns { add: [{ id, url, cells }], skipped: [{ id, url, why }] }.
+// No web request.
+var INTAKE_COLUMNS = ['Puppy ID', 'Breed', 'Age', 'Date of Birth', 'Gender', 'Price', 'Image URL', 'Listing URL', 'Website', 'Mark Up Price', '50% Price', 'Notes', 'Button', 'Origin'];
+
+function intakeCandidates(rows, known, cfg) {
+  var add = [];
+  var skipped = [];
+  var seen = {};
+  var has = function (set, key) {
+    return !!(set && key && Object.prototype.hasOwnProperty.call(set, key));
+  };
+  for (var i = 0; i < (rows ? rows.length : 0); i++) {
+    var r = rows[i];
+    var id = String(r.id === null || r.id === undefined ? '' : r.id).trim();
+    var url = String(r.url === null || r.url === undefined ? '' : r.url).trim();
+    var skip = function (why) {
+      skipped.push({ id: id, url: url, why: why });
+    };
+    if (id ? has(known.ids, id) || has(seen, id) : has(known.links, url)) { skip('known'); continue; }
+    if (!url) { skip('no-link'); continue; }
+    // A listing page archived as sold or gone does not come back under a new id.
+    if (has(known.archivedLinks, url)) { skip('archived'); continue; }
+    var markup = readPrice(r.markup);
+    if (markup === null || markup < cfg.PRICE_MIN) { skip('no-price'); continue; }
+    if (isSoldPicture(r.image, cfg)) { skip('sold-picture'); continue; }
+    if (add.length >= cfg.INTAKE_MAX) { skip('over-limit'); continue; }
+    if (id) seen[id] = true;
+    var price = cfg.PRICE_88 === 'OFF' ? markup : priceTo88(markup);
+    var cells = {};
+    for (var c = 0; c < INTAKE_COLUMNS.length; c++) {
+      var v = r.cells ? r.cells[INTAKE_COLUMNS[c]] : '';
+      cells[INTAKE_COLUMNS[c]] = v === null || v === undefined ? '' : v;
+    }
+    cells['Mark Up Price'] = price;
+    cells['50% Price'] = cfg.DEPOSIT === 'ROUND' ? depositFor(price) : price / 2;
+    add.push({ id: id, url: url, cells: cells });
+  }
+  return { add: add, skipped: skipped };
 }
 
 // Is there a source price, read generously? 'AUD 2,500' or '2500 each' are not one plain amount,
@@ -577,6 +703,10 @@ function intSetting_(raw, key, min, max, fallback, notes) {
   return n;
 }
 
+function textSetting_(value) {
+  return String(value === null || value === undefined ? '' : value).trim();
+}
+
 // pairs: [[name, value], ...] from the settings tab. Anything unreadable falls back to the
 // built-in value, and an unreadable MODE falls back to DRY-RUN (the one that removes nothing).
 function readSettings(pairs, defaults) {
@@ -603,5 +733,14 @@ function readSettings(pairs, defaults) {
   }
   cfg.PRICE_88 = choiceSetting_(raw, 'PRICE_88', ['ON', 'OFF'], defaults.PRICE_88, notes);
   cfg.NO_PRICE = choiceSetting_(raw, 'NO_PRICE', ['ALL', 'NEW', 'OFF'], defaults.NO_PRICE, notes);
+  cfg.DEPOSIT = choiceSetting_(raw, 'DEPOSIT', ['HALF', 'ROUND'], defaults.DEPOSIT, notes);
+  cfg.SOLD_PICTURE = choiceSetting_(raw, 'SOLD_PICTURE', ['ON', 'OFF'], defaults.SOLD_PICTURE, notes);
+  // A cleared mark is a choice (the rule matches nothing), so it is not replaced by the default.
+  if (Object.prototype.hasOwnProperty.call(raw, 'SOLD_PICTURE_MARK')) cfg.SOLD_PICTURE_MARK = textSetting_(raw.SOLD_PICTURE_MARK);
+  cfg.SHELF_DAYS_UNCHECKED = intSetting_(raw, 'SHELF_DAYS_UNCHECKED', 3, 90, defaults.SHELF_DAYS_UNCHECKED, notes);
+  cfg.INTAKE = choiceSetting_(raw, 'INTAKE', ['OFF', 'PREVIEW', 'ON'], defaults.INTAKE, notes);
+  if (Object.prototype.hasOwnProperty.call(raw, 'INTAKE_WORKBOOK')) cfg.INTAKE_WORKBOOK = textSetting_(raw.INTAKE_WORKBOOK);
+  if (Object.prototype.hasOwnProperty.call(raw, 'INTAKE_TAB')) cfg.INTAKE_TAB = textSetting_(raw.INTAKE_TAB) || defaults.INTAKE_TAB;
+  cfg.INTAKE_MAX = intSetting_(raw, 'INTAKE_MAX', 1, 200, defaults.INTAKE_MAX, notes);
   return { mode: mode, cfg: cfg, notes: notes };
 }

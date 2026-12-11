@@ -446,10 +446,11 @@ test('rowAction: strikes recorded for a link that may no longer be fetched are i
   assert.equal(core.rowAction(row({ url: DOGZ }), state({ strikes: 5, lastVerdict: 'gone', lastBad: 'gone' }), TODAY, cfg()).action, 'keep');
 });
 
+// A link a script may open keeps SHELF_DAYS (1.3.0: other links get SHELF_DAYS_UNCHECKED, see core-130).
 test('rowAction: a row nobody confirmed for more than the shelf life expires', () => {
-  assert.deepEqual(plain(core.rowAction(row({ firstSeen: '2026-11-04' }), undefined, TODAY, cfg())), { action: 'archive', reason: 'expired-unverified', lastChecked: '' }); // 22 days
-  assert.equal(core.rowAction(row({ firstSeen: '2026-11-05' }), undefined, TODAY, cfg()).action, 'keep'); // exactly 21
-  assert.equal(core.rowAction(row({ firstSeen: '2026-11-11' }), undefined, TODAY, cfg({ SHELF_DAYS: 14 })).action, 'archive'); // 15 days
+  assert.deepEqual(plain(core.rowAction(row({ url: IRISH, firstSeen: '2026-11-04' }), undefined, TODAY, cfg())), { action: 'archive', reason: 'expired-unverified', lastChecked: '' }); // 22 days
+  assert.equal(core.rowAction(row({ url: IRISH, firstSeen: '2026-11-05' }), undefined, TODAY, cfg()).action, 'keep'); // exactly 21
+  assert.equal(core.rowAction(row({ url: IRISH, firstSeen: '2026-11-11' }), undefined, TODAY, cfg({ SHELF_DAYS: 14 })).action, 'archive'); // 15 days
 });
 
 test('rowAction: the later of first-seen and last-checked starts the clock', () => {

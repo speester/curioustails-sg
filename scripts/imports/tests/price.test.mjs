@@ -1,14 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computePrice, endIn88 } from '../lib/price.mjs';
+import { computePrice, endIn88, depositFor } from '../lib/price.mjs';
 
 test('endIn88 keeps the thousands and hundreds and ends the price in 88 (owner, 2026-12-06)', () => {
   for (const [from, to] of [[4450, 4488], [4350, 4388], [8000, 8088], [4490, 4488], [4488, 4488]]) assert.equal(endIn88(from), to, String(from));
 });
 
-test('€500 gives 4588 / 2294 / 2294', () => {
+test('depositFor is half the price rounded down to a whole S$100 (owner D1 = B, 2026-12-11)', () => {
+  for (const [price, dep] of [[4488, 2200], [4388, 2100], [4588, 2200], [7088, 3500], [7588, 3700], [11588, 5700], [1088, 500]]) {
+    assert.equal(depositFor(price), dep, String(price));
+    assert.equal((price - dep) % 100, 88, String(price));
+  }
+});
+
+test('€500 gives 4588 / 2200 / 2388', () => {
   const p = computePrice({ priceRaw: '€500' });
-  assert.deepEqual([p.priceSGD, p.depositSGD, p.balanceSGD], [4588, 2294, 2294]);
+  assert.deepEqual([p.priceSGD, p.depositSGD, p.balanceSGD], [4588, 2200, 2388]);
   assert.deepEqual(p.review, []);
 });
 
@@ -46,11 +53,13 @@ test('margin is S$4,000 then the 88 ending, no FX', () => {
   for (const [n, sgd] of [[150, 4188], [777, 4788], [4000, 8088]]) assert.equal(computePrice({ priceRaw: n, currency: 'EUR' }).priceSGD, sgd, String(n));
 });
 
-test('the deposit is exactly half and deposit + balance is the price', () => {
+test('the deposit is a round hundred, the balance ends in 88, and deposit + balance is the price', () => {
   for (const n of [150, 500, 690, 777, 1200, 4000]) {
     const p = computePrice({ priceRaw: n, currency: 'EUR' });
     assert.equal(p.priceSGD % 100, 88);
-    assert.equal(p.depositSGD * 2, p.priceSGD);
+    assert.equal(p.depositSGD, depositFor(p.priceSGD));
+    assert.equal(p.depositSGD % 100, 0);
+    assert.equal(p.balanceSGD % 100, 88);
     assert.equal(p.depositSGD + p.balanceSGD, p.priceSGD);
   }
 });

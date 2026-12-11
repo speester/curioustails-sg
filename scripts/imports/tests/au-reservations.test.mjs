@@ -152,3 +152,19 @@ test('stale sheet data is flagged (owner-waivable G14), and ids are stable per l
     assert.ok(out.failures.some((f) => f.gate === 'G14' && /42 days/.test(f.detail)));
   } finally { cleanup(store.dir); }
 });
+
+test('G3 passes a round-hundred deposit (owner D1 = B) or an exact half, and fails anything else as deposit-not-by-rule', () => {
+  const store = tempStore();
+  try {
+    const identity = auIds(store.secret(), '1001');
+    const g3 = (price, deposit) => evaluateAu({
+      breed: 'golden-retriever', row: { ...LEGACY.breeds['golden-retriever'][0], price, deposit }, syncedAt: SYNCED,
+      identity, hasPhoto: true, now: NOW,
+    }).gates.find((g) => g.gate === 'G3');
+    assert.equal(g3(4488, 2200).pass, true, 'rule B: half rounded down to S$100');
+    assert.equal(g3(4488, 2244).pass, true, 'exact half still accepted while the sheet switches over');
+    const bad = g3(4488, 2300);
+    assert.equal(bad.pass, false);
+    assert.equal(bad.detail, 'deposit-not-by-rule');
+  } finally { cleanup(store.dir); }
+});

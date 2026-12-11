@@ -43,6 +43,12 @@ jobs:
 
       # Guards against a half-answered feed silently wiping the site's stock:
       # the sync is only committed if it is fresh AND still has real inventory.
+      # The overseas (Australia) list: refreshed daily. A failure here (an empty feed exits 1
+      # before writing) keeps yesterday's list and never stops the local inventory sync.
+      - name: Sync the overseas list
+        continue-on-error: true
+        run: npm run sync:overseas
+
       - name: Verify the synced feed
         env:
           FEED_MAX_AGE_DAYS: '1'
@@ -54,13 +60,13 @@ jobs:
 
       - name: Commit and push if the inventory changed
         run: |
-          if git diff --quiet -- src/data src/assets/live; then
+          if git diff --quiet -- src/data src/assets/live src/assets/overseas; then
             echo "inventory unchanged — nothing to deploy"
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/available-puppies.json src/data/placed-archive.json src/data/.puppy-photo-verdicts.json src/assets/live
+          git add src/data/available-puppies.json src/data/placed-archive.json src/data/.puppy-photo-verdicts.json src/assets/live src/data/overseas-puppies.json src/assets/overseas
           # No [skip ci] marker: Cloudflare Pages honours it, and this commit is
           # precisely the one that must trigger a deploy.
           git commit -m "chore(listings): sync live puppy inventory"

@@ -124,6 +124,12 @@ for (let page = 1; rows.length < total; page++) {
   await new Promise((r) => setTimeout(r, 300));
 }
 console.log('overseas rows', rows.length, '/', total);
+// An empty feed must never empty the site: a half-answered or broken feed stops here,
+// before anything is written, and the site keeps yesterday's list.
+if (rows.length === 0) {
+  console.error('sync-overseas: the feed returned no rows; nothing written');
+  process.exit(1);
+}
 
 await mkdir(OUT, { recursive: true });
 const hash = (u) => createHash('sha1').update(u).digest('hex').slice(0, 8);

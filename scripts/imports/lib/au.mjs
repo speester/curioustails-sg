@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sourceHash, idFromHash } from './hash.mjs';
 import { computeArrival, parseAge } from './arrival.mjs';
+import { depositFor } from './price.mjs';
 import { findInText, lookup } from './rules.mjs';
 import { GATE_ORDER, GATE_SEVERITY, OWNER_WAIVABLE_GATES } from './gates.mjs';
 import { findLeaks, validateFeed, loadPublicSchema, PERKS, PUP_KEYS } from './public.mjs';
@@ -144,9 +145,10 @@ export function evaluateAu({ breed, row, syncedAt, identity, hasPhoto, sharedWit
   gates.push(gateResult('G1', missing.length === 0, `missing: ${missing.join(',')}`));
   // G2 breed mapped to a page
   gates.push(gateResult('G2', !!breed, 'unmapped-breed'));
-  // G3 price: the deposit must be exactly the recorded 50%
-  const g3 = price != null && deposit != null && deposit * 2 === price;
-  gates.push(gateResult('G3', g3, price == null ? 'no-price' : deposit == null ? 'no-deposit' : 'deposit-not-50-percent'));
+  // G3 price: the deposit must follow the rule (half rounded down to a whole S$100,
+  // owner 2026-12-11) or, while the sheet switches over, be exactly half.
+  const g3 = price != null && deposit != null && (deposit === depositFor(price) || deposit * 2 === price);
+  gates.push(gateResult('G3', g3, price == null ? 'no-price' : deposit == null ? 'no-deposit' : 'deposit-not-by-rule'));
   // G4 age verifiable today: 6–16 weeks pass, <6 or unknown review, >16 reject
   let g4 = true;
   let g4Detail = 'age-ok';

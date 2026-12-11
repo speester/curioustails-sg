@@ -49,7 +49,7 @@ const hero = photos[0] ?? null;
 const heroAbs = hero ? new URL(hero.src!.src, site.domain).toString() : undefined;
 
 const pageTitle = `${pup.breedLabel} Puppy for Reservation · Arriving ${month} | Curious Tails`;
-const description = `${name} puppy available for reservation, estimated arrival ${month} and subject to import approval. ${priceText(pup)} all-in, 50% deposit ${depositText(pup)}. Imported by Curious Tails, AVS licensed.`;
+const description = `${name} puppy available for reservation, estimated arrival ${month} and subject to import approval. ${priceText(pup)} all-in, deposit ${depositText(pup)}. Imported by Curious Tails, AVS licensed.`;
 
 const hdbFaq =
   pup.hdbApproved === true
@@ -103,12 +103,12 @@ const steps = [
     body: "Tell us which puppy and which boy or girl you'd like. We confirm availability, usually within 24 to 48 hours, before you pay anything.",
   },
   {
-    title: 'Pay the 50% deposit.',
+    title: 'Pay the deposit.',
     body: "You get a written reservation with the breeder's name, the price, an estimated arrival date and the refund terms. We start the import: AVS import licence, vet health certificate and flight booking.",
   },
   {
     title: 'Pay the balance when we collect your puppy.',
-    body: 'The remaining 50% is due when we collect your puppy from the breeder.',
+    body: 'The balance is due when we collect your puppy from the breeder.',
   },
   {
     title: 'Welcome home.',
@@ -228,7 +228,7 @@ const profile = [
           </p>
           <dl class="mt-4 divide-y divide-[var(--color-cream-200)] border-y-2 border-[var(--color-cream-200)]">
             <div class="flex items-center justify-between gap-4 py-3">
-              <dt class="text-sm font-semibold text-[var(--color-cream-700)]">Reserve with 50%</dt>
+              <dt class="text-sm font-semibold text-[var(--color-cream-700)]">Deposit to reserve</dt>
               <dd class="font-bold text-[var(--color-cream-900)]" style="font-variant-numeric: tabular-nums;">{depositText(pup)}</dd>
             </div>
             <div class="flex items-center justify-between gap-4 py-3">

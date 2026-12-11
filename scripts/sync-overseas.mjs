@@ -3,8 +3,8 @@
 // and src/assets/overseas/*.webp. Re-runnable: `npm run sync:overseas`.
 //
 // These are RESERVATION-ONLY imports: the puppy is in Australia now; the buyer
-// pays a 50% deposit to begin the import, and the 50% balance before the puppy
-// flies to Singapore. Feed columns: Breed-, Age-, DateofBirth-, Gender-, Price-
+// pays a deposit (half the price rounded down to a whole S$100) to begin the
+// import, and the balance when we collect the puppy from the breeder. Feed columns: Breed-, Age-, DateofBirth-, Gender-, Price-
 // (source/AUD), ImageURL-, ListingURL-, Website- (source), MarkUpPrice- (the
 // all-in SGD price to the buyer), 50%Price- (the deposit), Notes-.
 // PHOTOS: the feed's ImageURL- is best-effort downloaded to src/assets/overseas/.

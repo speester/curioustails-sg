@@ -51,9 +51,11 @@ const img = imgFor(p.image);
     )}
     <ul class="mt-3.5 mb-4 space-y-2 border-t-2 border-dashed border-[var(--color-cream-200)] pt-3.5 text-sm text-[var(--color-cream-700)]">
       {p.deposit != null && (
-        <li class="flex items-start gap-2.5"><PawPrint class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-coral-400)]" />50% deposit to reserve: <span class="font-semibold">${fmtPrice(p.deposit)}</span></li>
+        <li class="flex items-start gap-2.5"><PawPrint class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-coral-400)]" />Deposit to reserve: <span class="font-semibold">${fmtPrice(p.deposit)}</span></li>
       )}
-      <li class="flex items-start gap-2.5"><PawPrint class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-coral-400)]" />Balance due when we collect your puppy</li>
+      {p.price != null && p.deposit != null && (
+        <li class="flex items-start gap-2.5"><PawPrint class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-coral-400)]" />Balance when we collect your puppy: <span class="font-semibold">${fmtPrice(p.price - p.deposit)}</span></li>
+      )}
       {p.age && <li class="flex items-start gap-2.5"><PawPrint class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-coral-400)]" />{p.age}</li>}
       <li class="flex items-start gap-2.5"><PawPrint class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-coral-400)]" />{p.canFly ? 'Old enough to fly to Singapore now' : 'Flies to Singapore once 3 months old'}</li>
       {p.listingId && (

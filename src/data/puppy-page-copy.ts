@@ -66,7 +66,7 @@ export function metaDescription(p: P): string {
   } else if (p.variant === 'imp') {
     if (p.sample) parts.push('Sample listing built from demo data, not a real puppy.');
     parts.push(`${p.breedNoun} puppy available for reservation, estimated arrival ${p.imp!.month} and subject to import approval.`);
-    parts.push(`${p.imp!.priceText} all-in, 50% deposit ${p.imp!.depositText}. Imported by Curious Tails, AVS licensed.`);
+    parts.push(`${p.imp!.priceText} all-in, deposit ${p.imp!.depositText}. Imported by Curious Tails, AVS licensed.`);
   } else {
     parts.push(`Meet ${p.name ? `${p.name}, ${article(d)} ${d}` : `this ${d}`}${p.ageLabel ? `, ${p.ageLabel.toLowerCase()}` : ''}.`);
     parts.push(`${p.priceText ? `${p.priceText} all-in` : 'Ask us for the all-in price'}${p.hdbApproved ? ', HDB approved' : ''}.`);
@@ -271,8 +271,8 @@ export const impSteps = (p: P) => [
   { title: 'Message us.', body: "Tell us which puppy and which boy or girl you'd like. We confirm availability, usually within 24 to 48 hours, before you pay anything." },
   // Steps 2 and 3 follow the legal redline (reports/imported-puppy-legal-redline-2026-11-11.md,
   // clauses A2, 4.1 and 4.2; 4.2 changed in terms version 2, 2026-12-08): keep them in step with src/data/reservation-terms.json.
-  { title: `Pay the 50% deposit (${p.imp!.depositText}).`, body: "To reserve, you pay a deposit of 50% of the price by PayNow or bank transfer, after we have confirmed availability. We send your written reservation confirmation, with the breeder's name, the price, the estimated arrival date and the refund terms, within 1 business day of receiving the deposit. We pay the breeder only after your deposit has cleared." },
-  { title: `Pay the balance (${p.imp!.balanceText}) when we collect your puppy.`, body: "The remaining 50% (the balance) is due when we collect your puppy from the breeder. Before that, we send you written confirmation of the collection date and copies of the puppy's vaccination, worming and microchip records." },
+  { title: `Pay the deposit (${p.imp!.depositText}).`, body: "To reserve, you pay a deposit of about half the price: half the price rounded down to a whole S$100. The exact deposit is shown on the listing and in your written reservation confirmation. You pay it by PayNow or bank transfer, after we have confirmed availability. We send your written reservation confirmation, with the breeder's name, the price, the estimated arrival date and the refund terms, within 1 business day of receiving the deposit. We pay the breeder only after your deposit has cleared." },
+  { title: `Pay the balance (${p.imp!.balanceText}) when we collect your puppy.`, body: "The rest of the price (the balance) is due when we collect your puppy from the breeder. Before that, we send you written confirmation of the collection date and copies of the puppy's vaccination, worming and microchip records." },
   { title: 'Welcome home.', body: `Your puppy lands, clears AVS checks at Changi, and we deliver to your door with the ${KIT_COUNT}-item starter kit and set everything up with you.` },
 ];
 

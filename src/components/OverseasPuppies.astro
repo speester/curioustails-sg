@@ -1,8 +1,8 @@
 ---
 // Overseas (Australia) reservation puppies, from src/data/overseas-puppies.json
 // (npm run sync:overseas). These are import reservations: the puppy is in
-// Australia now; the buyer pays a 50% deposit to begin the import and the
-// balance when we collect the puppy from the breeder.
+// Australia now; the buyer pays a deposit (half the price rounded down to a whole
+// S$100) to begin the import and the balance when we collect the puppy from the breeder.
 //
 // Breed pages no longer use this standalone section: they render the merged
 // ReservePuppies section (Irish + Australian cards under one heading). Kept for
@@ -26,7 +26,7 @@ const pups = overseasForBreed(breed);
       Reserve a <span class="text-[var(--color-coral-500)]">{breedName}</span> from Australia
     </h2>
     <p class="mt-2 text-base text-[var(--color-cream-600)]">
-      These {breedName} puppies are in Australia now, available for reservation only. Pay a 50% deposit and we begin the import process; the remaining 50% is due when we collect your puppy from the breeder. Every price below is the all-in price to your door in Singapore.
+      These {breedName} puppies are in Australia now, available for reservation only. Pay a deposit of about half and we begin the import process; the balance is due when we collect your puppy from the breeder. Every price below is the all-in price to your door in Singapore.
     </p>
   </div>
 

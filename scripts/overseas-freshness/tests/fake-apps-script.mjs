@@ -15,6 +15,13 @@ const loose = (h) => String(h ?? '').toLowerCase().replace(/[^a-z0-9%]+/g, '');
 export const NEVER_FETCH = /(^|\.)(dogzonline\.com\.au|gumtree\.com\.au|petsforhomes\.com\.au|rightpaw\.com\.au)$/;
 
 const blank = (v) => v === '' || v === null || v === undefined;
+// What Sheets reports for a cell nobody has formatted.
+export const DEFAULT_FORMAT = '0.###############';
+// Formats ride on the row (so they move with it) but stay out of deep compares of row values.
+const formatsOf = (row) => {
+  if (!Object.prototype.hasOwnProperty.call(row, 'numFormats')) Object.defineProperty(row, 'numFormats', { value: {}, writable: true, enumerable: false });
+  return row.numFormats;
+};
 
 class FakeRange {
   constructor(sheet, row, col, numRows, numCols) {
@@ -82,7 +89,28 @@ class FakeRange {
   }
   setFormula(f) { return this.setFormulas(Array.from({ length: this.numRows }, () => Array(this.numCols).fill(f))); }
   clearContent() { return this.setValue(''); }
-  setNumberFormat(f) { this.sheet.formats[this.col] = f; return this; }
+  // A number format belongs to a cell and moves with its row, as in Sheets. sheet.formats keeps
+  // the last format given to each column as a whole (older tests read it).
+  setNumberFormat(f) {
+    if (this.row === 1 || this.numRows >= this.sheet.maxRows - 1) this.sheet.formats[this.col] = f;
+    return this.setNumberFormats(Array.from({ length: this.numRows }, () => Array(this.numCols).fill(f)), true);
+  }
+  setNumberFormats(grid, quiet) {
+    if (!Array.isArray(grid) || grid.length !== this.numRows || grid.some((r) => !Array.isArray(r) || r.length !== this.numCols)) {
+      throw new Error('The number of rows or columns in the formats does not match the range.');
+    }
+    grid.forEach((r, i) => {
+      const target = this.sheet.rows[this.row - 1 + i];
+      if (!target) return; // an empty row past the data: the column format below stands for it
+      r.forEach((f, j) => { formatsOf(target)[this.col - 1 + j] = f; });
+    });
+    if (!quiet) this.sheet.formatWrites.push({ row: this.row, col: this.col, numRows: this.numRows, numCols: this.numCols });
+    return this;
+  }
+  getNumberFormats() {
+    return Array.from({ length: this.numRows }, (_, i) =>
+      Array.from({ length: this.numCols }, (_, j) => this.sheet.rows[this.row - 1 + i]?.numFormats?.[this.col - 1 + j] ?? this.sheet.formats[this.col + j] ?? DEFAULT_FORMAT));
+  }
   setDataValidation(rule) { this.sheet.validations[this.col] = rule; return this; }
   setFontWeight() { return this; }
 }
@@ -100,6 +128,7 @@ class FakeSheet {
     this.deleted = []; // [start, count] of every deleteRows call
     this.writes = []; // { row, col, value } of every cell written with setValues
     this.formulaWrites = []; // { row, col, formula } of every cell given a formula
+    this.formatWrites = []; // { row, col, numRows, numCols } of every setNumberFormats call
     this.deletedColumns = []; // column number of every deleteColumn call
     this.hooks = {}; // shared with the env: afterRead, afterWrite, afterDelete
     this.costs = { deleteMs: 0 }; // shared with the env: clock time one deleteRows call takes
@@ -144,6 +173,7 @@ class FakeSheet {
     for (const r of this.rows) {
       if (!r) continue;
       if (r.formulas) r.formulas = shift(r.formulas, start - 1); // formulas are keyed from 0
+      if (r.numFormats) r.numFormats = shift(r.numFormats, start - 1);
       if (r.length >= start) r.splice(start - 1, howMany);
     }
     this.formats = shift(this.formats, start);
@@ -223,7 +253,7 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   const live = liveTab === null ? null : ss.add(liveTab, [headers, ...rows], { maxRows: rows.length + 6, maxColumns });
   for (const [name, tabRows] of extraTabs) ss.add(name, tabRows);
 
-  const env = { ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], alerts: [], answer: 'YES', logs: [], fetchMs: 300, hooks: ss.hooks, costs: ss.costs };
+  const env = { books: {}, opened: [], ss, live, clock, web: { ...web }, requests: [], mails: [], triggers: [], menus: [], alerts: [], answer: 'YES', logs: [], fetchMs: 300, hooks: ss.hooks, costs: ss.costs };
 
   const shift = (d) => new RealDate(d.getTime() + 8 * 3600e3).toISOString(); // Asia/Singapore, no DST
   const Utilities = {
@@ -288,6 +318,13 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
     Date: FakeDate,
     console: { log: (...a) => env.logs.push(a.join(' ')), warn: (...a) => env.logs.push(a.join(' ')), error: (...a) => env.logs.push(a.join(' ')) },
     SpreadsheetApp: {
+      // Another workbook, by its link. A test adds one with env.addBook(url, tabs).
+      openByUrl(url) {
+        const book = env.books[String(url)];
+        if (!book) throw new Error('Unexpected error while getting the method or property openByUrl on object SpreadsheetApp.');
+        env.opened.push(String(url));
+        return book;
+      },
       getActive: () => ss,
       getActiveSpreadsheet: () => ss,
       flush() {},
@@ -329,6 +366,9 @@ export function makeEnv({ rows = [], today = '2026-11-26', web = {}, liveTab = '
   env.gs = context;
 
   // ---- helpers for the tests ----
+  env.addBook = (url, tabs) => { const book = new FakeSpreadsheet(); for (const [name, tabRows] of tabs) book.add(name, tabRows); env.books[url] = book; return book; };
+  env.format = (id, name, sheet = env.live) => env.rowOf(id, sheet).numFormats?.[env.col(name, sheet)] ?? sheet.formats[env.col(name, sheet) + 1] ?? DEFAULT_FORMAT;
+  env.setFormat = (id, name, f) => { formatsOf(env.rowOf(id))[env.col(name)] = f; };
   env.locks = locks;
   env.noDocumentLock = false;
   env.addTrigger = (handler, kind = 'time') => { const t = trigger(handler, kind); env.triggers.push(t); return t; }; // a timer another script made

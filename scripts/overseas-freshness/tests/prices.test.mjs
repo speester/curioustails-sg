@@ -216,7 +216,7 @@ test('the weekly email counts the prices corrected this week', () => {
   assert.match(env.gs.weeklyEmail(), /prices corrected this week: 2/i);
 });
 
-test('a Freshness log made by an older version gains the two new columns at its right end', () => {
+test('a Freshness log made by an older version gains the new columns at its right end', () => {
   const env = installed([puppy('1', DOGZ(1), { price: 950, markup: 4450, half: 2225 }), puppy('2', DOGZ(2), NONE)]);
   const log = env.tab('Freshness log');
   const old = ['Date', 'Time', 'Mode', 'Rows', 'Checked', 'Live', 'Sold', 'Gone', 'NotJudged', 'Expired', 'Archived', 'Waiting', 'ReAdded', 'SitesBlocked', 'Note'];
@@ -224,7 +224,7 @@ test('a Freshness log made by an older version gains the two new columns at its 
   env.gs.nightly();
   const headers = env.headers(log);
   assert.deepEqual(headers.slice(0, old.length), old, 'the old columns keep their places');
-  assert.deepEqual(headers.slice(old.length), ['PriceFixed', 'NoPrice']);
+  assert.deepEqual(headers.slice(old.length), ['PriceFixed', 'NoPrice', 'Formatted', 'SoldPicture', 'Added']); // 1.2.0 added two, 1.3.0 three
   const last = env.lastLog();
   assert.equal(String(last.PriceFixed), '1');
   assert.equal(String(last.NoPrice), '1');
@@ -319,7 +319,7 @@ test('install adds the price settings, an hourly tidy timer and a menu item', ()
   env.gs.onOpen();
   const item = env.menus.at(-1).items.find((i) => i.label === 'Tidy prices now');
   assert.equal(item?.fn, 'tidy');
-  assert.match(report, /1\.2\.0/);
+  assert.match(report, /1\.3\.0/);
   assert.match(report, /Mark Up Price: typed values/);
 });
 

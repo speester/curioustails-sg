@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computePrice, endIn88, depositFor } from '../lib/price.mjs';
+import { computePrice, endIn88, depositFor, MIN_PRICE_SGD } from '../lib/price.mjs';
 
 test('endIn88 keeps the thousands and hundreds and ends the price in 88 (owner, 2026-12-06)', () => {
   for (const [from, to] of [[4450, 4488], [4350, 4388], [8000, 8088], [4490, 4488], [4488, 4488]]) assert.equal(endIn88(from), to, String(from));
@@ -50,7 +50,7 @@ test('numeric price with a currency hint; "/ Negotiable" and "offers" wording', 
 });
 
 test('margin is S$4,000 then the 88 ending, no FX', () => {
-  for (const [n, sgd] of [[150, 4188], [777, 4788], [4000, 8088]]) assert.equal(computePrice({ priceRaw: n, currency: 'EUR' }).priceSGD, sgd, String(n));
+  for (const [n, sgd] of [[777, 4788], [4000, 8088]]) assert.equal(computePrice({ priceRaw: n, currency: 'EUR' }).priceSGD, sgd, String(n));
 });
 
 test('the deposit is a round hundred, the balance ends in 88, and deposit + balance is the price', () => {
@@ -62,4 +62,14 @@ test('the deposit is a round hundred, the balance ends in 88, and deposit + bala
     assert.equal(p.balanceSGD % 100, 88);
     assert.equal(p.depositSGD + p.balanceSGD, p.priceSGD);
   }
+});
+
+test('no selling price is under S$4,488 (owner, 2026-12-12)', () => {
+  assert.equal(MIN_PRICE_SGD, 4488);
+  for (const n of [150, 200, 288, 300, 400, 487]) {
+    const p = computePrice({ priceRaw: n, currency: 'EUR' });
+    assert.deepEqual([p.priceSGD, p.depositSGD, p.balanceSGD], [4488, 2200, 2288], String(n));
+  }
+  assert.equal(computePrice({ priceRaw: 488, currency: 'EUR' }).priceSGD, 4488);
+  assert.equal(computePrice({ priceRaw: 500, currency: 'EUR' }).priceSGD, 4588);
 });

@@ -1,8 +1,10 @@
 // Pricing for imported puppies (spec §3; owner D2b: listed number + S$4,000; owner 2026-12-06:
-// every selling price ends in 88, applied after the markup).
+// every selling price ends in 88, applied after the markup; owner 2026-12-12: never under S$4,488).
 // The original priceRaw / priceNumber / currency stay in the private store only.
 
 export const MARKUP_SGD = 4000;
+/** No selling price is under S$4,488 (owner, 2026-12-12): €150 + S$4,000 would be 4,188 and shows 4,488. */
+export const MIN_PRICE_SGD = 4488;
 export const MIN_SOURCE = 150;
 export const MAX_SOURCE = 4000;
 export const PLACEHOLDERS = new Set([1, 12, 123, 1234, 1111, 9999]);
@@ -68,7 +70,7 @@ export function computePrice({ priceRaw, currency = null, puppyPrices = [] } = {
   if (priceNumber == null || review.includes('price-unparsed')) {
     return { priceSGD: null, depositSGD: null, balanceSGD: null, from, negotiable: parsed.negotiable, priceNumber, currency: cur, review };
   }
-  const priceSGD = endIn88(Math.round(priceNumber) + MARKUP_SGD);
+  const priceSGD = Math.max(MIN_PRICE_SGD, endIn88(Math.round(priceNumber) + MARKUP_SGD));
   const depositSGD = depositFor(priceSGD);
   return { priceSGD, depositSGD, balanceSGD: priceSGD - depositSGD, from, negotiable: parsed.negotiable, priceNumber, currency: cur, review };
 }

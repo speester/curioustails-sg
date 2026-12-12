@@ -4,6 +4,7 @@
 // exactly the same list.
 import overseas from '../data/overseas-puppies.json';
 import { AU_CUTOVER } from './imported-puppies';
+import { sellingTerms } from '../../scripts/imports/lib/price.mjs';
 
 export interface OsPup {
   id: string; listingId: string | null; breedLabel: string; crossLabel: string | null;
@@ -23,5 +24,9 @@ export const overseasImage = (file: string | null) => (file ? photos[`../assets/
 // runs, this list is empty; until then it keeps the live site as is.
 export function overseasForBreed(breed: string): OsPup[] {
   if (AU_CUTOVER) return [];
-  return ((overseas.breeds as Record<string, OsPup[]>)[breed] ?? []).filter((p) => overseasImage(p.image));
+  // Owner 2026-12-12: the sheet's 50% Price is an exact half (5,088 -> 2,544). The buyer sees the price
+  // (never under S$4,488) with the deposit of the terms: half rounded down to a whole S$100 (2,500).
+  return ((overseas.breeds as Record<string, OsPup[]>)[breed] ?? [])
+    .filter((p) => overseasImage(p.image))
+    .map((p) => (p.price != null ? { ...p, ...sellingTerms(p.price) } : p));
 }

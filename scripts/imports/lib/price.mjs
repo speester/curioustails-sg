@@ -18,6 +18,18 @@ export function depositFor(price) {
   return Math.floor(Number(price) / 200) * 100;
 }
 
+/**
+ * sellingTerms(5088) → { price: 5088, deposit: 2500 }: the price a buyer sees (never under MIN_PRICE_SGD) and
+ * its deposit by the rule above. For the sheet's listings, whose 50% Price column is an exact half
+ * (owner 2026-12-12: listings 76847, 83049). No readable price → both null.
+ */
+export function sellingTerms(price) {
+  const n = Number(price);
+  if (price == null || !(n > 0)) return { price: null, deposit: null };
+  const p = Math.max(n, MIN_PRICE_SGD);
+  return { price: p, deposit: depositFor(p) };
+}
+
 /** endIn88(4450) → 4488: keep the thousands and hundreds, the last two digits become 88. */
 export function endIn88(n) {
   return Math.floor(n / 100) * 100 + 88;

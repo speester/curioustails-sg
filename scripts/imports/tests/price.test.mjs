@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computePrice, endIn88, depositFor, MIN_PRICE_SGD } from '../lib/price.mjs';
+import { computePrice, endIn88, depositFor, MIN_PRICE_SGD, sellingTerms } from '../lib/price.mjs';
 
 test('endIn88 keeps the thousands and hundreds and ends the price in 88 (owner, 2026-12-06)', () => {
   for (const [from, to] of [[4450, 4488], [4350, 4388], [8000, 8088], [4490, 4488], [4488, 4488]]) assert.equal(endIn88(from), to, String(from));
@@ -72,4 +72,13 @@ test('no selling price is under S$4,488 (owner, 2026-12-12)', () => {
   }
   assert.equal(computePrice({ priceRaw: 488, currency: 'EUR' }).priceSGD, 4488);
   assert.equal(computePrice({ priceRaw: 500, currency: 'EUR' }).priceSGD, 4588);
+});
+
+test('sellingTerms: a sheet price gets the minimum and a deposit ending in 00, never an exact half (owner, 2026-12-12)', () => {
+  assert.deepEqual(sellingTerms(5088), { price: 5088, deposit: 2500 });
+  assert.deepEqual(sellingTerms(4588), { price: 4588, deposit: 2200 });
+  assert.deepEqual(sellingTerms(4188), { price: 4488, deposit: 2200 });
+  assert.deepEqual(sellingTerms(11588), { price: 11588, deposit: 5700 });
+  assert.deepEqual(sellingTerms(null), { price: null, deposit: null });
+  assert.deepEqual(sellingTerms(0), { price: null, deposit: null });
 });

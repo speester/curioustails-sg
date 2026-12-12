@@ -457,3 +457,34 @@ test('a second workbook that fails while being read does not stop the night', ()
   assert.deepEqual(reasons(env), ['1:owner-sold']);
   assert.match(env.lastLog().Note, /new listings could not be read/);
 });
+
+// ---- Deferred minors, fixed on the owner's word (2026-12-12) ------------------------------------------------
+
+test('formats are set only on the cells that need one; a blank birth date keeps no format of its own', () => {
+  const env = installed([puppy('1', DOGZ(1), { dob: 46279 }), puppy('2', DOGZ(2), { dob: '' })]);
+  env.gs.tidy();
+  assert.equal(env.format('1', 'Date of Birth'), 'yyyy-mm-dd');
+  assert.equal(Object.prototype.hasOwnProperty.call(env.rowOf('2').numFormats ?? {}, env.col('Date of Birth')), false);
+});
+
+test('under ROUND a deposit formula already wrapped but giving another deposit is reported', () => {
+  const env = installed([puppy('1', DOGZ(1), { markup: 4588, half: 2300 }), puppy('2', DOGZ(2)), puppy('3', DOGZ(3))], { settings: { DEPOSIT: 'ROUND' } });
+  env.setFormula('1', '50% Price', '=IFERROR(FLOOR((ROUND(J2/2,-2)),100),"")');
+  env.gs.nightly();
+  assert.deepEqual(cellWrites(env, '1', '50% Price'), []);
+  assert.match(env.lastLog().Note, /1 deposit formula\(s\) give a deposit that is not half the price rounded down/);
+});
+
+test('the hourly tidy removes no sold picture before the first nightly run on or after RULES_START', () => {
+  const env = asOf120(installed([soldRow('1', DOGZ(1)), puppy('2', DOGZ(2)), puppy('3', DOGZ(3)), puppy('4', DOGZ(4))]));
+  env.gs.install();
+  env.gs.nightly();
+  env.nextDay();
+  env.gs.tidy();
+  assert.deepEqual(reasons(env), []);
+  env.gs.nightly();
+  assert.deepEqual(reasons(env), ['1:sold-picture']);
+  env.set('2', 'Image URL', SOLD_IMG);
+  env.gs.tidy();
+  assert.deepEqual(reasons(env), ['1:sold-picture', '2:sold-picture']);
+});

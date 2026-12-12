@@ -1358,3 +1358,10 @@ test('selfTest says plainly which site answers and which refuses', () => {
   assert.match(text, /dogsforsaleireland\.ie: REFUSED/);
   assert.match(text, /doggo\.com\.au: OK/);
 });
+
+test('the built file declares no generic top-level name a neighbour script could also use', () => {
+  // One project, one set of names: a second const of the same name stops every file in it.
+  for (const name of ['MONEY_FORMAT', 'DATE_FORMAT', 'INTAKE_COLUMNS']) {
+    assert.doesNotMatch(buildText(), new RegExp(String.raw`^(var|const|let|function)\s+${name}\b`, 'm'), name);
+  }
+});

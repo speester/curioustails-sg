@@ -71,7 +71,7 @@ export function summarise(rows, { today, shelfDays, allowNoPrice = false, deposi
     const shown = r.__formatted ?? {};
     if (PRICE_COLUMNS.some((name) => {
       const text = pick(shown, name);
-      return typeof pick(r, name) === 'number' && text !== undefined && !String(text).includes('$');
+      return typeof pick(r, name) === 'number' && text !== undefined && !/[$€£¥]/.test(String(text)); // a cell shown in another currency keeps its format on purpose
     })) out.noDollar++;
     if (deposit && selling !== null && pick(r, '50%price') !== undefined) {
       const want = deposit === 'round' ? core.depositFor(core.priceTo88(selling)) : core.priceTo88(selling) / 2;

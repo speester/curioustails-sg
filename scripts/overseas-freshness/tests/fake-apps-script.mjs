@@ -153,6 +153,24 @@ class FakeSheet {
     return last;
   }
   getRange(row, col, numRows = 1, numCols = 1) { return new FakeRange(this, row, col, numRows, numCols); }
+  // A1 cells only ("J5"), as the script uses it: setNumberFormat on each, one formatWrites entry.
+  getRangeList(a1s) {
+    const sheet = this;
+    const cells = a1s.map((a1) => {
+      const m = /^([A-Z]+)(\d+)$/.exec(a1);
+      if (!m) throw new Error(`fake getRangeList: unsupported ${a1}`);
+      const col = [...m[1]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+      return sheet.getRange(Number(m[2]), col);
+    });
+    return {
+      setNumberFormat(f) {
+        if (sheet.failFormats) throw new Error('You are trying to edit a protected cell or object.');
+        cells.forEach((c) => c.setNumberFormat(f));
+        sheet.formatWrites.push({ rangeList: a1s.slice(), format: f });
+        return this;
+      },
+    };
+  }
   insertRowsAfter(after, howMany) { this.maxRows += howMany; return this; }
   insertColumnsAfter(after, howMany) { this.maxColumns += howMany; return this; }
   deleteRows(start, howMany) {

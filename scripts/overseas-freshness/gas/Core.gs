@@ -611,7 +611,7 @@ function needsDateFormat(value, format) {
 // sheet order. known: { ids, links, archivedLinks } as sets ({ key: true }) from the listings
 // tab and the Archive. Returns { add: [{ id, url, cells }], skipped: [{ id, url, why }] }.
 // No web request.
-var INTAKE_COLUMNS = ['Puppy ID', 'Breed', 'Age', 'Date of Birth', 'Gender', 'Price', 'Image URL', 'Listing URL', 'Website', 'Mark Up Price', '50% Price', 'Notes', 'Button', 'Origin'];
+var FRESHNESS_INTAKE_COLUMNS = ['Puppy ID', 'Breed', 'Age', 'Date of Birth', 'Gender', 'Price', 'Image URL', 'Listing URL', 'Website', 'Mark Up Price', '50% Price', 'Notes', 'Button', 'Origin'];
 
 function intakeCandidates(rows, known, cfg) {
   var add = [];
@@ -638,9 +638,9 @@ function intakeCandidates(rows, known, cfg) {
     if (id) seen[id] = true;
     var price = cfg.PRICE_88 === 'OFF' ? markup : priceTo88(markup);
     var cells = {};
-    for (var c = 0; c < INTAKE_COLUMNS.length; c++) {
-      var v = r.cells ? r.cells[INTAKE_COLUMNS[c]] : '';
-      cells[INTAKE_COLUMNS[c]] = v === null || v === undefined ? '' : v;
+    for (var c = 0; c < FRESHNESS_INTAKE_COLUMNS.length; c++) {
+      var v = r.cells ? r.cells[FRESHNESS_INTAKE_COLUMNS[c]] : '';
+      cells[FRESHNESS_INTAKE_COLUMNS[c]] = v === null || v === undefined ? '' : v;
     }
     cells['Mark Up Price'] = price;
     cells['50% Price'] = cfg.DEPOSIT === 'ROUND' ? depositFor(price) : price / 2;

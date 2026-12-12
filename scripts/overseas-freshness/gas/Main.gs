@@ -555,7 +555,7 @@ function writeChanges_(live, table) {
       else {
         // In a cell formatted as Plain text a number is stored as text, and would be
         // "corrected" again every hour without ever showing its $. Give it the $ format first.
-        if (typeof ch.value === 'number' && String(cell.getNumberFormat()).indexOf('@') !== -1) cell.setNumberFormat(MONEY_FORMAT);
+        if (typeof ch.value === 'number' && String(cell.getNumberFormat()).indexOf('@') !== -1) cell.setNumberFormat(FRESHNESS_MONEY_FORMAT);
         cell.setValue(ch.value);
       }
       continue;
@@ -896,6 +896,7 @@ function pricePass_(live, table, cfg, write) {
   var round = cfg.DEPOSIT === 'ROUND';
   var held = 0;
   var heldHalf = 0;
+  var badHalfFormula = 0;
   for (var i = 0; i < table.rows.length; i++) {
     var row = table.rows[i];
     var act = priceAction({ price: row.price, markup: row.markup, half: row.half }, cfg);
@@ -936,6 +937,9 @@ function pricePass_(live, table, cfg, write) {
         if (wrappedHalf !== halfFormula) {
           did = true;
           if (write) setPrice_(table, row, COL.HALF, wrappedHalf, true, row.half);
+        } else if (typeof row.half === 'number' && row.half !== act.half) {
+          // Wrapped already, yet it gives another deposit (it rounds some other way first).
+          badHalfFormula++;
         }
       }
     } else if (canHalf && (readPrice(row.half) !== act.half || typeof row.half !== 'number')) {
@@ -951,6 +955,7 @@ function pricePass_(live, table, cfg, write) {
   }
   if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) not ending in 88 were left as they are; change that formula as the runbook shows');
   if (heldHalf && round && halfCol.kind === 'array-formula') out.notes.push(HEAD.HALF + ' is filled by one formula, so ' + heldHalf + ' deposit(s) were left as they are; change that formula as the runbook shows (section "The deposit")');
+  if (badHalfFormula) out.notes.push(badHalfFormula + ' deposit formula(s) give a deposit that is not half the price rounded down to a whole hundred; the script cannot fix such a formula, so check it (runbook section "The deposit")');
   if (heldHalf && round && halfCol.kind === 'missing') out.notes.push('no "' + HEAD.HALF + '" heading was found, so no deposit was set');
   if (markupCol.kind === 'missing') out.notes.push('no "' + HEAD.MARKUP + '" heading was found, so no price was checked');
   if (out.sourceMissing) out.notes.push('no "' + HEAD.PRICE + '" heading was found, so no row was removed for having no price');
@@ -978,8 +983,8 @@ function noPriceRows_(prices, rowCount, seededOn, cfg) {
 // text). The same goes for a birth date shown as 46279. This pass gives such cells the right
 // format. It never changes a value and makes no web request.
 
-var MONEY_FORMAT = '"$"#,##0';
-var DATE_FORMAT = 'yyyy-mm-dd';
+var FRESHNESS_MONEY_FORMAT = '"$"#,##0';
+var FRESHNESS_DATE_FORMAT = 'yyyy-mm-dd';
 
 // Returns { prices, dates, notes }: cells given (or, without write, needing) a format. It runs
 // last, after rows were archived, so a failure here (a protected column) becomes a note: it
@@ -992,15 +997,22 @@ function formatPass_(live, write) {
   }
 }
 
+// colLetter_(1) = 'A', colLetter_(28) = 'AB'.
+function colLetter_(n) {
+  var s = '';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  return s;
+}
+
 function formatCells_(live, write) {
   var out = { prices: 0, dates: 0, notes: [] };
   var last = live.sheet.getLastRow();
   if (last < 2) return out;
   var jobs = [
-    [COL.PRICE, needsMoneyFormat, MONEY_FORMAT, 'prices'],
-    [COL.MARKUP, needsMoneyFormat, MONEY_FORMAT, 'prices'],
-    [COL.HALF, needsMoneyFormat, MONEY_FORMAT, 'prices'],
-    [COL.DOB, needsDateFormat, DATE_FORMAT, 'dates']
+    [COL.PRICE, needsMoneyFormat, FRESHNESS_MONEY_FORMAT, 'prices'],
+    [COL.MARKUP, needsMoneyFormat, FRESHNESS_MONEY_FORMAT, 'prices'],
+    [COL.HALF, needsMoneyFormat, FRESHNESS_MONEY_FORMAT, 'prices'],
+    [COL.DOB, needsDateFormat, FRESHNESS_DATE_FORMAT, 'dates']
   ];
   for (var j = 0; j < jobs.length; j++) {
     var at = live.col[jobs[j][0]];
@@ -1008,20 +1020,17 @@ function formatCells_(live, write) {
       if (jobs[j][0] === COL.HALF || jobs[j][0] === COL.DOB) out.notes.push('no "' + (jobs[j][0] === COL.HALF ? HEAD.HALF : HEAD.DOB) + '" heading was found, so that column was not formatted');
       continue;
     }
-    // Values and formats are read and written back with nothing in between, so a format
-    // cannot land on another row.
+    // Values and formats are read, then only the cells that need a format get one (one call
+    // for the column): every other cell keeps its own format, "Automatic" included.
     var range = live.sheet.getRange(2, at, last - 1, 1);
     var values = range.getValues();
     var formats = range.getNumberFormats();
-    var n = 0;
+    var cells = [];
     for (var i = 0; i < values.length; i++) {
-      if (jobs[j][1](values[i][0], formats[i][0])) {
-        formats[i][0] = jobs[j][2];
-        n++;
-      }
+      if (jobs[j][1](values[i][0], formats[i][0])) cells.push(colLetter_(at) + (i + 2));
     }
-    out[jobs[j][3]] += n;
-    if (write && n) range.setNumberFormats(formats);
+    out[jobs[j][3]] += cells.length;
+    if (write && cells.length) live.sheet.getRangeList(cells).setNumberFormat(jobs[j][2]);
   }
   return out;
 }
@@ -1469,6 +1478,13 @@ function soldUnsafeAlarm_(marked, rows, cfg) {
   };
 }
 
+// Has a LIVE nightly run been logged on or after this day ('YYYY-MM-DD')?
+function nightlySince_(ss, day, tz) {
+  return readLog_(ss).some(function (l) {
+    return l.Mode === 'LIVE' && cellDate_(l.Date, tz) >= day;
+  });
+}
+
 // Did the last nightly run's log line say this? (Used to send an alarm once, not every night.)
 function lastNightSaid_(ss, words) {
   var lines = readLog_(ss).filter(function (l) {
@@ -1528,7 +1544,7 @@ function intakePass_(ss, live, tz, cfg, today, mode) {
   }
   var rows = values.map(function (v) {
     var cells = {};
-    INTAKE_COLUMNS.forEach(function (name) {
+    FRESHNESS_INTAKE_COLUMNS.forEach(function (name) {
       var at = c[headKey_(name)];
       cells[name] = at ? v[at - 1] : '';
     });
@@ -1555,7 +1571,7 @@ function intakePass_(ss, live, tz, cfg, today, mode) {
   }
   if (!found.add.length) return out;
   var byKey = {};
-  INTAKE_COLUMNS.forEach(function (name) {
+  FRESHNESS_INTAKE_COLUMNS.forEach(function (name) {
     byKey[headKey_(name)] = name;
   });
   // A column filled by one formula (in the header or a row) is left empty: a value under it
@@ -1624,6 +1640,9 @@ function runTidy_(ss) {
   var prices = pricePass_(live, table, cfg, true);
   var noPriceRows = noPriceRows_(prices, table.rows.length, cellDate_(settings.raw.SEEDED_ON, tz), cfg) || {};
   var rules = newRules_(ss, settings, table, today, tz);
+  // With a RULES_START date, the hour removes sold pictures only once a nightly run on or after
+  // that day has removed them (and sent its email), never in the hours before it.
+  var tidyRules = rules.active && (!rules.start || nightlySince_(ss, rules.start, tz));
   var owner = [];
   var noPrice = [];
   var soldPic = [];
@@ -1632,7 +1651,7 @@ function runTidy_(ss) {
     var mark = row.check.toLowerCase();
     if (mark === 'sold' || mark === 'gone') owner.push({ row: row, reason: 'owner-' + mark, base: shelfBase(row) });
     else if (noPriceRows[row.r]) noPrice.push({ row: row, reason: 'no-price', base: shelfBase(row) });
-    else if (rules.active && rules.sold(row)) soldPic.push({ row: row, reason: 'sold-picture', base: shelfBase(row) });
+    else if (tidyRules && rules.sold(row)) soldPic.push({ row: row, reason: 'sold-picture', base: shelfBase(row) });
   }
   if (!writeChanges_(live, table)) return null; // the tab moved under us: the next hour tries again
   // More than OWNER_MARK_LIMIT marks at once looks like a slip (a fill-down, a paste): tidy

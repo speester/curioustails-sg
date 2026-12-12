@@ -254,6 +254,8 @@ price + 3,500) stays as it is; the 88 ending is applied after it.
 - Deposits stay exactly half until you set `DEPOSIT` to `ROUND`.
 - From the next night: rows with a sold picture leave (all of them, outside the nightly limit);
   rows on unchecked sites older than 7 days leave, at most 60 or a quarter of the sheet a night.
+  The hourly tidy removes sold-picture rows only after that first nightly run, so the first
+  removals always come with the nightly log line and email.
 
 ### The $ sign
 
@@ -285,6 +287,8 @@ With `ROUND` the deposit is always a round hundred and the balance always ends i
 - A deposit that is a formula in its row (`=J2/2`) is wrapped under `ROUND`:
   `=IFERROR(FLOOR((J2/2),100),"")`. Under `HALF` it is left alone. Switching back from `ROUND`
   to `HALF` leaves a wrapped formula wrapped: unwrap it by hand.
+- A wrapped formula that still gives another deposit (it rounds some other way first, such as
+  `ROUND(J2/2,-2)`) is reported in the log every night: change it by hand.
 - A deposit column filled by one formula (an `ARRAYFORMULA`) cannot be changed cell by cell.
   The log says so. Change that formula yourself:
   `=ARRAYFORMULA(IF(J2:J="",,FLOOR(J2:J/2,100)))`.

@@ -170,3 +170,8 @@ test('parseArgs reads --deposit and --unchecked-days, with the plan defaults', (
   assert.throws(() => parseArgs(['--deposit', 'third']), /deposit/);
   assert.throws(() => parseArgs(['--unchecked-days', '0']), /unchecked-days/);
 });
+
+test('summarise: a price shown in euros is not counted as missing its $', () => {
+  const got = summarise([fed({}, { 'Price-': '€950' })], { today: TODAY, shelfDays: 21, deposit: 'half', uncheckedDays: 7 });
+  assert.equal(got.noDollar, 0);
+});

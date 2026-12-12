@@ -8,9 +8,19 @@
 export const IRELAND_KEYS = [
   'id', 'ref', 'breedLabel', 'crossLabel', 'sex', 'colours', 'dob', 'priceSGD',
   'depositSGD', 'balanceSGD', 'arrivalEstimate', 'hdbApproved', 'status', 'photos',
+  'addedAt',
 ];
 
 const SHOWN = new Set(['published', 'reserved']);
+
+// The Singapore calendar date (YYYY-MM-DD) a litter was published, or null.
+// Only the date leaves the import feed, never the private publishedAt timestamp.
+const SG_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' });
+export function addedAtOf(publishedAt) {
+  if (!publishedAt) return null;
+  const d = new Date(String(publishedAt));
+  return Number.isNaN(d.getTime()) ? null : SG_DATE.format(d);
+}
 
 const int = (n) => (Number.isFinite(Number(n)) ? Math.max(0, Math.round(Number(n))) : 0);
 
@@ -47,6 +57,7 @@ export function toPublicIreland(feed, photoUrl) {
       hdbApproved: p.hdbApproved === true ? true : p.hdbApproved === false ? false : null,
       status: p.status,
       photos,
+      addedAt: addedAtOf(p.publishedAt),
     });
   }
   return { syncedAt: String(feed?.syncedAt ?? ''), schema: 1, pups };

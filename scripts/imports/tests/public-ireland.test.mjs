@@ -10,7 +10,7 @@ const FEED = JSON.parse(readFileSync(join(here, 'fixtures', 'imported-puppies-20
 
 const EXPECTED_KEYS = [
   'id', 'ref', 'breedLabel', 'crossLabel', 'sex', 'colours', 'dob', 'priceSGD', 'depositSGD',
-  'balanceSGD', 'arrivalEstimate', 'hdbApproved', 'status', 'photos',
+  'balanceSGD', 'arrivalEstimate', 'hdbApproved', 'status', 'photos', 'addedAt',
 ];
 
 const allPhotos = (file, alt) => ({ url: `https://curioustails.sg/_astro/${file}`, alt, width: 720, height: 540 });
@@ -71,4 +71,25 @@ test('hdbApproved is true, false or null, never undefined', () => {
   const pups = FEED.pups.map((p, i) => (i === 0 ? { ...p, hdbApproved: undefined } : p));
   const out = toPublicIreland({ ...FEED, pups }, allPhotos);
   assert.equal(out.pups.find((p) => p.id === FEED.pups[0].id).hdbApproved, null);
+});
+
+test('IRELAND_KEYS ends with addedAt', () => {
+  assert.equal(IRELAND_KEYS[IRELAND_KEYS.length - 1], 'addedAt');
+});
+
+test('addedAt is the Singapore date of publishedAt', () => {
+  const pups = [{ ...FEED.pups[0], publishedAt: '2026-12-05T22:15:01.599Z' }];
+  const out = toPublicIreland({ ...FEED, pups }, allPhotos);
+  assert.equal(out.pups[0].addedAt, '2026-12-06');
+});
+
+test('addedAt is null when the pup has no publishedAt', () => {
+  const { publishedAt, ...rest } = FEED.pups[0];
+  const out = toPublicIreland({ ...FEED, pups: [rest] }, allPhotos);
+  assert.equal(out.pups[0].addedAt, null);
+});
+
+test('a pup\'s output keys equal IRELAND_KEYS exactly, in order', () => {
+  const out = toPublicIreland(FEED, allPhotos);
+  for (const p of out.pups) assert.deepEqual(Object.keys(p), [...IRELAND_KEYS]);
 });

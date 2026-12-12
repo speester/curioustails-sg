@@ -615,7 +615,8 @@ test('priceAction: a selling price below PRICE_MIN is a typing slip, never rewri
 });
 
 test('priceAction: PRICE_88 OFF leaves prices alone but still finds rows with no price', () => {
-  assert.equal(core.priceAction({ price: 950, markup: 4450, half: 2225 }, cfg({ PRICE_88: 'OFF' })).kind, 'ok');
+  // MIN_PRICE 0: since 1.4.0 a price under the minimum is lifted even with PRICE_88 OFF (minprice-140).
+  assert.equal(core.priceAction({ price: 950, markup: 4450, half: 2225 }, cfg({ PRICE_88: 'OFF', MIN_PRICE: 0 })).kind, 'ok');
   assert.equal(core.priceAction({ price: '', markup: '', half: '' }, cfg({ PRICE_88: 'OFF' })).kind, 'no-price');
 });
 

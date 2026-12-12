@@ -1,4 +1,4 @@
-// Overseas listing freshness, version 1.3.0.
+// Overseas listing freshness, version 1.4.0.
 //
 // GENERATED FILE. Do not edit it here: edit scripts/overseas-freshness/gas/*.gs in the
 // Curious Tails repo and run "npm run build:overseas-freshness".
@@ -38,7 +38,7 @@
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.3.0';
+var FRESHNESS_VERSION = '1.4.0';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
@@ -79,6 +79,7 @@ var SETTING_ROWS = [
   ['LIVE_TAB_ID', '', 'Set by the script: the tab that holds the listings. To change it, open the right tab and choose Listing freshness > Use this tab for the listings in the menu bar.'],
   ['SEEDED_ON', '', 'Set by the script: the day the rows already here got their first-seen date.'],
   ['PRICE_88', 'ON', 'ON = every selling price (Mark Up Price) ends in 88, for example 4450 becomes 4488, and 50% Price is set by DEPOSIT. OFF = prices are left as typed.'],
+  ['MIN_PRICE', 4488, 'No selling price (Mark Up Price) is below this. A listing that would sell for 4,188 sells for 4,488 and 50% Price follows DEPOSIT. 0 = no minimum.'],
   ['NO_PRICE', 'ALL', 'ALL = a row with no selling price is moved to the Archive tab. NEW = only rows added after install. OFF = rows with no price stay.'],
   ['DEPOSIT', 'HALF', 'HALF = 50% Price is exactly half the selling price. ROUND = half rounded down to a whole hundred, so the balance ends in 88: a price of 4,488 gives a deposit of 2,200 and a balance of 2,288. Choose ROUND only once the websites no longer say "50% deposit".'],
   ['SOLD_PICTURE', 'ON', 'ON = a row whose picture is a "found a loving home" picture is moved to the Archive tab. OFF = such rows stay.'],
@@ -889,10 +890,22 @@ function priceColumn_(live, key) {
 
 var PRICE_KIND_WORDS_ = {
   'values': 'typed values',
-  'row-formulas': 'a formula in each row (the script wraps it so the price ends in 88)',
+  'row-formulas': 'a formula in each row (the script wraps it so the price ends in 88 and is not below MIN_PRICE)',
   'array-formula': 'one formula fills the column (the script cannot change it: see the runbook)',
   'missing': 'no such heading found (no price is checked or changed)'
 };
+
+// What the prices a column-wide formula holds back are: not ending in 88, below the minimum.
+function heldWords_(cfg) {
+  var min = Number(cfg.MIN_PRICE) > 0 ? 'below the minimum of ' + cfg.MIN_PRICE : '';
+  if (cfg.PRICE_88 === 'OFF') return min;
+  return 'not ending in 88' + (min ? ' or ' + min : '');
+}
+
+// MIN_PRICE as the reports print it.
+function minPriceWords_(cfg) {
+  return 'MIN_PRICE ' + cfg.MIN_PRICE + (Number(cfg.MIN_PRICE) > 0 ? ' (no selling price below ' + cfg.MIN_PRICE + ')' : ' (no minimum)');
+}
 
 // What every row's prices need, and the price writes when write is true (LIVE only).
 // Returns { kind, fixed, priced, noPrice, needsMarkup, odd, changed, notes }:
@@ -930,7 +943,7 @@ function pricePass_(live, table, cfg, write) {
     var did = false;
     var markupFormula = markupCol.formulas[row.r - 1] || '';
     if (markupFormula) {
-      var wrapped = wrapFormula88(markupFormula);
+      var wrapped = cfg.PRICE_88 === 'OFF' ? wrapFormulaMin(markupFormula, cfg.MIN_PRICE) : wrapFormula88(markupFormula, cfg.MIN_PRICE);
       if (wrapped !== markupFormula) {
         did = true;
         if (write) setPrice_(table, row, COL.MARKUP, wrapped, true, row.markup);
@@ -965,7 +978,7 @@ function pricePass_(live, table, cfg, write) {
       out.changed.push({ row: row, from: readPrice(row.markup), to: act.markup });
     }
   }
-  if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) not ending in 88 were left as they are; change that formula as the runbook shows');
+  if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) ' + heldWords_(cfg) + ' were left as they are; change that formula as the runbook shows');
   if (heldHalf && round && halfCol.kind === 'array-formula') out.notes.push(HEAD.HALF + ' is filled by one formula, so ' + heldHalf + ' deposit(s) were left as they are; change that formula as the runbook shows (section "The deposit")');
   if (badHalfFormula) out.notes.push(badHalfFormula + ' deposit formula(s) give a deposit that is not half the price rounded down to a whole hundred; the script cannot fix such a formula, so check it (runbook section "The deposit")');
   if (heldHalf && round && halfCol.kind === 'missing') out.notes.push('no "' + HEAD.HALF + '" heading was found, so no deposit was set');
@@ -1844,6 +1857,7 @@ function weeklyEmail() {
     lines.push('Rows removed for no price: ' + (byReason['no-price'] || 0));
     lines.push('Rows removed for a sold picture: ' + (byReason['sold-picture'] || 0));
     lines.push('Deposit rule: DEPOSIT ' + cfg.DEPOSIT + ' (' + DEPOSIT_WORDS_[cfg.DEPOSIT] + ')');
+    lines.push('Minimum selling price: ' + minPriceWords_(cfg));
     lines.push(shelfWords_(cfg));
     lines.push('Price-less listings put back by the automation: ' + putBack);
     lines.push((settings.mode === 'LIVE' ? 'Waiting their turn to be archived: ' : 'Would be archived now: ') + due.length);
@@ -2065,7 +2079,7 @@ function setUp_(ss, picked) {
     'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + others,
     (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
     'It runs by itself every night between 05:00 and 06:00 Singapore time, tidies prices every hour, and emails a summary on Mondays.',
-    'Selling prices, ' + HEAD.MARKUP + ': ' + PRICE_KIND_WORDS_[priceColumn_(live, COL.MARKUP).kind] + '. PRICE_88 ' + settings.cfg.PRICE_88 + ', NO_PRICE ' + settings.cfg.NO_PRICE + ', DEPOSIT ' + settings.cfg.DEPOSIT + ' (' + DEPOSIT_WORDS_[settings.cfg.DEPOSIT] + ').',
+    'Selling prices, ' + HEAD.MARKUP + ': ' + PRICE_KIND_WORDS_[priceColumn_(live, COL.MARKUP).kind] + '. PRICE_88 ' + settings.cfg.PRICE_88 + ', ' + minPriceWords_(settings.cfg) + ', NO_PRICE ' + settings.cfg.NO_PRICE + ', DEPOSIT ' + settings.cfg.DEPOSIT + ' (' + DEPOSIT_WORDS_[settings.cfg.DEPOSIT] + ').',
     shelfWords_(settings.cfg) + ' Rows with a "found a loving home" picture: SOLD_PICTURE ' + settings.cfg.SOLD_PICTURE + '. New listings from the second workbook: INTAKE ' + settings.cfg.INTAKE + '.'
   ];
   var pending = pendingNewRules_(ss, settings, live, table, today, tz);
@@ -2117,6 +2131,7 @@ var FRESHNESS_DEFAULTS = {
   PRICE_88: 'ON',            // ON = selling prices are rewritten to end in 88. OFF = prices are left alone.
   NO_PRICE: 'ALL',           // ALL = every row with no selling price is archived. NEW = only rows added after install. OFF = none.
   PRICE_MIN: 1000,           // a selling price below this is a typing slip: kept, reported, never rewritten
+  MIN_PRICE: 4488,           // no selling price is below this (owner, 2026-12-12): 4188 sells for 4488. 0 = no minimum.
   DEPOSIT: 'HALF',           // HALF = 50% Price is exactly half (as 1.2.0). ROUND = half rounded down to a whole hundred (owner, 2026-12-11).
   SOLD_PICTURE: 'ON',        // ON = a row whose picture is a "found a loving home" picture is archived. OFF = kept.
   SOLD_PICTURE_MARK: '/au_puppy_sold/', // what such a picture's address contains
@@ -2613,8 +2628,9 @@ function capArchive(actions, totalRows, cfg) {
 // ---- prices ---------------------------------------------------------------------------------------
 //
 // The selling price a buyer sees is MarkUpPrice-. It always ends in 88 (owner, 2026-12-06):
-// the thousands and hundreds stay, the last two digits become 88. The deposit (50%Price-) is
-// exactly half of it. No web request is made anywhere in this section.
+// the thousands and hundreds stay, the last two digits become 88. It is never below MIN_PRICE
+// (owner, 2026-12-12: 4,188 sells for 4,488). The deposit (50%Price-) follows DEPOSIT. No web
+// request is made anywhere in this section.
 
 // A price cell as a number above zero, or null. Reads 4450, '$4,450', ' 4450 ', 'S$4,450'.
 // Text that is not one plain amount ('POA', 'contact seller', '4,450 or 5,000') is no price.
@@ -2637,9 +2653,23 @@ function priceTo88(n) {
   return Math.floor(Number(n) / 100) * 100 + 88;
 }
 
+// The minimum selling price in force: a whole number above zero, or 0 for none.
+function minPrice_(cfg) {
+  var n = Number(cfg && cfg.MIN_PRICE);
+  return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+// The selling price a row should have: ending in 88 (PRICE_88 ON) and never below MIN_PRICE.
+// Under PRICE_88 OFF only the minimum applies.
+function wantedPrice(markup, cfg) {
+  var p = cfg.PRICE_88 === 'OFF' ? Number(markup) : priceTo88(markup);
+  return Math.max(minPrice_(cfg), p);
+}
+
 // What one row's prices need. row = { price, markup, half } as raw cell values.
 //   ok            nothing to change
-//   fix           write markup and half (the selling price ending in 88, and exactly half of it)
+//   fix           write markup and half (the selling price ending in 88 and not below
+//                 MIN_PRICE, and the deposit of the DEPOSIT rule)
 //   no-price      no selling price and no source price: the row is not shown to buyers
 //   needs-markup  a source price but no selling price: kept and reported, never invented
 //   odd           a selling price below PRICE_MIN: a typing slip, kept and reported
@@ -2650,8 +2680,9 @@ function priceAction(row, cfg) {
   }
   var half = readPrice(row.half);
   if (markup < cfg.PRICE_MIN) return { kind: 'odd', markup: markup, half: half };
-  if (cfg.PRICE_88 === 'OFF') return { kind: 'ok', markup: markup, half: half };
-  var want = priceTo88(markup);
+  // PRICE_88 OFF leaves a price as typed, unless it is below the minimum.
+  if (cfg.PRICE_88 === 'OFF' && markup >= minPrice_(cfg)) return { kind: 'ok', markup: markup, half: half };
+  var want = wantedPrice(markup, cfg);
   var wantHalf = cfg.DEPOSIT === 'ROUND' ? depositFor(want) : want / 2;
   // A price held as text ("7088", "$7,088") is rewritten as the number, so the cell can show
   // the $ format like every other price.
@@ -2724,7 +2755,7 @@ function intakeCandidates(rows, known, cfg) {
     if (isSoldPicture(r.image, cfg)) { skip('sold-picture'); continue; }
     if (add.length >= cfg.INTAKE_MAX) { skip('over-limit'); continue; }
     if (id) seen[id] = true;
-    var price = cfg.PRICE_88 === 'OFF' ? markup : priceTo88(markup);
+    var price = wantedPrice(markup, cfg);
     var cells = {};
     for (var c = 0; c < FRESHNESS_INTAKE_COLUMNS.length; c++) {
       var v = r.cells ? r.cells[FRESHNESS_INTAKE_COLUMNS[c]] : '';
@@ -2758,14 +2789,44 @@ function pricesUnreadable(rows, priced) {
   return rows > 0 && priced === 0;
 }
 
+// The wraps this script puts around a per-row price formula:
+//   WRAPPED_88_      1.2.0, ends in 88:           =IFERROR(FLOOR((F2+3500),100)+88,"")
+//   WRAPPED_88_MIN_  1.4.0, ends in 88, minimum:  =IFERROR(MAX(4488,FLOOR((F2+3500),100)+88),"")
+//   WRAPPED_MIN_     1.4.0 under PRICE_88 OFF:    =IFERROR(MAX(4488,(F2+3500)),"")
 var WRAPPED_88_ = /^=IFERROR\(FLOOR\(\(([\s\S]*)\),100\)\+88,""\)$/i;
+var WRAPPED_88_MIN_ = /^=IFERROR\(MAX\(\d+,FLOOR\(\(([\s\S]*)\),100\)\+88\),""\)$/i;
+var WRAPPED_MIN_ = /^=IFERROR\(MAX\(\d+,\(([\s\S]*)\)\),""\)$/i;
 
-// A per-row price formula made to end in 88, keeping the formula alive:
-// '=F2+3500' -> '=IFERROR(FLOOR((F2+3500),100)+88,"")'. Already wrapped: unchanged.
-function wrapFormula88(formula) {
-  var f = String(formula === null || formula === undefined ? '' : formula).trim();
-  if (WRAPPED_88_.test(f)) return f;
-  return '=IFERROR(FLOOR((' + f.replace(/^=/, '') + '),100)+88,"")';
+function formulaText_(formula) {
+  return String(formula === null || formula === undefined ? '' : formula).trim();
+}
+
+// A per-row price formula made to end in 88 and never fall below minPrice, keeping the
+// formula alive: '=F2+3500' -> '=IFERROR(MAX(4488,FLOOR((F2+3500),100)+88),"")'. A formula
+// this script wrapped before (any form above) is unwrapped first, so it is never wrapped
+// twice. minPrice 0 (or left out) gives the 1.2.0 form, '=IFERROR(FLOOR((F2+3500),100)+88,"")'.
+function wrapFormula88(formula, minPrice) {
+  var inner = formulaText_(formula).replace(/^=/, '');
+  for (var i = 0; i < 5; i++) {
+    var m = WRAPPED_88_MIN_.exec('=' + inner) || WRAPPED_88_.exec('=' + inner) || WRAPPED_MIN_.exec('=' + inner);
+    if (!m) break;
+    inner = m[1];
+  }
+  var body = 'FLOOR((' + inner + '),100)+88';
+  var min = minPrice_({ MIN_PRICE: minPrice });
+  return '=IFERROR(' + (min ? 'MAX(' + min + ',' + body + ')' : body) + ',"")';
+}
+
+// Under PRICE_88 OFF a per-row price formula only gets the minimum:
+// '=F2+3500' -> '=IFERROR(MAX(4488,(F2+3500)),"")'. A minimum this script put there before is
+// replaced, never stacked. Anything else in the formula (an 88 ending someone typed) is kept.
+function wrapFormulaMin(formula, minPrice) {
+  var f = formulaText_(formula);
+  var min = minPrice_({ MIN_PRICE: minPrice });
+  if (!min) return f;
+  var m = WRAPPED_MIN_.exec(f);
+  var inner = m ? m[1] : f.replace(/^=/, '');
+  return '=IFERROR(MAX(' + min + ',(' + inner + ')),"")';
 }
 
 // ---- settings typed by the owner ----------------------------------------------------------------
@@ -2820,6 +2881,7 @@ function readSettings(pairs, defaults) {
     else if (b) notes.push('BACKLOG "' + b + '" is not STAGGER or FULL; using ' + defaults.BACKLOG);
   }
   cfg.PRICE_88 = choiceSetting_(raw, 'PRICE_88', ['ON', 'OFF'], defaults.PRICE_88, notes);
+  cfg.MIN_PRICE = intSetting_(raw, 'MIN_PRICE', 0, 20000, defaults.MIN_PRICE, notes);
   cfg.NO_PRICE = choiceSetting_(raw, 'NO_PRICE', ['ALL', 'NEW', 'OFF'], defaults.NO_PRICE, notes);
   cfg.DEPOSIT = choiceSetting_(raw, 'DEPOSIT', ['HALF', 'ROUND'], defaults.DEPOSIT, notes);
   cfg.SOLD_PICTURE = choiceSetting_(raw, 'SOLD_PICTURE', ['ON', 'OFF'], defaults.SOLD_PICTURE, notes);

@@ -59,7 +59,7 @@ test('priceAction DEPOSIT=HALF: as 1.2.0, exactly half', () => {
 
 test('priceAction PRICE_88=OFF: ok whatever DEPOSIT says', () => {
   for (const DEPOSIT of ['HALF', 'ROUND']) {
-    assert.equal(core.priceAction({ price: 950, markup: 4450, half: 2225 }, cfg({ PRICE_88: 'OFF', DEPOSIT })).kind, 'ok', DEPOSIT);
+    assert.equal(core.priceAction({ price: 950, markup: 4450, half: 2225 }, cfg({ PRICE_88: 'OFF', MIN_PRICE: 0, DEPOSIT })).kind, 'ok', DEPOSIT);
   }
 });
 

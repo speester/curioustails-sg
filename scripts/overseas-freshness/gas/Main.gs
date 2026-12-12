@@ -26,7 +26,7 @@
 // This file only reads and writes the sheet, fetches pages politely and sends email.
 // It never requests a site on the never-fetch list and never works around a refusal.
 
-var FRESHNESS_VERSION = '1.3.0';
+var FRESHNESS_VERSION = '1.4.0';
 var FRESHNESS_TZ = 'Asia/Singapore';
 
 var TAB = { ARCHIVE: 'Archive', LOG: 'Freshness log', SETTINGS: 'Freshness settings', PREVIEW: 'Freshness preview', STATE: '_freshness_state' };
@@ -67,6 +67,7 @@ var SETTING_ROWS = [
   ['LIVE_TAB_ID', '', 'Set by the script: the tab that holds the listings. To change it, open the right tab and choose Listing freshness > Use this tab for the listings in the menu bar.'],
   ['SEEDED_ON', '', 'Set by the script: the day the rows already here got their first-seen date.'],
   ['PRICE_88', 'ON', 'ON = every selling price (Mark Up Price) ends in 88, for example 4450 becomes 4488, and 50% Price is set by DEPOSIT. OFF = prices are left as typed.'],
+  ['MIN_PRICE', 4488, 'No selling price (Mark Up Price) is below this. A listing that would sell for 4,188 sells for 4,488 and 50% Price follows DEPOSIT. 0 = no minimum.'],
   ['NO_PRICE', 'ALL', 'ALL = a row with no selling price is moved to the Archive tab. NEW = only rows added after install. OFF = rows with no price stay.'],
   ['DEPOSIT', 'HALF', 'HALF = 50% Price is exactly half the selling price. ROUND = half rounded down to a whole hundred, so the balance ends in 88: a price of 4,488 gives a deposit of 2,200 and a balance of 2,288. Choose ROUND only once the websites no longer say "50% deposit".'],
   ['SOLD_PICTURE', 'ON', 'ON = a row whose picture is a "found a loving home" picture is moved to the Archive tab. OFF = such rows stay.'],
@@ -877,10 +878,22 @@ function priceColumn_(live, key) {
 
 var PRICE_KIND_WORDS_ = {
   'values': 'typed values',
-  'row-formulas': 'a formula in each row (the script wraps it so the price ends in 88)',
+  'row-formulas': 'a formula in each row (the script wraps it so the price ends in 88 and is not below MIN_PRICE)',
   'array-formula': 'one formula fills the column (the script cannot change it: see the runbook)',
   'missing': 'no such heading found (no price is checked or changed)'
 };
+
+// What the prices a column-wide formula holds back are: not ending in 88, below the minimum.
+function heldWords_(cfg) {
+  var min = Number(cfg.MIN_PRICE) > 0 ? 'below the minimum of ' + cfg.MIN_PRICE : '';
+  if (cfg.PRICE_88 === 'OFF') return min;
+  return 'not ending in 88' + (min ? ' or ' + min : '');
+}
+
+// MIN_PRICE as the reports print it.
+function minPriceWords_(cfg) {
+  return 'MIN_PRICE ' + cfg.MIN_PRICE + (Number(cfg.MIN_PRICE) > 0 ? ' (no selling price below ' + cfg.MIN_PRICE + ')' : ' (no minimum)');
+}
 
 // What every row's prices need, and the price writes when write is true (LIVE only).
 // Returns { kind, fixed, priced, noPrice, needsMarkup, odd, changed, notes }:
@@ -918,7 +931,7 @@ function pricePass_(live, table, cfg, write) {
     var did = false;
     var markupFormula = markupCol.formulas[row.r - 1] || '';
     if (markupFormula) {
-      var wrapped = wrapFormula88(markupFormula);
+      var wrapped = cfg.PRICE_88 === 'OFF' ? wrapFormulaMin(markupFormula, cfg.MIN_PRICE) : wrapFormula88(markupFormula, cfg.MIN_PRICE);
       if (wrapped !== markupFormula) {
         did = true;
         if (write) setPrice_(table, row, COL.MARKUP, wrapped, true, row.markup);
@@ -953,7 +966,7 @@ function pricePass_(live, table, cfg, write) {
       out.changed.push({ row: row, from: readPrice(row.markup), to: act.markup });
     }
   }
-  if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) not ending in 88 were left as they are; change that formula as the runbook shows');
+  if (held) out.notes.push(HEAD.MARKUP + ' is filled by one formula, so ' + held + ' price(s) ' + heldWords_(cfg) + ' were left as they are; change that formula as the runbook shows');
   if (heldHalf && round && halfCol.kind === 'array-formula') out.notes.push(HEAD.HALF + ' is filled by one formula, so ' + heldHalf + ' deposit(s) were left as they are; change that formula as the runbook shows (section "The deposit")');
   if (badHalfFormula) out.notes.push(badHalfFormula + ' deposit formula(s) give a deposit that is not half the price rounded down to a whole hundred; the script cannot fix such a formula, so check it (runbook section "The deposit")');
   if (heldHalf && round && halfCol.kind === 'missing') out.notes.push('no "' + HEAD.HALF + '" heading was found, so no deposit was set');
@@ -1832,6 +1845,7 @@ function weeklyEmail() {
     lines.push('Rows removed for no price: ' + (byReason['no-price'] || 0));
     lines.push('Rows removed for a sold picture: ' + (byReason['sold-picture'] || 0));
     lines.push('Deposit rule: DEPOSIT ' + cfg.DEPOSIT + ' (' + DEPOSIT_WORDS_[cfg.DEPOSIT] + ')');
+    lines.push('Minimum selling price: ' + minPriceWords_(cfg));
     lines.push(shelfWords_(cfg));
     lines.push('Price-less listings put back by the automation: ' + putBack);
     lines.push((settings.mode === 'LIVE' ? 'Waiting their turn to be archived: ' : 'Would be archived now: ') + due.length);
@@ -2053,7 +2067,7 @@ function setUp_(ss, picked) {
     'Listings tab: "' + live.sheet.getName() + '", ' + table.rows.length + ' rows.' + others,
     (stamped ? stamped + ' rows were given a first-seen date (' + settings.cfg.BACKLOG + ').' : 'No first-seen dates needed adding.') + seedNote,
     'It runs by itself every night between 05:00 and 06:00 Singapore time, tidies prices every hour, and emails a summary on Mondays.',
-    'Selling prices, ' + HEAD.MARKUP + ': ' + PRICE_KIND_WORDS_[priceColumn_(live, COL.MARKUP).kind] + '. PRICE_88 ' + settings.cfg.PRICE_88 + ', NO_PRICE ' + settings.cfg.NO_PRICE + ', DEPOSIT ' + settings.cfg.DEPOSIT + ' (' + DEPOSIT_WORDS_[settings.cfg.DEPOSIT] + ').',
+    'Selling prices, ' + HEAD.MARKUP + ': ' + PRICE_KIND_WORDS_[priceColumn_(live, COL.MARKUP).kind] + '. PRICE_88 ' + settings.cfg.PRICE_88 + ', ' + minPriceWords_(settings.cfg) + ', NO_PRICE ' + settings.cfg.NO_PRICE + ', DEPOSIT ' + settings.cfg.DEPOSIT + ' (' + DEPOSIT_WORDS_[settings.cfg.DEPOSIT] + ').',
     shelfWords_(settings.cfg) + ' Rows with a "found a loving home" picture: SOLD_PICTURE ' + settings.cfg.SOLD_PICTURE + '. New listings from the second workbook: INTAKE ' + settings.cfg.INTAKE + '.'
   ];
   var pending = pendingNewRules_(ss, settings, live, table, today, tz);

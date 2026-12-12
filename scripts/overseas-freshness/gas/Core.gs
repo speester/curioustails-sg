@@ -29,6 +29,7 @@ var FRESHNESS_DEFAULTS = {
   PRICE_88: 'ON',            // ON = selling prices are rewritten to end in 88. OFF = prices are left alone.
   NO_PRICE: 'ALL',           // ALL = every row with no selling price is archived. NEW = only rows added after install. OFF = none.
   PRICE_MIN: 1000,           // a selling price below this is a typing slip: kept, reported, never rewritten
+  MIN_PRICE: 4488,           // no selling price is below this (owner, 2026-12-12): 4188 sells for 4488. 0 = no minimum.
   DEPOSIT: 'HALF',           // HALF = 50% Price is exactly half (as 1.2.0). ROUND = half rounded down to a whole hundred (owner, 2026-12-11).
   SOLD_PICTURE: 'ON',        // ON = a row whose picture is a "found a loving home" picture is archived. OFF = kept.
   SOLD_PICTURE_MARK: '/au_puppy_sold/', // what such a picture's address contains
@@ -525,8 +526,9 @@ function capArchive(actions, totalRows, cfg) {
 // ---- prices ---------------------------------------------------------------------------------------
 //
 // The selling price a buyer sees is MarkUpPrice-. It always ends in 88 (owner, 2026-12-06):
-// the thousands and hundreds stay, the last two digits become 88. The deposit (50%Price-) is
-// exactly half of it. No web request is made anywhere in this section.
+// the thousands and hundreds stay, the last two digits become 88. It is never below MIN_PRICE
+// (owner, 2026-12-12: 4,188 sells for 4,488). The deposit (50%Price-) follows DEPOSIT. No web
+// request is made anywhere in this section.
 
 // A price cell as a number above zero, or null. Reads 4450, '$4,450', ' 4450 ', 'S$4,450'.
 // Text that is not one plain amount ('POA', 'contact seller', '4,450 or 5,000') is no price.
@@ -549,9 +551,23 @@ function priceTo88(n) {
   return Math.floor(Number(n) / 100) * 100 + 88;
 }
 
+// The minimum selling price in force: a whole number above zero, or 0 for none.
+function minPrice_(cfg) {
+  var n = Number(cfg && cfg.MIN_PRICE);
+  return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+// The selling price a row should have: ending in 88 (PRICE_88 ON) and never below MIN_PRICE.
+// Under PRICE_88 OFF only the minimum applies.
+function wantedPrice(markup, cfg) {
+  var p = cfg.PRICE_88 === 'OFF' ? Number(markup) : priceTo88(markup);
+  return Math.max(minPrice_(cfg), p);
+}
+
 // What one row's prices need. row = { price, markup, half } as raw cell values.
 //   ok            nothing to change
-//   fix           write markup and half (the selling price ending in 88, and exactly half of it)
+//   fix           write markup and half (the selling price ending in 88 and not below
+//                 MIN_PRICE, and the deposit of the DEPOSIT rule)
 //   no-price      no selling price and no source price: the row is not shown to buyers
 //   needs-markup  a source price but no selling price: kept and reported, never invented
 //   odd           a selling price below PRICE_MIN: a typing slip, kept and reported
@@ -562,8 +578,9 @@ function priceAction(row, cfg) {
   }
   var half = readPrice(row.half);
   if (markup < cfg.PRICE_MIN) return { kind: 'odd', markup: markup, half: half };
-  if (cfg.PRICE_88 === 'OFF') return { kind: 'ok', markup: markup, half: half };
-  var want = priceTo88(markup);
+  // PRICE_88 OFF leaves a price as typed, unless it is below the minimum.
+  if (cfg.PRICE_88 === 'OFF' && markup >= minPrice_(cfg)) return { kind: 'ok', markup: markup, half: half };
+  var want = wantedPrice(markup, cfg);
   var wantHalf = cfg.DEPOSIT === 'ROUND' ? depositFor(want) : want / 2;
   // A price held as text ("7088", "$7,088") is rewritten as the number, so the cell can show
   // the $ format like every other price.
@@ -636,7 +653,7 @@ function intakeCandidates(rows, known, cfg) {
     if (isSoldPicture(r.image, cfg)) { skip('sold-picture'); continue; }
     if (add.length >= cfg.INTAKE_MAX) { skip('over-limit'); continue; }
     if (id) seen[id] = true;
-    var price = cfg.PRICE_88 === 'OFF' ? markup : priceTo88(markup);
+    var price = wantedPrice(markup, cfg);
     var cells = {};
     for (var c = 0; c < FRESHNESS_INTAKE_COLUMNS.length; c++) {
       var v = r.cells ? r.cells[FRESHNESS_INTAKE_COLUMNS[c]] : '';
@@ -670,14 +687,44 @@ function pricesUnreadable(rows, priced) {
   return rows > 0 && priced === 0;
 }
 
+// The wraps this script puts around a per-row price formula:
+//   WRAPPED_88_      1.2.0, ends in 88:           =IFERROR(FLOOR((F2+3500),100)+88,"")
+//   WRAPPED_88_MIN_  1.4.0, ends in 88, minimum:  =IFERROR(MAX(4488,FLOOR((F2+3500),100)+88),"")
+//   WRAPPED_MIN_     1.4.0 under PRICE_88 OFF:    =IFERROR(MAX(4488,(F2+3500)),"")
 var WRAPPED_88_ = /^=IFERROR\(FLOOR\(\(([\s\S]*)\),100\)\+88,""\)$/i;
+var WRAPPED_88_MIN_ = /^=IFERROR\(MAX\(\d+,FLOOR\(\(([\s\S]*)\),100\)\+88\),""\)$/i;
+var WRAPPED_MIN_ = /^=IFERROR\(MAX\(\d+,\(([\s\S]*)\)\),""\)$/i;
 
-// A per-row price formula made to end in 88, keeping the formula alive:
-// '=F2+3500' -> '=IFERROR(FLOOR((F2+3500),100)+88,"")'. Already wrapped: unchanged.
-function wrapFormula88(formula) {
-  var f = String(formula === null || formula === undefined ? '' : formula).trim();
-  if (WRAPPED_88_.test(f)) return f;
-  return '=IFERROR(FLOOR((' + f.replace(/^=/, '') + '),100)+88,"")';
+function formulaText_(formula) {
+  return String(formula === null || formula === undefined ? '' : formula).trim();
+}
+
+// A per-row price formula made to end in 88 and never fall below minPrice, keeping the
+// formula alive: '=F2+3500' -> '=IFERROR(MAX(4488,FLOOR((F2+3500),100)+88),"")'. A formula
+// this script wrapped before (any form above) is unwrapped first, so it is never wrapped
+// twice. minPrice 0 (or left out) gives the 1.2.0 form, '=IFERROR(FLOOR((F2+3500),100)+88,"")'.
+function wrapFormula88(formula, minPrice) {
+  var inner = formulaText_(formula).replace(/^=/, '');
+  for (var i = 0; i < 5; i++) {
+    var m = WRAPPED_88_MIN_.exec('=' + inner) || WRAPPED_88_.exec('=' + inner) || WRAPPED_MIN_.exec('=' + inner);
+    if (!m) break;
+    inner = m[1];
+  }
+  var body = 'FLOOR((' + inner + '),100)+88';
+  var min = minPrice_({ MIN_PRICE: minPrice });
+  return '=IFERROR(' + (min ? 'MAX(' + min + ',' + body + ')' : body) + ',"")';
+}
+
+// Under PRICE_88 OFF a per-row price formula only gets the minimum:
+// '=F2+3500' -> '=IFERROR(MAX(4488,(F2+3500)),"")'. A minimum this script put there before is
+// replaced, never stacked. Anything else in the formula (an 88 ending someone typed) is kept.
+function wrapFormulaMin(formula, minPrice) {
+  var f = formulaText_(formula);
+  var min = minPrice_({ MIN_PRICE: minPrice });
+  if (!min) return f;
+  var m = WRAPPED_MIN_.exec(f);
+  var inner = m ? m[1] : f.replace(/^=/, '');
+  return '=IFERROR(MAX(' + min + ',(' + inner + ')),"")';
 }
 
 // ---- settings typed by the owner ----------------------------------------------------------------
@@ -732,6 +779,7 @@ function readSettings(pairs, defaults) {
     else if (b) notes.push('BACKLOG "' + b + '" is not STAGGER or FULL; using ' + defaults.BACKLOG);
   }
   cfg.PRICE_88 = choiceSetting_(raw, 'PRICE_88', ['ON', 'OFF'], defaults.PRICE_88, notes);
+  cfg.MIN_PRICE = intSetting_(raw, 'MIN_PRICE', 0, 20000, defaults.MIN_PRICE, notes);
   cfg.NO_PRICE = choiceSetting_(raw, 'NO_PRICE', ['ALL', 'NEW', 'OFF'], defaults.NO_PRICE, notes);
   cfg.DEPOSIT = choiceSetting_(raw, 'DEPOSIT', ['HALF', 'ROUND'], defaults.DEPOSIT, notes);
   cfg.SOLD_PICTURE = choiceSetting_(raw, 'SOLD_PICTURE', ['ON', 'OFF'], defaults.SOLD_PICTURE, notes);

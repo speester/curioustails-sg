@@ -78,8 +78,9 @@ test('a formula price is wrapped, never overwritten', () => {
   env.setFormula('2', 'Mark Up Price', '=F3+3500');
   env.setFormula('2', '50% Price', '=J3/2');
   env.gs.nightly();
-  assert.equal(formulaOf(env, '1', 'Mark Up Price'), '=IFERROR(FLOOR((F2+3500),100)+88,"")');
-  assert.equal(formulaOf(env, '2', 'Mark Up Price'), '=IFERROR(FLOOR((F3+3500),100)+88,"")');
+  // 1.4.0: the wrap carries MIN_PRICE (default 4488); MIN_PRICE 0 gives the 1.2.0 form.
+  assert.equal(formulaOf(env, '1', 'Mark Up Price'), '=IFERROR(MAX(4488,FLOOR((F2+3500),100)+88),"")');
+  assert.equal(formulaOf(env, '2', 'Mark Up Price'), '=IFERROR(MAX(4488,FLOOR((F3+3500),100)+88),"")');
   assert.deepEqual(cellWrites(env, '1', 'Mark Up Price'), [], 'no number was typed over the formula');
   assert.equal(env.get('1', '50% Price'), 2244, 'a typed half is set to half of the new price');
   assert.equal(formulaOf(env, '2', '50% Price'), '=J3/2', 'a half that is a formula follows the price by itself');
@@ -116,6 +117,7 @@ test('an ARRAYFORMULA price column is left alone and reported', () => {
 test('PRICE_88 OFF leaves every price as it is', () => {
   const env = installed([puppy('1', DOGZ(1), { price: 950, markup: 4450, half: 2225 })], { mode: 'LIVE' });
   env.setting('PRICE_88', 'OFF');
+  env.setting('MIN_PRICE', 0); // 1.4.0: a price under MIN_PRICE is lifted even with PRICE_88 OFF (minprice-140)
   env.gs.nightly();
   assert.equal(env.get('1', 'Mark Up Price'), 4450);
   assert.equal(env.get('1', '50% Price'), 2225);
@@ -319,7 +321,7 @@ test('install adds the price settings, an hourly tidy timer and a menu item', ()
   env.gs.onOpen();
   const item = env.menus.at(-1).items.find((i) => i.label === 'Tidy prices now');
   assert.equal(item?.fn, 'tidy');
-  assert.match(report, /1\.3\.0/);
+  assert.match(report, /1\.4\.0/);
   assert.match(report, /Mark Up Price: typed values/);
 });
 

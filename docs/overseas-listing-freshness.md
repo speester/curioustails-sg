@@ -20,6 +20,8 @@ Plan and background: `D:\Claude Code\PLAN-overseas-listing-freshness.md`.
    hundreds and ends in 88: 4,450 becomes 4,488, 7,000 becomes 7,088. `50% Price` is the
    deposit: exactly half (2,244) under `DEPOSIT` = `HALF`, half rounded down to a whole
    hundred (2,200, balance 2,288) under `ROUND`. See "The deposit".
+   **No selling price is below 4,488** (`MIN_PRICE`, since 1.4.0): a listing that would sell
+   for 4,188, 4,288 or 4,388 sells for 4,488. See "The minimum selling price".
    Every price shows a `$` and every birth date a date (since 1.3.0, "The $ sign").
 7. **No listing without a price** (since 1.2.0). A row with no selling price moves to
    `Archive` with reason `no-price`.
@@ -211,7 +213,7 @@ price + 3,500) stays as it is; the 88 ending is applied after it.
   formula yourself: wrap its inner part as `FLOOR(<old>,100)+88`, for example
   `=ARRAYFORMULA(IF(F2:F="",,FLOOR(F2:F+3500,100)+88))`.
 - A selling price below 1,000 is taken for a typing slip: it is kept as typed and named in the
-  weekly email.
+  weekly email. It is not lifted to `MIN_PRICE` either.
 - **To keep a special price** that must not end in 88, set `PRICE_88` to `OFF`. That switches
   the rule off for every row.
 
@@ -226,6 +228,41 @@ price + 3,500) stays as it is; the 88 ending is applied after it.
 - If the daily intake adds a price-less listing again, it is archived again within the hour,
   counted in `ReAdded`, and the weekly email says how many came back. A steady number means the
   intake's rules (`docs/overseas-intake-rules.md`) were not pasted or not followed.
+
+### The minimum selling price
+
+Owner decision of 2026-12-12: "min price for overseas import, $4488, even if the real price is
+$4188, $4288". `MIN_PRICE` (shipped as 4,488) is the lowest selling price any row may have.
+
+- With `PRICE_88` `ON` the selling price is the 88 price, lifted to `MIN_PRICE` when it is
+  lower: 4,150 → 4,188 → 4,488; 4,450 → 4,488; 4,588 stays 4,588.
+- With `PRICE_88` `OFF` only the minimum applies: 4,100 → 4,488; 4,600 stays 4,600.
+- `50% Price` follows `DEPOSIT` on the lifted price: 2,244 under `HALF`, 2,200 (balance 2,288)
+  under `ROUND`. The breed websites apply the same floor on their side (4,488, deposit 2,200,
+  balance 2,288), and so does the Curious Tails import (`MIN_PRICE_SGD`).
+- New listings from the second workbook come in at the minimum too.
+- A per-row price formula is wrapped with the minimum:
+  `=IFERROR(MAX(4488,FLOOR((F2+3500),100)+88),"")` (under `PRICE_88` `OFF`:
+  `=IFERROR(MAX(4488,(F2+3500)),"")`). A formula wrapped by 1.2.0 or 1.3.0
+  (`=IFERROR(FLOOR((F2+3500),100)+88,"")`) is re-wrapped into the new form, never wrapped twice.
+  A deposit formula (`=J2/2`) follows the new price by itself.
+- A price column filled by **one formula** is still left alone; the log says prices under the
+  minimum were left too. In an `ARRAYFORMULA` use `IF`, not `MAX` (which would take the
+  largest of the whole column):
+  `=ARRAYFORMULA(IF(F2:F="",,IF(FLOOR(F2:F+3500,100)+88<4488,4488,FLOOR(F2:F+3500,100)+88)))`.
+- `0` switches the minimum off (1.3.0 behaviour). A value that is not a whole number from 0 to
+  20,000 falls back to 4,488 and the log says so.
+- `PRICE_MIN` (1,000, the typing-slip threshold) is a different thing and is unchanged.
+
+## Version 1.4.0 (2026-12-12)
+
+Adds `MIN_PRICE` (see "The minimum selling price"). To update: paste
+`scripts/overseas-freshness/paste/overseas-freshness.gs` over the `freshness` file as for
+1.3.0 (its first line reads `// Overseas listing freshness, version 1.4.0.`), then run
+`install`. Install adds `MIN_PRICE` = 4488 and changes no value you have set. In `LIVE` the
+next hourly tidy lifts every selling price under 4,488 and sets its deposit; in dry run they
+are counted in `PriceFixed` and listed in `Freshness preview`. The install line, the log and
+the weekly email name `MIN_PRICE`.
 
 ## Version 1.3.0 (2026-12-11)
 
@@ -354,7 +391,8 @@ three such nights you get one email.
 | `DAILY_BUDGET` | `60` | Links checked per night, longest-unchecked first. With more links than this it becomes a rotation: 60 a night covers 420 links a week. |
 | `BACKLOG` | `STAGGER` | How rows already there at install were dated. Read once, at install. |
 | `PRICE_88` | `ON` | Every selling price ends in 88 and `50% Price` is set by `DEPOSIT`. |
-| | `OFF` | Prices are left as typed. |
+| | `OFF` | Prices are left as typed (except a price under `MIN_PRICE`). |
+| `MIN_PRICE` | `4488` | No selling price is below this; `50% Price` follows `DEPOSIT`. `0` = no minimum (0 to 20,000). |
 | `NO_PRICE` | `ALL` | Every row with no selling price moves to `Archive` (owner decision, 2026-12-06). |
 | | `NEW` | Only rows added after install; rows already there stay. |
 | | `OFF` | Rows with no price stay. |
@@ -560,6 +598,12 @@ still counted but no longer fail the check.
 (`pricePass_`, `setPrice_`). Price cells are written one cell at a time, never as a column, so
 no formula elsewhere in the column is flattened. `tidy()` must stay free of web requests and
 of shelf-life decisions; the tests pin both.
+
+**1.4.0.** `Core.gs`: `MIN_PRICE` in `FRESHNESS_DEFAULTS` and `readSettings`, `wantedPrice`
+(used by `priceAction` and `intakeCandidates`), `wrapFormula88(formula, minPrice)` (recognises
+the 1.2.0 wrap and re-wraps it), `wrapFormulaMin` (`PRICE_88` `OFF`). `Main.gs`: the
+`MIN_PRICE` setting row, `heldWords_` / `minPriceWords_` for the notes, install line and weekly
+email. Tests: `tests/minprice-140.test.mjs`. `report.mjs` does not check the minimum yet.
 
 **1.3.0.** `Core.gs`: `depositFor`, `wrapDepositFormula`, `needsMoneyFormat`,
 `needsDateFormat`, `isSoldPicture`, `soldPicturesUnsafe`, `shelfDaysFor`, `rulesActive`,

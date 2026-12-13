@@ -37,8 +37,12 @@ const MIN_DIGITS = { 'seller-phone': 7, microchip: 15 };
 export const SLUG_ID_SUPPLIERS = new Set(['dfsi']);
 const GENERIC_SLUG_WORDS = ['male', 'female', 'puppy', 'puppies', 'pup', 'pups', 'dog', 'dogs', 'for', 'sale',
   'mini', 'miniature', 'toy', 'pedigree', 'purebred', 'cross', 'x'];
+// Designer-mix names the breed .sg sites write in their own copy that BREED_MAP has
+// no label for (a dfsi ad slugged "malchi" failed maltese.sg's "Maltese mixes" page).
+const MIX_SLUG_WORDS = ['malchi', 'morkie', 'maltipom', 'malshi', 'maltichon', 'pomchi', 'chorkie', 'shichon'];
 export const SLUG_VOCAB = new Set([
   ...GENERIC_SLUG_WORDS,
+  ...MIX_SLUG_WORDS,
   ...Object.keys(BREED_MAP).flatMap((label) => label.toLowerCase().split(/[^a-z]+/)).filter(Boolean),
 ]);
 const inVocab = (t) => SLUG_VOCAB.has(t) || (t.endsWith('es') && SLUG_VOCAB.has(t.slice(0, -2))) || (t.endsWith('s') && SLUG_VOCAB.has(t.slice(0, -1)));

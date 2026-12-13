@@ -49,3 +49,11 @@ test('the exception is limited to slug suppliers and digit-free ids', () => {
   const dogsyRec = { key: 'dogsy:labradoodles', supplier: 'dogsy', listingId: 'labradoodles', seller: {} };
   assert.ok(kinds('<p>labradoodles</p>', [dogsyRec]).includes('listing-id'));
 });
+
+test('dfsi:malchi passes: designer-mix names the breed sites write are breed words too', () => {
+  for (const mix of ['malchi', 'morkie', 'maltipom', 'malshi', 'maltichon', 'pomchi', 'chorkie', 'shichon']) {
+    assert.equal(isGenericSlugId('dfsi', mix), true, mix);
+  }
+  assert.ok(!kinds('<p>A Malchi or Morkie sits at 2 to 4kg</p>', [dfsi('malchi')]).includes('listing-id'));
+  assert.equal(isGenericSlugId('dfsi', 'malchi-moore'), false);
+});

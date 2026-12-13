@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-12T14:56:58.248Z",
+    "at": "2026-12-13T13:39:29.456Z",
     "listed": [
       {
         "id": 3010,
@@ -26,7 +26,7 @@
         "image": "3019-1-1d9bd261.webp",
         "origin": "UK",
         "sizeNote": null,
-        "crossLabel": null,
+        "crossLabel": "Mini Poodle",
         "hdbApproved": true
       },
       {
@@ -39,7 +39,7 @@
         "image": "3020-1-c55f5dcf.webp",
         "origin": "UK",
         "sizeNote": null,
-        "crossLabel": null,
+        "crossLabel": "Mini Poodle",
         "hdbApproved": true
       },
       {
@@ -62,8 +62,21 @@
         "color": "White",
         "gender": "Female",
         "age": "3 months",
-        "image": "3031-1-8ab0ab71.webp",
+        "image": "3031-1-b36311af.webp",
         "origin": "Australia",
+        "sizeNote": null,
+        "crossLabel": null,
+        "hdbApproved": true
+      },
+      {
+        "id": 2694,
+        "breed": "cavapoo",
+        "name": "Pepper",
+        "color": "Red",
+        "gender": "Male",
+        "age": "5 months",
+        "image": "2694-1-4db3de5e.webp",
+        "origin": "Local",
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
@@ -750,24 +763,6 @@
       "age": "3 months",
       "image": "2696-1-1ced6faf.webp",
       "origin": "Australia",
-      "sizeNote": null,
-      "crossLabel": null,
-      "hdbApproved": true,
-      "evidence": "out-of-area"
-    },
-    {
-      "id": 2694,
-      "breed": "cavapoo",
-      "status": "withdrawn",
-      "placedAt": "2026-10-01",
-      "lastListed": "2026-09-17",
-      "source": "git-history",
-      "name": null,
-      "color": "Apricot",
-      "gender": "Male",
-      "age": "2 months",
-      "image": "2694-1-ea137f49.webp",
-      "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,
       "hdbApproved": true,

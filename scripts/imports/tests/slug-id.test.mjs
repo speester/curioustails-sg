@@ -57,3 +57,17 @@ test('dfsi:malchi passes: designer-mix names the breed sites write are breed wor
   assert.ok(!kinds('<p>A Malchi or Morkie sits at 2 to 4kg</p>', [dfsi('malchi')]).includes('listing-id'));
   assert.equal(isGenericSlugId('dfsi', 'malchi-moore'), false);
 });
+
+test('dfsi:standard-poodle, chipoo, chinese-crested pass: curioustails.sg\'s breed checker names these breeds', () => {
+  for (const id of ['standard-poodle', 'chipoo', 'chinese-crested', 'chinese-crested-puppies']) {
+    assert.equal(isGenericSlugId('dfsi', id), true, id);
+  }
+  assert.ok(!kinds('{"breed":"chinese-crested"},{"breed":"standard-poodle"},{"breed":"chipoo"}', [dfsi('chinese-crested')]).includes('listing-id'));
+  assert.equal(isGenericSlugId('dfsi', 'chinese-crested-moore'), false);
+});
+
+test('a stock breed phrase is not description copy; a seller\'s own sentence still is', () => {
+  const rec = dfsi('male-pug', { descriptionRaw: 'Yorkies are one of the smallest breeds in the world and our girl Daisy loves cuddles on the sofa every evening' });
+  assert.ok(!kinds('<p>The Yorkie is one of the smallest breeds in the world.</p>', [rec]).includes('description-copy'));
+  assert.ok(kinds('<p>our girl Daisy loves cuddles on the sofa every evening</p>', [rec]).includes('description-copy'));
+});

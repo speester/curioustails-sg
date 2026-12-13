@@ -40,9 +40,13 @@ const GENERIC_SLUG_WORDS = ['male', 'female', 'puppy', 'puppies', 'pup', 'pups',
 // Designer-mix names the breed .sg sites write in their own copy that BREED_MAP has
 // no label for (a dfsi ad slugged "malchi" failed maltese.sg's "Maltese mixes" page).
 const MIX_SLUG_WORDS = ['malchi', 'morkie', 'maltipom', 'malshi', 'maltichon', 'pomchi', 'chorkie', 'shichon'];
+// Breed words BREED_MAP has no label for that curioustails.sg's own HDB breed checker
+// writes ("standard-poodle", "chipoo", "chinese-crested" dfsi slugs failed its build).
+const EXTRA_BREED_WORDS = ['standard', 'chipoo', 'chinese', 'crested'];
 export const SLUG_VOCAB = new Set([
   ...GENERIC_SLUG_WORDS,
   ...MIX_SLUG_WORDS,
+  ...EXTRA_BREED_WORDS,
   ...Object.keys(BREED_MAP).flatMap((label) => label.toLowerCase().split(/[^a-z]+/)).filter(Boolean),
 ]);
 const inVocab = (t) => SLUG_VOCAB.has(t) || (t.endsWith('es') && SLUG_VOCAB.has(t.slice(0, -2))) || (t.endsWith('s') && SLUG_VOCAB.has(t.slice(0, -1)));
@@ -53,6 +57,14 @@ export function isGenericSlugId(supplier, listingId) {
   const tokens = id.split('-');
   return tokens.every((t) => t && inVocab(t));
 }
+
+// Stock breed phrases a shop writes in its own copy. An 8-word run of a seller's
+// description that sits inside one of these is not that seller's words (the Yorkie
+// page's "one of the smallest breeds in the world" matched an ad). Lower case,
+// words only. A run that goes past the phrase is still matched.
+export const STOCK_PHRASES = [
+  'one of the smallest breeds in the world',
+];
 
 const PHONE_RE = /(?:\+|\b00)?\b353[\s-]?\(?0?\)?[\s-]?[1-9]\d?(?:[\s-]?\d){5,8}\b|\b0[1-9]\d?(?:[\s-]?\d){6,8}\b/;
 
@@ -92,6 +104,7 @@ export function shinglesOf(text, n = SHINGLE_WORDS) {
   for (let i = 0; i + n <= w.length; i++) out.add(w.slice(i, i + n).join(' '));
   return out;
 }
+const STOCK_SHINGLES = new Set(STOCK_PHRASES.flatMap((p) => [...shinglesOf(p)]));
 
 // Irish numbers appear as 087…, +353 87…, 00353 87…; deny every form.
 function phoneForms(raw) {
@@ -141,7 +154,7 @@ export function buildDenylist({ records = [], suppressed = [] } = {}) {
     if (r.listingId != null && !isGenericSlugId(r.supplier, r.listingId)) addWord('listing-id', r.listingId);
     if (r.sourceUrl) addUrl(r.sourceUrl);
     for (const u of r.imageSourceUrls || []) addUrl(u);
-    for (const sh of shinglesOf(r.descriptionRaw)) shingles.add(sh);
+    for (const sh of shinglesOf(r.descriptionRaw)) if (!STOCK_SHINGLES.has(sh)) shingles.add(sh);
   }
   for (const e of suppressed || []) {
     for (const c of e?.chips || []) addDigits('microchip', c);

@@ -425,6 +425,11 @@ for (const p of allPups) {
 }
 const summary = { droppedOverlaid: [], unmapped: new Map(), imageErrors: [] };
 
+// Owner-confirmed breed label per listing ID (src/data/breed-overrides.json), shown via crossLabel.
+const BREED_OVERRIDES = existsSync(path.join(ROOT, 'src', 'data', 'breed-overrides.json'))
+  ? JSON.parse(await readFile(path.join(ROOT, 'src', 'data', 'breed-overrides.json'), 'utf8')).breed ?? {}
+  : {};
+
 const breeds = {}; // slug -> { available: [], recentlyPlaced: [] }
 const ensure = (slug) => (breeds[slug] ??= { available: [], recentlyPlaced: [] });
 
@@ -443,7 +448,7 @@ const toJson = (p, imageFile, { live, images } = {}) => ({
   location: p.location,
   origin: p.origin,
   sizeNote: p.sizeNote,
-  crossLabel: p.crossLabel ?? null,
+  crossLabel: BREED_OVERRIDES[String(p.id)] ?? p.crossLabel ?? null,
   hdbApproved: p.hdbApproved ?? null,
   video: p.video ?? null,
   bookHref: p.calLink ?? null,

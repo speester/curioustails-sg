@@ -105,6 +105,28 @@ def run(cmd):
     return subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True, encoding="utf-8")
 
 
+def repo_ready(root):
+    """(ok, reason): commit and push only from `main` with no rebase in progress.
+
+    On 2026-11-23 this task ran while the folder was on another branch; its
+    pull --rebase left a half rebase and every Monday after failed. Refuse instead.
+    """
+    def git_out(*args):
+        return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True,
+                              text=True, encoding="utf-8").stdout.strip()
+
+    for name in ("rebase-merge", "rebase-apply"):
+        p = Path(git_out("rev-parse", "--git-path", name))
+        if not p.is_absolute():
+            p = Path(root) / p
+        if p.exists():
+            return False, "a rebase is in progress (%s); finish or clear it first" % p
+    branch = git_out("rev-parse", "--abbrev-ref", "HEAD")
+    if branch != "main":
+        return False, "the folder is not on main (it is on %s); switch to main first" % branch
+    return True, "on main"
+
+
 def git_changed():
     out = run(["git", "status", "--porcelain", "--"] + GENERATED).stdout
     return bool(out.strip())
@@ -115,6 +137,12 @@ def main():
     ap.add_argument("--no-push", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+
+    if not a.dry_run:
+        ok, reason = repo_ready(ROOT)
+        if not ok:
+            log("STOPPED, nothing pulled or committed: " + reason)
+            return 2
 
     env = load_env()
     auth = base64.b64encode(

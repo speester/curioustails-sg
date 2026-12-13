@@ -1,6 +1,9 @@
 // Fails loudly when src/data/available-puppies.json has gone stale.
-// The breed pages' Product schema derives availability from that file, so a
-// stale feed means the site is making an availability claim it cannot support.
+// The breed pages' Product schema derives availability from that file: InStock
+// when a puppy is in the shop, otherwise no availability at all (owner rule
+// 2026-12-13 - a breed is never out of stock, it can always be imported). So a
+// stale feed now means a wrong InStock (a puppy that has gone) or a missing one
+// (a puppy that arrived), not a false out-of-stock claim.
 // Audited 2026-08-20: the feed was 21 days old and 34 of 48 breed pages were
 // advertising InStock with an empty available[] array.
 import { readFile } from 'node:fs/promises';

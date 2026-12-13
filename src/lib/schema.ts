@@ -14,23 +14,26 @@ function pageUrl(path: string): string {
   return new URL(withSlash, site.domain).toString();
 }
 
-// Offer.availability must match what the page actually shows. `available-puppies.json`
-// is the live feed (written by `npm run sync:puppies`); a breed with an empty
-// `available` array has its stock section rendering "recently placed" cards, so
-// claiming InStock there is a structured-data claim the page does not support.
+// Offer.availability - owner rule, 2026-12-13 (D:\Claude Code\CLAUDE.md): a breed is
+// never out of stock, because it can always be imported from overseas, and an
+// "Out of stock" label in Google stops people clicking. So a breed page says
+// InStock only when `available-puppies.json` (the live feed written by
+// `npm run sync:puppies`) lists a puppy physically in the shop; otherwise the offer
+// carries no `availability` at all (undefined). Never a value Google prints as
+// "Out of stock" on an indexable page: scripts/check-stock-label.mjs holds the
+// banned set and fails the build if one appears.
 // Non-breed URLs (no feed entry) fall back to InStock - those are not stock-backed
 // listings and the feed says nothing about them.
 const puppyFeed = (availablePuppies as { breeds: Record<string, { available: unknown[] }> }).breeds;
 
-function availabilityFor(path: string): string {
+function availabilityFor(path: string): string | undefined {
   const slug = path.replace(/^\/puppies\//, '').replace(/\/$/, '');
   // Not a breed page (the path did not change) - the feed says nothing about it.
   if (slug === path) return 'https://schema.org/InStock';
-  // A breed page absent from the feed has no listings at all, same as an empty one.
+  // A breed with a puppy in the shop today is InStock; any other breed (empty or
+  // absent feed entry) states no availability.
   const entry = puppyFeed[slug];
-  return entry && entry.available.length > 0
-    ? 'https://schema.org/InStock'
-    : 'https://schema.org/OutOfStock';
+  return entry && entry.available.length > 0 ? 'https://schema.org/InStock' : undefined;
 }
 
 // Strip currency symbols, thousands separators, and prose ("From $3,288") so
@@ -405,7 +408,7 @@ function productEntity(item: { name: string; url: string; description?: string; 
                     lowPrice: toPriceValue(item.price),
                     highPrice: toPriceValue(item.priceHigh),
                     priceCurrency: 'SGD',
-                    availability: availabilityFor(item.url),
+                    ...(availabilityFor(item.url) ? { availability: availabilityFor(item.url) } : {}),
                     priceValidUntil: priceValidUntil(),
                     hasMerchantReturnPolicy: productReturnPolicy(),
                     shippingDetails: productShippingDetails(),
@@ -414,7 +417,7 @@ function productEntity(item: { name: string; url: string; description?: string; 
                     '@type': 'Offer',
                     price: toPriceValue(item.price),
                     priceCurrency: 'SGD',
-                    availability: availabilityFor(item.url),
+                    ...(availabilityFor(item.url) ? { availability: availabilityFor(item.url) } : {}),
                     priceValidUntil: priceValidUntil(),
                     hasMerchantReturnPolicy: productReturnPolicy(),
                     shippingDetails: productShippingDetails(),

@@ -9,6 +9,30 @@ export interface GoogleReview {
 
 export const GOOGLE_REVIEWS: GoogleReview[] = [
   {
+    id: "Ci9DQUlRQUNvZENodHljRjlvT2xka1NFaFhRMGxOTldGVVoyaHJMV0YwZUZsSE5GRRAB",
+    quote: "Visited a couple of other shops before Curious Tails in Balestier, and theirs stood out straight away. Weeks later they still reply when I message with a daft question. Kim and Nelson talked us through socialising the pup with our older dog, plus helped carry everything down to the car, and checked we were actually ready rather than just taking the money. Our Corgi is the best addition to the family. If you're on the fence, book a visit, you won't regret it. ❤️",
+    name: "Harley Oneplus",
+    rating: 5,
+    timeAgo: "15 hours ago",
+    url: "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2xka1NFaFhRMGxOTldGVVoyaHJMV0YwZUZsSE5GRRAB!2m1!1s0x0:0xb4c1905c6481624!3m1!1s2@1:CAIQACodChtycF9oOldkSEhXQ0lNNWFUZ2hrLWF0eFlHNFE%7C%7C?hl=en-GB",
+  },
+  {
+    id: "Ci9DQUlRQUNvZENodHljRjlvT2t4YU1XNDFOSEpYU0UxelFYZEdaRXMyTTJKRVpWRRAB",
+    quote: "Nelson and Kim very patient one, explained until we got it. Our Cavapoo healthy, worth it sia. Our Cavapoo is the best addition to the family. Couldn't have wished for anything better with Curious Tails over in Balestier. ⭐",
+    name: "Ariadne Ang Lijia",
+    rating: 5,
+    timeAgo: "3 days ago",
+    url: "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2t4YU1XNDFOSEpYU0UxelFYZEdaRXMyTTJKRVpWRRAB!2m1!1s0x0:0xb4c1905c6481624!3m1!1s2@1:CAIQACodChtycF9oOkxaMW41NHJXSE1zQXdGZEs2M2JEZVE%7C%7C?hl=en-GB",
+  },
+  {
+    id: "Ci9DQUlRQUNvZENodHljRjlvT2xkRk0xTm9OMGhuU1VjNE5HOWhXV3R5YzE5UlpFRRAB",
+    quote: "Took our time choosing a shop and really glad we settled on Curious Tails (Balestier). There was a warmth to how Nelson explained until we fully understood, never impatient one, plus was happy to answer messages after we'd gone home. They messaged a few days later to check how she was settling in. Completely open about the health checks, which mattered a lot to us. Our Corgi has been an absolute joy since coming home. Grateful doesn't quite cover it, thank you Nelson and the team.",
+    name: "Fu KaiXing",
+    rating: 5,
+    timeAgo: "4 days ago",
+    url: "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2xkRk0xTm9OMGhuU1VjNE5HOWhXV3R5YzE5UlpFRRAB!2m1!1s0x0:0xb4c1905c6481624!3m1!1s2@1:CAIQACodChtycF9oOldFM1NoN0hnSUc4NG9hWWtyc19RZEE%7C%7C?hl=en-GB",
+  },
+  {
     id: "Ci9DQUlRQUNvZENodHljRjlvT2tGV09UTkRZVWhTUzJWTk4wTmlTMFpYTjA5VmFHYxAB",
     quote: "After weeks of research we settled on Curious Tails at Balestier, and it just clicked. Starter pack absurdly generous, got us going on day one. Very happy with our bichon. If you're looking, save yourself the running around and visit their Balestier store. 😊",
     name: "Yitong “Tony” Xu",

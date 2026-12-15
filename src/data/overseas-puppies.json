@@ -1,130 +1,6 @@
 {
-  "syncedAt": "2026-12-14T14:36:22.612Z",
+  "syncedAt": "2026-12-15T19:41:52.935Z",
   "breeds": {
-    "border-collie": [
-      {
-        "id": "os-6c152beb",
-        "listingId": "44008",
-        "breedLabel": "Border Collie x Kelpie",
-        "crossLabel": "Border Collie x Kelpie",
-        "gender": "Both",
-        "age": "4 months",
-        "canFly": true,
-        "price": 4488,
-        "deposit": 2200,
-        "image": "os-6c152beb.webp"
-      },
-      {
-        "id": "os-059414f6",
-        "listingId": "66062",
-        "breedLabel": "Border Collie",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 6588,
-        "deposit": 3200,
-        "image": "os-059414f6.webp"
-      },
-      {
-        "id": "os-95efebbb",
-        "listingId": "52677",
-        "breedLabel": "Border Collie",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 5788,
-        "deposit": 2800,
-        "image": "os-95efebbb.webp"
-      },
-      {
-        "id": "os-195876b7",
-        "listingId": "68931",
-        "breedLabel": "Border Collie",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 6088,
-        "deposit": 3000,
-        "image": "os-195876b7.webp"
-      },
-      {
-        "id": "os-067db023",
-        "listingId": "98544",
-        "breedLabel": "Border Collie",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 5388,
-        "deposit": 2600,
-        "image": "os-067db023.webp"
-      },
-      {
-        "id": "os-32fb1760",
-        "listingId": "92636",
-        "breedLabel": "Border Collie",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "4 months",
-        "canFly": true,
-        "price": 6588,
-        "deposit": 3200,
-        "image": "os-32fb1760.webp"
-      },
-      {
-        "id": "os-d687cf4e",
-        "listingId": "57433",
-        "breedLabel": "Border Collie",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 5788,
-        "deposit": 2800,
-        "image": "os-d687cf4e.webp"
-      },
-      {
-        "id": "os-8b777ae0",
-        "listingId": "74317",
-        "breedLabel": "Border Collie x Sausage Dog",
-        "crossLabel": "Border Collie x Sausage Dog",
-        "gender": "Both",
-        "age": null,
-        "canFly": null,
-        "price": 4588,
-        "deposit": 2200,
-        "image": "os-8b777ae0.webp"
-      }
-    ],
-    "cavalier-king-charles-spaniel": [
-      {
-        "id": "os-7b8628e4",
-        "listingId": "40564",
-        "breedLabel": "Cavalier King Charles Spaniel",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "4 months",
-        "canFly": true,
-        "price": 6588,
-        "deposit": 3200,
-        "image": "os-7b8628e4.webp"
-      },
-      {
-        "id": "os-e00fa4c6",
-        "listingId": "66113",
-        "breedLabel": "Cavalier King Charles Spaniel",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-e00fa4c6.webp"
-      }
-    ],
     "cavapoo": [
       {
         "id": "os-22bf52ad",
@@ -149,18 +25,6 @@
         "price": 6088,
         "deposit": 3000,
         "image": null
-      },
-      {
-        "id": "os-ceb9e485",
-        "listingId": "57083",
-        "breedLabel": "Cavoodle x Pomeranian",
-        "crossLabel": "Cavoodle x Pomeranian",
-        "gender": "Both",
-        "age": "3 months",
-        "canFly": true,
-        "price": 6388,
-        "deposit": 3100,
-        "image": "os-ceb9e485.webp"
       }
     ],
     "chihuahua": [
@@ -278,50 +142,14 @@
         "breedLabel": "Chihuahua",
         "crossLabel": null,
         "gender": "Female",
-        "age": "2 months",
-        "canFly": false,
+        "age": "3 months",
+        "canFly": true,
         "price": 4788,
         "deposit": 2300,
         "image": "os-f376dfea.webp"
-      },
-      {
-        "id": "os-b82e5409",
-        "listingId": "22064",
-        "breedLabel": "Chihuahua",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 6288,
-        "deposit": 3100,
-        "image": "os-b82e5409.webp"
-      },
-      {
-        "id": "os-8b5770d4",
-        "listingId": "33155",
-        "breedLabel": "Chihuahua",
-        "crossLabel": null,
-        "gender": "Female",
-        "age": "4 months",
-        "canFly": true,
-        "price": 6088,
-        "deposit": 3000,
-        "image": "os-8b5770d4.webp"
       }
     ],
     "chow-chow": [
-      {
-        "id": "os-94026062",
-        "listingId": "28028",
-        "breedLabel": "Chow Chow",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 8588,
-        "deposit": 4200,
-        "image": "os-94026062.webp"
-      },
       {
         "id": "os-ffb6d37e",
         "listingId": "47601",
@@ -368,7 +196,7 @@
         "breedLabel": "Cocker Spaniel",
         "crossLabel": null,
         "gender": null,
-        "age": "7 weeks",
+        "age": "8 weeks",
         "canFly": false,
         "price": 7088,
         "deposit": 3500,
@@ -449,24 +277,12 @@
         "image": "os-0ea4cae4.webp"
       },
       {
-        "id": "os-844e0852",
-        "listingId": "52144",
-        "breedLabel": "French Bulldog",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 7588,
-        "deposit": 3700,
-        "image": "os-844e0852.webp"
-      },
-      {
         "id": "os-86dff65d",
         "listingId": "23313",
         "breedLabel": "French bulldog",
         "crossLabel": null,
         "gender": "Male",
-        "age": "3 months",
+        "age": "4 months",
         "canFly": true,
         "price": 4488,
         "deposit": 2200,
@@ -478,7 +294,7 @@
         "breedLabel": "French bulldog",
         "crossLabel": null,
         "gender": "Female",
-        "age": "3 months",
+        "age": "4 months",
         "canFly": true,
         "price": 4488,
         "deposit": 2200,
@@ -621,18 +437,6 @@
         "image": null
       },
       {
-        "id": "os-4188380a",
-        "listingId": "64394",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 8588,
-        "deposit": 4200,
-        "image": "os-4188380a.webp"
-      },
-      {
         "id": "os-2d99e4c2",
         "listingId": "77643",
         "breedLabel": "Golden Retriever",
@@ -645,30 +449,6 @@
         "image": "os-2d99e4c2.webp"
       },
       {
-        "id": "os-8bdb6fd4",
-        "listingId": "77232",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 8588,
-        "deposit": 4200,
-        "image": "os-8bdb6fd4.webp"
-      },
-      {
-        "id": "os-fe671ed2",
-        "listingId": "85812",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 8088,
-        "deposit": 4000,
-        "image": "os-fe671ed2.webp"
-      },
-      {
         "id": "os-2bc496cf",
         "listingId": "69428",
         "breedLabel": "Golden Retriever",
@@ -679,68 +459,6 @@
         "price": 8588,
         "deposit": 4200,
         "image": "os-2bc496cf.webp"
-      },
-      {
-        "id": "os-8ed7982c",
-        "listingId": "63773",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-8ed7982c.webp"
-      },
-      {
-        "id": "os-db23e718",
-        "listingId": "18414",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": null,
-        "age": "4 months",
-        "canFly": true,
-        "price": 8588,
-        "deposit": 4200,
-        "image": "os-db23e718.webp"
-      },
-      {
-        "id": "os-70a7c43d",
-        "listingId": "52499",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 4988,
-        "deposit": 2400,
-        "image": "os-70a7c43d.webp"
-      },
-      {
-        "id": "os-80fefa9e",
-        "listingId": "28740",
-        "breedLabel": "Golden Retriever",
-        "crossLabel": null,
-        "gender": "Both",
-        "age": null,
-        "canFly": null,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-80fefa9e.webp"
-      }
-    ],
-    "havanese": [
-      {
-        "id": "os-65859503",
-        "listingId": "81421",
-        "breedLabel": "Havanese",
-        "crossLabel": null,
-        "gender": "Both",
-        "age": "4 months",
-        "canFly": true,
-        "price": 6588,
-        "deposit": 3200,
-        "image": "os-65859503.webp"
       }
     ],
     "italian-greyhound": [
@@ -791,20 +509,6 @@
         "price": 6788,
         "deposit": 3300,
         "image": "os-a5833579.webp"
-      }
-    ],
-    "maltese": [
-      {
-        "id": "os-d9eff28e",
-        "listingId": "30781",
-        "breedLabel": "Maltese",
-        "crossLabel": null,
-        "gender": "Both",
-        "age": "4 months",
-        "canFly": true,
-        "price": 5488,
-        "deposit": 2700,
-        "image": "os-d9eff28e.webp"
       }
     ],
     "mini-dachshund": [
@@ -946,7 +650,7 @@
         "breedLabel": "Dachshund",
         "crossLabel": null,
         "gender": "Male",
-        "age": "3 months",
+        "age": "4 months",
         "canFly": true,
         "price": 4888,
         "deposit": 2400,
@@ -958,7 +662,7 @@
         "breedLabel": "Dachshund",
         "crossLabel": null,
         "gender": "Male",
-        "age": "3 months",
+        "age": "4 months",
         "canFly": true,
         "price": 4888,
         "deposit": 2400,
@@ -970,7 +674,7 @@
         "breedLabel": "Dachshund",
         "crossLabel": null,
         "gender": "Female",
-        "age": "3 months",
+        "age": "4 months",
         "canFly": true,
         "price": 4888,
         "deposit": 2400,
@@ -982,7 +686,7 @@
         "breedLabel": "Dachshund",
         "crossLabel": null,
         "gender": "Female",
-        "age": "3 months",
+        "age": "4 months",
         "canFly": true,
         "price": 4888,
         "deposit": 2400,
@@ -1035,42 +739,6 @@
         "price": 11588,
         "deposit": 5700,
         "image": "os-3d0a7282.webp"
-      },
-      {
-        "id": "os-bc484c2f",
-        "listingId": "76847",
-        "breedLabel": "Dachshund",
-        "crossLabel": null,
-        "gender": "Both",
-        "age": "4 months",
-        "canFly": true,
-        "price": 5088,
-        "deposit": 2500,
-        "image": "os-bc484c2f.webp"
-      },
-      {
-        "id": "os-e8efdc25",
-        "listingId": "43536",
-        "breedLabel": "Dachshund",
-        "crossLabel": null,
-        "gender": "Female",
-        "age": null,
-        "canFly": null,
-        "price": 4788,
-        "deposit": 2300,
-        "image": "os-e8efdc25.webp"
-      },
-      {
-        "id": "os-a3562f70",
-        "listingId": "43187",
-        "breedLabel": "Miniature Dachshund",
-        "crossLabel": null,
-        "gender": "Both",
-        "age": "4 months",
-        "canFly": true,
-        "price": 6388,
-        "deposit": 3100,
-        "image": "os-a3562f70.webp"
       }
     ],
     "miniature-schnauzer": [
@@ -1087,85 +755,7 @@
         "image": "os-dff53f2e.webp"
       }
     ],
-    "pomeranian": [
-      {
-        "id": "os-5b99730e",
-        "listingId": "58422",
-        "breedLabel": "Pomeranian",
-        "crossLabel": null,
-        "gender": "Female",
-        "age": "4 months",
-        "canFly": true,
-        "price": 5788,
-        "deposit": 2800,
-        "image": "os-5b99730e.webp"
-      }
-    ],
-    "pug": [
-      {
-        "id": "os-de444339",
-        "listingId": "26810",
-        "breedLabel": "Pug",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 8088,
-        "deposit": 4000,
-        "image": "os-de444339.webp"
-      },
-      {
-        "id": "os-de444339",
-        "listingId": "32936",
-        "breedLabel": "Pug",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 8088,
-        "deposit": 4000,
-        "image": "os-de444339.webp"
-      }
-    ],
-    "shiba-inu": [
-      {
-        "id": "os-f4ee0bfd",
-        "listingId": "52639",
-        "breedLabel": "Shiba Inu",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 9588,
-        "deposit": 4700,
-        "image": "os-f4ee0bfd.webp"
-      }
-    ],
     "toy-poodle": [
-      {
-        "id": "os-09ddee30",
-        "listingId": "63470",
-        "breedLabel": "Toy Poodle",
-        "crossLabel": null,
-        "gender": "Female",
-        "age": "5 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-09ddee30.webp"
-      },
-      {
-        "id": "os-09ddee30",
-        "listingId": "44245",
-        "breedLabel": "Toy Poodle",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "5 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-09ddee30.webp"
-      },
       {
         "id": "os-01b4f3ed",
         "listingId": "24902",
@@ -1189,30 +779,6 @@
         "price": 4688,
         "deposit": 2300,
         "image": "os-01b4f3ed.webp"
-      },
-      {
-        "id": "os-68efdd2b",
-        "listingId": "90824",
-        "breedLabel": "Poodle",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "4 months",
-        "canFly": true,
-        "price": 8088,
-        "deposit": 4000,
-        "image": "os-68efdd2b.webp"
-      },
-      {
-        "id": "os-f1be78d3",
-        "listingId": "70621",
-        "breedLabel": "Poodle",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 6588,
-        "deposit": 3200,
-        "image": "os-f1be78d3.webp"
       },
       {
         "id": "os-b9b83da7",
@@ -1261,116 +827,6 @@
         "price": 8088,
         "deposit": 4000,
         "image": "os-a1414bb8.webp"
-      },
-      {
-        "id": "os-00b8a022",
-        "listingId": "74615",
-        "breedLabel": "Toy Poodle x Moodle",
-        "crossLabel": "Toy Poodle x Moodle",
-        "gender": "Both",
-        "age": null,
-        "canFly": null,
-        "price": 5088,
-        "deposit": 2500,
-        "image": "os-00b8a022.webp"
-      }
-    ],
-    "whippet": [
-      {
-        "id": "os-176862af",
-        "listingId": "80062",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-176862af.webp"
-      },
-      {
-        "id": "os-176862af",
-        "listingId": "80796",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-176862af.webp"
-      },
-      {
-        "id": "os-176862af",
-        "listingId": "68789",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-176862af.webp"
-      },
-      {
-        "id": "os-176862af",
-        "listingId": "78834",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-176862af.webp"
-      },
-      {
-        "id": "os-176862af",
-        "listingId": "77120",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": "Male",
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-176862af.webp"
-      },
-      {
-        "id": "os-85a00f79",
-        "listingId": "88603",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": null,
-        "age": "4 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-85a00f79.webp"
-      },
-      {
-        "id": "os-750e06eb",
-        "listingId": "42465",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 7088,
-        "deposit": 3500,
-        "image": "os-750e06eb.webp"
-      },
-      {
-        "id": "os-dd81302c",
-        "listingId": "36504",
-        "breedLabel": "Whippet",
-        "crossLabel": null,
-        "gender": null,
-        "age": "3 months",
-        "canFly": true,
-        "price": 6588,
-        "deposit": 3200,
-        "image": "os-dd81302c.webp"
       }
     ],
     "yorkshire-terrier": [
@@ -1449,51 +905,23 @@
     ]
   },
   "unmapped": [
-    "American Bulldog",
-    "Australian Cattle Dog",
-    "Australian Kelpie",
-    "Australian Kelpie x Labrador",
     "Australian Shepherd",
-    "Australian Stumpy Tail Cattle Dog",
     "Bedlington Terrier",
-    "Boxer",
     "British Bulldog",
     "Bull Terrier",
-    "Bull Terrier (Miniature)",
     "Bullmastiff",
-    "Cane Corso",
-    "Cane Corso (Italian Mastiff)",
     "Caucasian mountain dog",
     "Cavapoo = Cavalier King Charles and Poodle",
-    "Clumber Spaniel",
     "Collie",
     "Doodle = Labrador retrievers and golden retrievers",
-    "English Staffy Mix",
-    "Finnish Lapphund",
-    "Fox Terrier (Smooth)",
-    "German Shorthaired Pointer",
-    "Griffon Bruxellois",
-    "Irish Setter",
     "Irish wolfhound",
     "Jack russel",
     "Labradoodle = Labrador Retriever and Poodle",
     "Labrador",
     "Labrador Retriever",
-    "Lakeland Terrier",
-    "Large Munsterlander",
-    "Lhasa Apso",
-    "Miniature American Shepherd",
-    "Old english sheepdog",
     "Other",
     "Rhodesian ridgeback",
-    "Rottweiler",
-    "Shar Pei",
-    "Soft Coated Wheaten Terrier",
     "Sprocker",
-    "St Bernard",
-    "Staffordshire Bull Terrier",
-    "Swedish Vallhund",
-    "Tibetan Mastiff",
     "Vizsla",
     "West Highland White Terrier"
   ]

@@ -1,21 +1,8 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-14T14:36:05.583Z",
+    "at": "2026-12-15T19:41:39.070Z",
     "listed": [
-      {
-        "id": 3010,
-        "breed": "maltese",
-        "name": "Rowan",
-        "color": "Black White",
-        "gender": "Female",
-        "age": "3 months",
-        "image": "3010-1-bafd0ccc.webp",
-        "origin": "UK",
-        "sizeNote": null,
-        "crossLabel": "Maltese x Shih Tzu",
-        "hdbApproved": true
-      },
       {
         "id": 3019,
         "breed": "toy-poodle",
@@ -67,23 +54,46 @@
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
-      },
-      {
-        "id": 2694,
-        "breed": "cavapoo",
-        "name": "Pepper",
-        "color": "Red",
-        "gender": "Male",
-        "age": "5 months",
-        "image": "2694-1-4db3de5e.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
       }
     ]
   },
   "pups": [
+    {
+      "id": 3010,
+      "breed": "maltese",
+      "name": "Rowan",
+      "color": "Black White",
+      "gender": "Female",
+      "age": "3 months",
+      "image": "3010-1-bafd0ccc.webp",
+      "origin": "UK",
+      "sizeNote": null,
+      "crossLabel": "Maltese x Shih Tzu",
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-16",
+      "lastListed": "2026-12-14",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
+    {
+      "id": 2694,
+      "breed": "cavapoo",
+      "name": "Pepper",
+      "color": "Red",
+      "gender": "Male",
+      "age": "5 months",
+      "image": "2694-1-4db3de5e.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-16",
+      "lastListed": "2026-12-14",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3015,
       "breed": "cavapoo",

@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-15T19:41:39.072Z",
+  "syncedAt": "2026-12-16T11:49:24.092Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -421,7 +421,7 @@
           "name": "Maple",
           "color": "Apricot",
           "gender": "Male",
-          "age": "4 months",
+          "age": "5 months",
           "dob": null,
           "images": [
             "2698-2-98defe87.webp"
@@ -441,7 +441,7 @@
           "name": "Cinder",
           "color": "Apricot",
           "gender": "Male",
-          "age": "4 months",
+          "age": "5 months",
           "dob": null,
           "images": [
             "2699-2-efe83f0d.webp"
@@ -908,7 +908,7 @@
             "3019-3-d5700f85.webp",
             "3019-4-f7c1dd16.webp"
           ],
-          "price": 3888,
+          "price": 3588,
           "image": "3019-1-1d9bd261.webp",
           "location": "Balestier Area",
           "origin": "UK",
@@ -931,7 +931,7 @@
             "3020-3-baee20d3.webp",
             "3020-4-1bf0ad3a.webp"
           ],
-          "price": 3888,
+          "price": 3588,
           "image": "3020-1-c55f5dcf.webp",
           "location": "Balestier Area",
           "origin": "UK",
@@ -1091,6 +1091,29 @@
       "hdbApproved": true,
       "video": null,
       "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3024",
+      "breedLabel": "Corgi X"
+    },
+    {
+      "id": 3025,
+      "name": "Avery",
+      "color": "Red White",
+      "gender": "Female",
+      "age": "2 months",
+      "dob": "2026-09-29",
+      "images": [
+        "3025-1-3517d326.webp",
+        "3025-2-a583d1c2.webp",
+        "3025-3-2de77c37.webp"
+      ],
+      "price": 2288,
+      "image": "3025-1-3517d326.webp",
+      "location": "Balestier Area",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "video": null,
+      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3025",
       "breedLabel": "Corgi X"
     }
   ],
@@ -1503,13 +1526,6 @@
       "breedLabel": "Cavachon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": "",
-      "name": null,
-      "breedLabel": "SOLD",
-      "location": null,
-      "reason": "no location in the sheet"
     }
   ],
   "excludedByLocation": {

@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-16T11:49:24.092Z",
+  "syncedAt": "2026-12-17T06:14:19.466Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -699,7 +699,54 @@
       ]
     },
     "maltipoo": {
-      "available": [],
+      "available": [
+        {
+          "id": 3043,
+          "name": "Sage",
+          "color": "Apricot",
+          "gender": "Female",
+          "age": "2 months",
+          "dob": "2026-10-09",
+          "images": [
+            "3043-1-132cf10a.webp",
+            "3043-2-200efc29.webp",
+            "3043-3-af4aa65e.webp",
+            "3043-4-968ab0e8.webp"
+          ],
+          "price": 4088,
+          "image": "3043-1-132cf10a.webp",
+          "location": "Balestier Area",
+          "origin": "Local",
+          "sizeNote": null,
+          "crossLabel": null,
+          "hdbApproved": true,
+          "video": null,
+          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3043"
+        },
+        {
+          "id": 3044,
+          "name": "Waffles",
+          "color": "Apricot",
+          "gender": "Male",
+          "age": "2 months",
+          "dob": "2026-10-09",
+          "images": [
+            "3044-1-21a8d067.webp",
+            "3044-2-0fb8f861.webp",
+            "3044-3-811cb2dc.webp",
+            "3044-4-ab0ef27d.webp"
+          ],
+          "price": 4088,
+          "image": "3044-1-21a8d067.webp",
+          "location": "Balestier Area",
+          "origin": "Local",
+          "sizeNote": null,
+          "crossLabel": null,
+          "hdbApproved": true,
+          "video": null,
+          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3044"
+        }
+      ],
       "recentlyPlaced": [
         {
           "id": 2950,
@@ -900,7 +947,7 @@
           "name": "Indy",
           "color": "Apricot",
           "gender": "Male",
-          "age": "3 months",
+          "age": "4 months",
           "dob": "2026-08-17",
           "images": [
             "3019-1-1d9bd261.webp",
@@ -923,7 +970,7 @@
           "name": "Taylor",
           "color": "Apricot",
           "gender": "Male",
-          "age": "3 months",
+          "age": "4 months",
           "dob": "2026-08-17",
           "images": [
             "3020-1-c55f5dcf.webp",
@@ -1115,6 +1162,30 @@
       "video": null,
       "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3025",
       "breedLabel": "Corgi X"
+    },
+    {
+      "id": 3026,
+      "name": "Shiloh",
+      "color": "Red White",
+      "gender": "Female",
+      "age": "2 months",
+      "dob": "2026-09-29",
+      "images": [
+        "3026-1-b3b96e61.webp",
+        "3026-2-aef42bc3.webp",
+        "3026-3-6515cee8.webp",
+        "3026-4-33e3c82c.webp"
+      ],
+      "price": 2288,
+      "image": "3026-1-b3b96e61.webp",
+      "location": "Balestier Area",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "video": null,
+      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3026",
+      "breedLabel": "Corgi X"
     }
   ],
   "unmapped": [
@@ -1127,6 +1198,20 @@
       "breedLabel": "Import Services",
       "location": null,
       "reason": "no location in the sheet"
+    },
+    {
+      "id": 3042,
+      "name": "Morgan",
+      "breedLabel": "Maltipoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3045,
+      "name": "Charley",
+      "breedLabel": "Maltipoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3036,
@@ -1153,41 +1238,6 @@
       "id": 2899,
       "name": "Archie",
       "breedLabel": "Cockapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3042,
-      "name": "Morgan",
-      "breedLabel": "Maltipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3043,
-      "name": "Sage",
-      "breedLabel": "Maltipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3044,
-      "name": "Waffles",
-      "breedLabel": "Maltipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3045,
-      "name": "Charley",
-      "breedLabel": "Maltipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3026,
-      "name": "Shiloh",
-      "breedLabel": "Corgi X",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1530,7 +1580,7 @@
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 120,
+    "Choa Chu Kang": 117,
     "Katong": 35,
     "Joo Chiat": 112,
     "MacPherson": 59,

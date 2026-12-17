@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-16T11:49:24.091Z",
+    "at": "2026-12-17T06:14:19.465Z",
     "listed": [
       {
         "id": 3019,
@@ -9,7 +9,7 @@
         "name": "Indy",
         "color": "Apricot",
         "gender": "Male",
-        "age": "3 months",
+        "age": "4 months",
         "image": "3019-1-1d9bd261.webp",
         "origin": "UK",
         "sizeNote": null,
@@ -22,7 +22,7 @@
         "name": "Taylor",
         "color": "Apricot",
         "gender": "Male",
-        "age": "3 months",
+        "age": "4 months",
         "image": "3020-1-c55f5dcf.webp",
         "origin": "UK",
         "sizeNote": null,
@@ -51,6 +51,32 @@
         "age": "3 months",
         "image": "3031-1-b36311af.webp",
         "origin": "Australia",
+        "sizeNote": null,
+        "crossLabel": null,
+        "hdbApproved": true
+      },
+      {
+        "id": 3043,
+        "breed": "maltipoo",
+        "name": "Sage",
+        "color": "Apricot",
+        "gender": "Female",
+        "age": "2 months",
+        "image": "3043-1-132cf10a.webp",
+        "origin": "Local",
+        "sizeNote": null,
+        "crossLabel": null,
+        "hdbApproved": true
+      },
+      {
+        "id": 3044,
+        "breed": "maltipoo",
+        "name": "Waffles",
+        "color": "Apricot",
+        "gender": "Male",
+        "age": "2 months",
+        "image": "3044-1-21a8d067.webp",
+        "origin": "Local",
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true

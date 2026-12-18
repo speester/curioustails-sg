@@ -42,7 +42,9 @@ const GENERIC_SLUG_WORDS = ['male', 'female', 'puppy', 'puppies', 'pup', 'pups',
 const MIX_SLUG_WORDS = ['malchi', 'morkie', 'maltipom', 'malshi', 'maltichon', 'pomchi', 'chorkie', 'shichon'];
 // Breed words BREED_MAP has no label for that curioustails.sg's own HDB breed checker
 // writes ("standard-poodle", "chipoo", "chinese-crested" dfsi slugs failed its build).
-const EXTRA_BREED_WORDS = ['standard', 'chipoo', 'chinese', 'crested'];
+// K-188 (2026-12-18): dfsi slugs "crossbreed", "teacup-pomeranian" and "fox-terrier" failed the
+// breed sites' own copy ("the crossbreed rule", "teacup pomeranian guide", "smooth fox terrier").
+const EXTRA_BREED_WORDS = ['standard', 'chipoo', 'chinese', 'crested', 'crossbreed', 'teacup', 'terrier', 'fox'];
 export const SLUG_VOCAB = new Set([
   ...GENERIC_SLUG_WORDS,
   ...MIX_SLUG_WORDS,

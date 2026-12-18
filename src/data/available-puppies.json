@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-17T06:14:19.466Z",
+  "syncedAt": "2026-12-18T05:40:26.630Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -1107,7 +1107,7 @@
         "3029-1-a630486f.webp",
         "3029-2-fe489a80.webp"
       ],
-      "price": 3288,
+      "price": 2888,
       "image": "3029-1-a630486f.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1129,7 +1129,7 @@
         "3024-1-4fdeb6bb.webp",
         "3024-2-21490b18.webp"
       ],
-      "price": 3288,
+      "price": 2888,
       "image": "3024-1-4fdeb6bb.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1228,13 +1228,6 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
-      "id": 2981,
-      "name": "Noodle",
-      "breedLabel": "Cavapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
       "id": 2899,
       "name": "Archie",
       "breedLabel": "Cockapoo",
@@ -1244,13 +1237,6 @@
     {
       "id": 2986,
       "name": "Fuji",
-      "breedLabel": "Corgipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 2987,
-      "name": "Frankie",
       "breedLabel": "Corgipoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
@@ -1501,20 +1487,6 @@
       "reason": "location \"Katong\" is not Balestier"
     },
     {
-      "id": 2599,
-      "name": "Kai",
-      "breedLabel": "Maltipoo",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
-      "id": 2600,
-      "name": "Toffee",
-      "breedLabel": "Maltipoo",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
       "id": 2515,
       "name": "Zara",
       "breedLabel": "Japanese Spitz",
@@ -1576,11 +1548,39 @@
       "breedLabel": "Cavachon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": "",
+      "name": null,
+      "breedLabel": "SOLD",
+      "location": null,
+      "reason": "no location in the sheet"
+    },
+    {
+      "id": 2599,
+      "name": "Kai",
+      "breedLabel": "Maltipoo",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 2600,
+      "name": "Toffee",
+      "breedLabel": "Maltipoo",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 2987,
+      "name": "Frankie",
+      "breedLabel": "Corgipoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 117,
+    "Choa Chu Kang": 116,
     "Katong": 35,
     "Joo Chiat": 112,
     "MacPherson": 59,

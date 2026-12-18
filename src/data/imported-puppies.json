@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-17T22:15:03.707Z",
+  "syncedAt": "2026-12-18T22:15:16.831Z",
   "schema": 1,
   "pups": [
     {
@@ -48,7 +48,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-11-20T22:15:02.839Z",
-      "updatedAt": "2026-12-17T22:15:03.707Z",
+      "updatedAt": "2026-12-18T22:15:16.831Z",
       "sourceHash": "4a63e791f074024eaaa7a042d2f61ccf635e5860db11e7a59a9a7170478bd507",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -99,7 +99,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-11-21T22:16:10.141Z",
-      "updatedAt": "2026-12-17T22:15:03.707Z",
+      "updatedAt": "2026-12-18T22:15:16.831Z",
       "sourceHash": "db86bcbbafa7ceb030aeeafd7c3980111efd37387d9e20c9eeef50db5dbc3893",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -151,7 +151,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-12-05T22:15:01.599Z",
-      "updatedAt": "2026-12-17T22:15:03.707Z",
+      "updatedAt": "2026-12-18T22:15:16.831Z",
       "sourceHash": "f354687aa332d37ad961499e2589a25a15f156d6ea2896882537e7735b9d161d",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -203,7 +203,7 @@
       ],
       "status": "published",
       "publishedAt": "2026-12-08T22:15:04.891Z",
-      "updatedAt": "2026-12-17T22:15:03.707Z",
+      "updatedAt": "2026-12-18T22:15:16.831Z",
       "sourceHash": "9e8e3807bf74c24ebe9e273d6039affe7e3d6ab2499f168981a899db4c674617",
       "hdbApproved": true,
       "eligibleSG": true,
@@ -254,9 +254,61 @@
       ],
       "status": "published",
       "publishedAt": "2026-12-17T22:15:03.707Z",
-      "updatedAt": "2026-12-17T22:15:03.707Z",
+      "updatedAt": "2026-12-18T22:15:16.831Z",
       "sourceHash": "dfe437e91268d6b40e54e49b6600b78e9a5bc79eb9b104a63694018fbfb5fd87",
       "hdbApproved": true,
+      "eligibleSG": true,
+      "specified": false
+    },
+    {
+      "id": "imp-a8437349da",
+      "ref": "CT-IE-A84373",
+      "breed": "french-bulldog",
+      "breedLabel": "French Bulldog",
+      "crossLabel": null,
+      "name": null,
+      "sex": {
+        "male": 1,
+        "female": 1
+      },
+      "colours": [
+        "Tricolor (Brown / Black / White)",
+        "Silver / Grey"
+      ],
+      "dob": "2026-10-12",
+      "age": "9 weeks",
+      "priceSGD": 5288,
+      "depositPct": 50,
+      "depositSGD": 2600,
+      "balanceSGD": 2688,
+      "balanceDue": "before-flight",
+      "arrivalEstimate": "2027-01",
+      "arrivalBasis": "dob",
+      "imported": true,
+      "origin": "IE",
+      "reservation": true,
+      "perks": [
+        "starter-kit",
+        "home-delivery-setup",
+        "training-lesson",
+        "whatsapp-support",
+        "five-day-promise-from-arrival"
+      ],
+      "photos": [
+        "imp-a8437349da-1.webp",
+        "imp-a8437349da-2.webp",
+        "imp-a8437349da-3.webp"
+      ],
+      "photoAlt": [
+        "tricolor (brown / black / white) French Bulldog puppy, male and female, 9 weeks",
+        "tricolor (brown / black / white) French Bulldog puppy, male and female, 9 weeks",
+        "tricolor (brown / black / white) French Bulldog puppy, male and female, 9 weeks"
+      ],
+      "status": "published",
+      "publishedAt": "2026-12-18T22:15:16.831Z",
+      "updatedAt": "2026-12-18T22:15:16.831Z",
+      "sourceHash": "a8437349dafc5baf040191eadc6d2454e915983bdf255c4b0bb3dd5673e90b62",
+      "hdbApproved": false,
       "eligibleSG": true,
       "specified": false
     }

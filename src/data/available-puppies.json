@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-18T05:40:26.630Z",
+  "syncedAt": "2026-12-18T09:02:00.228Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -1249,6 +1249,48 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
+      "id": 3052,
+      "name": "Kiwi 2",
+      "breedLabel": "Bichon Frise",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 3053,
+      "name": "Beau 2",
+      "breedLabel": "Bichon Frise",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 3054,
+      "name": "Oreo 2",
+      "breedLabel": "Bichon Frise",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 3049,
+      "name": "Noodle",
+      "breedLabel": "Cavapoo",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 3050,
+      "name": "Reese 2",
+      "breedLabel": "Cavapoo",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
+      "id": 3051,
+      "name": "Tofu 2",
+      "breedLabel": "Cavapoo",
+      "location": "MacPherson",
+      "reason": "location \"MacPherson\" is not Balestier"
+    },
+    {
       "id": 3046,
       "name": "Alpha",
       "breedLabel": "Malshi",
@@ -1534,56 +1576,14 @@
       "breedLabel": "Poochon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2680,
-      "name": "Fudge",
-      "breedLabel": "Poochon",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2681,
-      "name": "Skye",
-      "breedLabel": "Cavachon",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": "",
-      "name": null,
-      "breedLabel": "SOLD",
-      "location": null,
-      "reason": "no location in the sheet"
-    },
-    {
-      "id": 2599,
-      "name": "Kai",
-      "breedLabel": "Maltipoo",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
-      "id": 2600,
-      "name": "Toffee",
-      "breedLabel": "Maltipoo",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
-      "id": 2987,
-      "name": "Frankie",
-      "breedLabel": "Corgipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
     "Choa Chu Kang": 116,
+    "MacPherson": 65,
     "Katong": 35,
     "Joo Chiat": 112,
-    "MacPherson": 59,
     "Eng Kong": 28,
     "Serangoon": 197,
     "Bedok": 62,

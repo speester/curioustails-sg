@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-18T09:02:00.228Z",
+  "syncedAt": "2026-12-19T05:30:26.667Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -708,13 +708,13 @@
           "age": "2 months",
           "dob": "2026-10-09",
           "images": [
-            "3043-1-132cf10a.webp",
+            "3043-1-7f678633.webp",
             "3043-2-200efc29.webp",
             "3043-3-af4aa65e.webp",
             "3043-4-968ab0e8.webp"
           ],
           "price": 4088,
-          "image": "3043-1-132cf10a.webp",
+          "image": "3043-1-7f678633.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -731,13 +731,13 @@
           "age": "2 months",
           "dob": "2026-10-09",
           "images": [
-            "3044-1-21a8d067.webp",
+            "3044-1-568fca64.webp",
             "3044-2-0fb8f861.webp",
             "3044-3-811cb2dc.webp",
             "3044-4-ab0ef27d.webp"
           ],
           "price": 4088,
-          "image": "3044-1-21a8d067.webp",
+          "image": "3044-1-568fca64.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -1148,12 +1148,12 @@
       "age": "2 months",
       "dob": "2026-09-29",
       "images": [
-        "3025-1-3517d326.webp",
+        "3025-1-6ece5a45.webp",
         "3025-2-a583d1c2.webp",
         "3025-3-2de77c37.webp"
       ],
       "price": 2288,
-      "image": "3025-1-3517d326.webp",
+      "image": "3025-1-6ece5a45.webp",
       "location": "Balestier Area",
       "origin": "Local",
       "sizeNote": null,
@@ -1171,13 +1171,13 @@
       "age": "2 months",
       "dob": "2026-09-29",
       "images": [
-        "3026-1-b3b96e61.webp",
+        "3026-1-92465d9c.webp",
         "3026-2-aef42bc3.webp",
         "3026-3-6515cee8.webp",
         "3026-4-33e3c82c.webp"
       ],
       "price": 2288,
-      "image": "3026-1-b3b96e61.webp",
+      "image": "3026-1-92465d9c.webp",
       "location": "Balestier Area",
       "origin": "Local",
       "sizeNote": null,
@@ -1207,9 +1207,30 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
-      "id": 3045,
-      "name": "Charley",
-      "breedLabel": "Maltipoo",
+      "id": 3055,
+      "name": "Willow 2",
+      "breedLabel": "Doxiepoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3056,
+      "name": "Monty 2",
+      "breedLabel": "Doxiepoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3057,
+      "name": "Bean 2",
+      "breedLabel": "Doxiepoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3058,
+      "name": "Milo 2",
+      "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1247,6 +1268,13 @@
       "breedLabel": "Corgipoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3059,
+      "name": "Brook 2",
+      "breedLabel": "Golden Retriever",
+      "location": "Choa Chu Kang Area",
+      "reason": "location \"Choa Chu Kang Area\" is not Balestier"
     },
     {
       "id": 3052,
@@ -1548,39 +1576,12 @@
       "breedLabel": "Cockapoo",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2672,
-      "name": "Pippa",
-      "breedLabel": "Cockapoo",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2673,
-      "name": "Onyx",
-      "breedLabel": "Dachshund",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2676,
-      "name": "Koda",
-      "breedLabel": "Cavachon",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2677,
-      "name": "Bambi",
-      "breedLabel": "Poochon",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 116,
+    "Choa Chu Kang": 120,
+    "Choa Chu Kang Area": 11,
     "MacPherson": 65,
     "Katong": 35,
     "Joo Chiat": 112,
@@ -1588,7 +1589,6 @@
     "Serangoon": 197,
     "Bedok": 62,
     "Paya Lebar": 20,
-    "Choa Chu Kang Area": 10,
     "Serangoon Garden": 126,
     "MacPherson Area": 20,
     "Lavender": 10

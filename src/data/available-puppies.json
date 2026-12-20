@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-19T05:30:26.667Z",
+  "syncedAt": "2026-12-20T05:24:18.617Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -701,29 +701,6 @@
     "maltipoo": {
       "available": [
         {
-          "id": 3043,
-          "name": "Sage",
-          "color": "Apricot",
-          "gender": "Female",
-          "age": "2 months",
-          "dob": "2026-10-09",
-          "images": [
-            "3043-1-7f678633.webp",
-            "3043-2-200efc29.webp",
-            "3043-3-af4aa65e.webp",
-            "3043-4-968ab0e8.webp"
-          ],
-          "price": 4088,
-          "image": "3043-1-7f678633.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3043"
-        },
-        {
           "id": 3044,
           "name": "Waffles",
           "color": "Apricot",
@@ -731,13 +708,13 @@
           "age": "2 months",
           "dob": "2026-10-09",
           "images": [
-            "3044-1-568fca64.webp",
+            "3044-1-7f678633.webp",
             "3044-2-0fb8f861.webp",
             "3044-3-811cb2dc.webp",
             "3044-4-ab0ef27d.webp"
           ],
           "price": 4088,
-          "image": "3044-1-568fca64.webp",
+          "image": "3044-1-7f678633.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -745,6 +722,29 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3044"
+        },
+        {
+          "id": 3043,
+          "name": "Sage",
+          "color": "Apricot",
+          "gender": "Female",
+          "age": "2 months",
+          "dob": "2026-10-09",
+          "images": [
+            "3043-1-568fca64.webp",
+            "3043-2-200efc29.webp",
+            "3043-3-af4aa65e.webp",
+            "3043-4-968ab0e8.webp"
+          ],
+          "price": 4088,
+          "image": "3043-1-568fca64.webp",
+          "location": "Balestier Area",
+          "origin": "Local",
+          "sizeNote": null,
+          "crossLabel": null,
+          "hdbApproved": true,
+          "video": null,
+          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3043"
         }
       ],
       "recentlyPlaced": [
@@ -1200,6 +1200,20 @@
       "reason": "no location in the sheet"
     },
     {
+      "id": 3060,
+      "name": "Lennon 2",
+      "breedLabel": "Cavapoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3061,
+      "name": "Gemini 2",
+      "breedLabel": "Cavapoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
       "id": 3042,
       "name": "Morgan",
       "breedLabel": "Maltipoo",
@@ -1245,20 +1259,6 @@
       "id": 3035,
       "name": "Zane",
       "breedLabel": "Corgi X",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 2899,
-      "name": "Archie",
-      "breedLabel": "Cockapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 2986,
-      "name": "Fuji",
-      "breedLabel": "Corgipoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1576,11 +1576,18 @@
       "breedLabel": "Cockapoo",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2672,
+      "name": "Pippa",
+      "breedLabel": "Cockapoo",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 120,
+    "Choa Chu Kang": 122,
     "Choa Chu Kang Area": 11,
     "MacPherson": 65,
     "Katong": 35,

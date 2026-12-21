@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-20T05:24:18.617Z",
+  "syncedAt": "2026-12-21T05:57:21.117Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -246,7 +246,7 @@
           "name": null,
           "color": "Cream",
           "gender": "Male",
-          "age": "6 months",
+          "age": "7 months",
           "dob": null,
           "images": [
             "2573-2-9ec49ad0.webp"
@@ -266,7 +266,7 @@
           "name": null,
           "color": "Cream",
           "gender": "Male",
-          "age": "6 months",
+          "age": "7 months",
           "dob": null,
           "images": [
             "2574-2-f99b87f7.webp"
@@ -722,22 +722,21 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3044"
-        },
+        }
+      ],
+      "recentlyPlaced": [
         {
           "id": 3043,
           "name": "Sage",
           "color": "Apricot",
           "gender": "Female",
           "age": "2 months",
-          "dob": "2026-10-09",
+          "dob": null,
           "images": [
-            "3043-1-568fca64.webp",
-            "3043-2-200efc29.webp",
-            "3043-3-af4aa65e.webp",
-            "3043-4-968ab0e8.webp"
+            "3043-2-568fca64.webp"
           ],
           "price": 4088,
-          "image": "3043-1-568fca64.webp",
+          "image": "3043-2-568fca64.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -745,9 +744,7 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3043"
-        }
-      ],
-      "recentlyPlaced": [
+        },
         {
           "id": 2950,
           "name": "Smokey",
@@ -807,26 +804,6 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2931"
-        },
-        {
-          "id": 2579,
-          "name": null,
-          "color": "Apricot",
-          "gender": "Female",
-          "age": "6 months",
-          "dob": null,
-          "images": [
-            "2579-2-1d98fefc.webp"
-          ],
-          "price": 4088,
-          "image": "2579-2-1d98fefc.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2579"
         }
       ]
     },
@@ -996,12 +973,12 @@
           "age": "3 months",
           "dob": "2026-09-10",
           "images": [
-            "3018-1-f074fe7d.webp",
-            "3018-2-b383fcfe.webp",
+            "3018-1-b383fcfe.webp",
+            "3018-2-f074fe7d.webp",
             "3018-3-01959c48.webp"
           ],
           "price": 3888,
-          "image": "3018-1-f074fe7d.webp",
+          "image": "3018-1-b383fcfe.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -1200,15 +1177,50 @@
       "reason": "no location in the sheet"
     },
     {
+      "id": 3066,
+      "name": "Oberon",
+      "breedLabel": "Malshi",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3065,
+      "name": "Sheldon",
+      "breedLabel": "Malshi",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3064,
+      "name": "Granger",
+      "breedLabel": "Cavapoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3063,
+      "name": "Noodle",
+      "breedLabel": "Cavapoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3062,
+      "name": "Sky",
+      "breedLabel": "Cavapoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
       "id": 3060,
-      "name": "Lennon 2",
+      "name": "Bruno",
       "breedLabel": "Cavapoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3061,
-      "name": "Gemini 2",
+      "name": "Basil",
       "breedLabel": "Cavapoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
@@ -1222,35 +1234,35 @@
     },
     {
       "id": 3055,
-      "name": "Willow 2",
+      "name": "Dobby",
       "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3056,
-      "name": "Monty 2",
+      "name": "Peaches",
       "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3057,
-      "name": "Bean 2",
+      "name": "Tulip",
       "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3058,
-      "name": "Milo 2",
+      "name": "Nacho",
       "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
       "id": 3036,
-      "name": "Sky",
+      "name": "Lilo",
       "breedLabel": "Corgi X",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
@@ -1271,49 +1283,49 @@
     },
     {
       "id": 3059,
-      "name": "Brook 2",
+      "name": "Bolt",
       "breedLabel": "Golden Retriever",
       "location": "Choa Chu Kang Area",
       "reason": "location \"Choa Chu Kang Area\" is not Balestier"
     },
     {
       "id": 3052,
-      "name": "Kiwi 2",
+      "name": "Tilly",
       "breedLabel": "Bichon Frise",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
     },
     {
       "id": 3053,
-      "name": "Beau 2",
+      "name": "Cinder",
       "breedLabel": "Bichon Frise",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
     },
     {
       "id": 3054,
-      "name": "Oreo 2",
+      "name": "Goji",
       "breedLabel": "Bichon Frise",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
     },
     {
       "id": 3049,
-      "name": "Noodle",
+      "name": "Aster",
       "breedLabel": "Cavapoo",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
     },
     {
       "id": 3050,
-      "name": "Reese 2",
+      "name": "Roo",
       "breedLabel": "Cavapoo",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
     },
     {
       "id": 3051,
-      "name": "Tofu 2",
+      "name": "Nimbus",
       "breedLabel": "Cavapoo",
       "location": "MacPherson",
       "reason": "location \"MacPherson\" is not Balestier"
@@ -1501,13 +1513,6 @@
       "reason": "location \"Bedok\" is not Balestier"
     },
     {
-      "id": 2964,
-      "name": "Blake",
-      "breedLabel": "Goldendoodle",
-      "location": "Eng Kong",
-      "reason": "location \"Eng Kong\" is not Balestier"
-    },
-    {
       "id": 2967,
       "name": "Bella",
       "breedLabel": "Pomsky Spitz",
@@ -1555,39 +1560,11 @@
       "breedLabel": "Corgi",
       "location": "Katong",
       "reason": "location \"Katong\" is not Balestier"
-    },
-    {
-      "id": 2515,
-      "name": "Zara",
-      "breedLabel": "Japanese Spitz",
-      "location": "MacPherson",
-      "reason": "location \"MacPherson\" is not Balestier"
-    },
-    {
-      "id": 2535,
-      "name": "Monty",
-      "breedLabel": "Golden Retriever",
-      "location": "Eng Kong",
-      "reason": "location \"Eng Kong\" is not Balestier"
-    },
-    {
-      "id": 2671,
-      "name": "Cupcake",
-      "breedLabel": "Cockapoo",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2672,
-      "name": "Pippa",
-      "breedLabel": "Cockapoo",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 122,
+    "Choa Chu Kang": 127,
     "Choa Chu Kang Area": 11,
     "MacPherson": 65,
     "Katong": 35,

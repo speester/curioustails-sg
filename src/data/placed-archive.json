@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-20T05:24:18.616Z",
+    "at": "2026-12-21T05:57:21.115Z",
     "listed": [
       {
         "id": 3019,
@@ -36,7 +36,7 @@
         "color": "Apricot",
         "gender": "Female",
         "age": "3 months",
-        "image": "3018-1-f074fe7d.webp",
+        "image": "3018-1-b383fcfe.webp",
         "origin": "Local",
         "sizeNote": null,
         "crossLabel": null,
@@ -67,23 +67,28 @@
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
-      },
-      {
-        "id": 3043,
-        "breed": "maltipoo",
-        "name": "Sage",
-        "color": "Apricot",
-        "gender": "Female",
-        "age": "2 months",
-        "image": "3043-1-568fca64.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
       }
     ]
   },
   "pups": [
+    {
+      "id": 3043,
+      "breed": "maltipoo",
+      "name": "Sage",
+      "color": "Apricot",
+      "gender": "Female",
+      "age": "2 months",
+      "image": "3043-1-568fca64.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-21",
+      "lastListed": "2026-12-20",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3010,
       "breed": "maltese",
@@ -1959,7 +1964,7 @@
     {
       "id": 2607,
       "breed": "cavapoo",
-      "status": "withdrawn",
+      "status": "expired",
       "placedAt": "2026-08-22",
       "lastListed": "2026-08-20",
       "source": "git-history",
@@ -1967,7 +1972,7 @@
       "color": "Apricot White",
       "gender": "Male",
       "age": "2 months",
-      "image": "2607-1-3cce6dff.webp",
+      "image": null,
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,
@@ -1977,7 +1982,7 @@
     {
       "id": 2573,
       "breed": "cavachon",
-      "status": "placed",
+      "status": "expired",
       "placedAt": "2026-08-22",
       "lastListed": "2026-08-20",
       "source": "git-history",
@@ -1985,7 +1990,7 @@
       "color": "Cream",
       "gender": "Male",
       "age": "3 months",
-      "image": "2573-1-9246da19.webp",
+      "image": null,
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,
@@ -1995,7 +2000,7 @@
     {
       "id": 2543,
       "breed": "cavapoo",
-      "status": "withdrawn",
+      "status": "expired",
       "placedAt": "2026-08-22",
       "lastListed": "2026-08-20",
       "source": "git-history",
@@ -2003,7 +2008,7 @@
       "color": "Apricot White",
       "gender": "Female",
       "age": "4 months",
-      "image": "2543-1-75533545.webp",
+      "image": null,
       "origin": "Australia",
       "sizeNote": null,
       "crossLabel": null,

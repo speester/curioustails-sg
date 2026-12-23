@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-22T06:52:41.503Z",
+  "syncedAt": "2026-12-23T06:19:26.323Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -722,6 +722,29 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3044"
+        },
+        {
+          "id": 3042,
+          "name": "Morgan",
+          "color": "Apricot",
+          "gender": "Female",
+          "age": "2 months",
+          "dob": "2026-10-09",
+          "images": [
+            "3042-1-0223ba72.webp",
+            "3042-2-90b48ab1.webp",
+            "3042-3-aa1f8d09.webp",
+            "3042-4-99c70364.webp"
+          ],
+          "price": 4088,
+          "image": "3042-1-0223ba72.webp",
+          "location": "Balestier Area",
+          "origin": "Local",
+          "sizeNote": null,
+          "crossLabel": null,
+          "hdbApproved": true,
+          "video": null,
+          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3042"
         }
       ],
       "recentlyPlaced": [
@@ -855,7 +878,7 @@
           "name": null,
           "color": "Black Tan",
           "gender": "Female",
-          "age": "6 months",
+          "age": "7 months",
           "dob": null,
           "images": [
             "2591-2-af0d69f4.webp"
@@ -1219,13 +1242,6 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
-      "id": 3042,
-      "name": "Morgan",
-      "breedLabel": "Maltipoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
       "id": 3055,
       "name": "Dobby",
       "breedLabel": "Doxiepoo",
@@ -1564,7 +1580,7 @@
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 127,
+    "Choa Chu Kang": 126,
     "Choa Chu Kang Area": 11,
     "MacPherson": 65,
     "Katong": 35,

@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-24T06:27:49.917Z",
+  "syncedAt": "2026-12-25T06:35:33.135Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -1084,7 +1084,7 @@
         "3029-1-a630486f.webp",
         "3029-2-fe489a80.webp"
       ],
-      "price": 2888,
+      "price": 3088,
       "image": "3029-1-a630486f.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1106,7 +1106,7 @@
         "3024-1-4fdeb6bb.webp",
         "3024-2-21490b18.webp"
       ],
-      "price": 2888,
+      "price": 3088,
       "image": "3024-1-4fdeb6bb.webp",
       "location": "Balestier Area",
       "origin": "Local",
@@ -1118,55 +1118,57 @@
       "breedLabel": "Corgi X"
     },
     {
-      "id": 3025,
-      "name": "Avery",
-      "color": "Red White",
-      "gender": "Female",
-      "age": "2 months",
-      "dob": "2026-09-29",
+      "id": 3055,
+      "name": "Dobby",
+      "color": "Tri Color",
+      "gender": "Male",
+      "age": "9 weeks",
+      "dob": "2026-10-26",
       "images": [
-        "3025-1-6ece5a45.webp",
-        "3025-2-a583d1c2.webp",
-        "3025-3-2de77c37.webp"
+        "3055-1-45fb71b0.webp",
+        "3055-2-81d84768.webp",
+        "3055-3-092ff302.webp",
+        "3055-4-59020f2d.webp"
       ],
-      "price": 2288,
-      "image": "3025-1-6ece5a45.webp",
+      "price": 3888,
+      "image": "3055-1-45fb71b0.webp",
       "location": "Balestier Area",
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,
       "hdbApproved": true,
       "video": null,
-      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3025",
-      "breedLabel": "Corgi X"
+      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3055",
+      "breedLabel": "Doxiepoo"
     },
     {
-      "id": 3026,
-      "name": "Shiloh",
-      "color": "Red White",
-      "gender": "Female",
-      "age": "2 months",
-      "dob": "2026-09-29",
+      "id": 3056,
+      "name": "Peaches",
+      "color": "Tri Color",
+      "gender": "Male",
+      "age": "9 weeks",
+      "dob": "2026-10-26",
       "images": [
-        "3026-1-92465d9c.webp",
-        "3026-2-aef42bc3.webp",
-        "3026-3-6515cee8.webp",
-        "3026-4-33e3c82c.webp"
+        "3056-1-bcf0e47e.webp",
+        "3056-2-96dcb5a7.webp",
+        "3056-3-b1d169a9.webp",
+        "3056-4-0d55b02a.webp"
       ],
-      "price": 2288,
-      "image": "3026-1-92465d9c.webp",
+      "price": 3888,
+      "image": "3056-1-bcf0e47e.webp",
       "location": "Balestier Area",
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,
       "hdbApproved": true,
       "video": null,
-      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3026",
-      "breedLabel": "Corgi X"
+      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3056",
+      "breedLabel": "Doxiepoo"
     }
   ],
   "unmapped": [
-    "Corgi X"
+    "Corgi X",
+    "Doxiepoo"
   ],
   "excluded": [
     {
@@ -1187,6 +1189,20 @@
       "id": 3065,
       "name": "Sheldon",
       "breedLabel": "Malshi",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3057,
+      "name": "Tulip",
+      "breedLabel": "Doxiepoo",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3058,
+      "name": "Nacho",
+      "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1215,34 +1231,6 @@
       "id": 3061,
       "name": "Basil",
       "breedLabel": "Cavapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3055,
-      "name": "Dobby",
-      "breedLabel": "Doxiepoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3056,
-      "name": "Peaches",
-      "breedLabel": "Doxiepoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3057,
-      "name": "Tulip",
-      "breedLabel": "Doxiepoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3058,
-      "name": "Nacho",
-      "breedLabel": "Doxiepoo",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1560,11 +1548,25 @@
       "breedLabel": "Poochon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2681,
+      "name": "Skye",
+      "breedLabel": "Cavachon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": "",
+      "name": null,
+      "breedLabel": "SOLD",
+      "location": null,
+      "reason": "no location in the sheet"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 126,
+    "Choa Chu Kang": 124,
     "Choa Chu Kang Area": 11,
     "MacPherson": 65,
     "Katong": 35,

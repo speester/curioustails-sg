@@ -14,7 +14,7 @@ export const breedPricing = {
   'chihuahua': { low: 4288, high: 4888 },
   'cavachon': { low: 3688, high: 5988 },
   'havanese': { low: 5700, high: 6500 },
-  'coton-de-tulear': { low: 5888, high: 6888 },
+  'coton-de-tulear': { low: 7888, high: 9888 },
   'shihpoo': { low: 4288, high: 4888 },
   'toy-poodle': { low: 3488, high: 5988 },
   'pomeranian': { low: 4888, high: 5388 },

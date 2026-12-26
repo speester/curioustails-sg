@@ -607,7 +607,7 @@ export const POSTS: PostEntry[] = [
     "path": "/puppies/coton-de-tulear/",
     "file": "src/pages/puppies/coton-de-tulear.astro",
     "title": "Coton de Tulear Puppy for Sale Singapore | Curious Tails",
-    "description": "Coton de Tulear puppies for sale in Singapore from $5,888, AVS licensed and HDB-approved. Price in SGD, temperament and cotton-coat care. Our rarest breed.",
+    "description": "Coton de Tulear puppies for sale in Singapore from $7,888, AVS licensed and HDB-approved. Price in SGD, temperament and cotton-coat care. Our rarest breed.",
     "kicker": "",
     "tier": "core",
     "hub": "L3",

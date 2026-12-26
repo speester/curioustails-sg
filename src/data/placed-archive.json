@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-25T06:35:33.133Z",
+    "at": "2026-12-26T06:19:55.183Z",
     "listed": [
       {
         "id": 3019,
@@ -54,23 +54,28 @@
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
-      },
-      {
-        "id": 3042,
-        "breed": "maltipoo",
-        "name": "Morgan",
-        "color": "Apricot",
-        "gender": "Female",
-        "age": "2 months",
-        "image": "3042-1-0223ba72.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
       }
     ]
   },
   "pups": [
+    {
+      "id": 3042,
+      "breed": "maltipoo",
+      "name": "Morgan",
+      "color": "Apricot",
+      "gender": "Female",
+      "age": "2 months",
+      "image": "3042-1-0223ba72.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-26",
+      "lastListed": "2026-12-25",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3044,
       "breed": "maltipoo",

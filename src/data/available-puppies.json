@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-25T06:35:33.135Z",
+  "syncedAt": "2026-12-26T06:19:55.193Z",
   "breeds": {
     "bichon-frise": {
       "available": [
@@ -699,22 +699,20 @@
       ]
     },
     "maltipoo": {
-      "available": [
+      "available": [],
+      "recentlyPlaced": [
         {
           "id": 3042,
           "name": "Morgan",
           "color": "Apricot",
           "gender": "Female",
           "age": "2 months",
-          "dob": "2026-10-09",
+          "dob": null,
           "images": [
-            "3042-1-0223ba72.webp",
-            "3042-2-90b48ab1.webp",
-            "3042-3-aa1f8d09.webp",
-            "3042-4-99c70364.webp"
+            "3042-2-90b48ab1.webp"
           ],
           "price": 4088,
-          "image": "3042-1-0223ba72.webp",
+          "image": "3042-2-90b48ab1.webp",
           "location": "Balestier Area",
           "origin": "Local",
           "sizeNote": null,
@@ -722,9 +720,7 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3042"
-        }
-      ],
-      "recentlyPlaced": [
+        },
         {
           "id": 3044,
           "name": "Waffles",
@@ -784,26 +780,6 @@
           "hdbApproved": true,
           "video": null,
           "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2950"
-        },
-        {
-          "id": 2938,
-          "name": "Biscuit",
-          "color": "Apricot",
-          "gender": "Female",
-          "age": "4 months",
-          "dob": null,
-          "images": [
-            "2938-2-12c9f626.webp"
-          ],
-          "price": 4088,
-          "image": "2938-2-12c9f626.webp",
-          "location": "Balestier Area",
-          "origin": "Local",
-          "sizeNote": null,
-          "crossLabel": null,
-          "hdbApproved": true,
-          "video": null,
-          "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=2938"
         }
       ]
     },
@@ -1096,33 +1072,11 @@
       "breedLabel": "Corgi X"
     },
     {
-      "id": 3024,
-      "name": "Quinn",
-      "color": "Tri Color",
-      "gender": "Male",
-      "age": "2 months",
-      "dob": "2026-09-29",
-      "images": [
-        "3024-1-4fdeb6bb.webp",
-        "3024-2-21490b18.webp"
-      ],
-      "price": 3088,
-      "image": "3024-1-4fdeb6bb.webp",
-      "location": "Balestier Area",
-      "origin": "Local",
-      "sizeNote": null,
-      "crossLabel": null,
-      "hdbApproved": true,
-      "video": null,
-      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3024",
-      "breedLabel": "Corgi X"
-    },
-    {
       "id": 3055,
       "name": "Dobby",
       "color": "Tri Color",
       "gender": "Male",
-      "age": "9 weeks",
+      "age": "2 months",
       "dob": "2026-10-26",
       "images": [
         "3055-1-45fb71b0.webp",
@@ -1146,7 +1100,7 @@
       "name": "Peaches",
       "color": "Tri Color",
       "gender": "Male",
-      "age": "9 weeks",
+      "age": "2 months",
       "dob": "2026-10-26",
       "images": [
         "3056-1-bcf0e47e.webp",
@@ -1193,6 +1147,27 @@
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
     {
+      "id": 3067,
+      "name": "Bobo 2",
+      "breedLabel": "Dachshund",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3068,
+      "name": "Peanut 2",
+      "breedLabel": "Cavapoo X",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
+      "id": 3069,
+      "name": "Gizmo 2",
+      "breedLabel": "Cavapoo X",
+      "location": "Choa Chu Kang",
+      "reason": "location \"Choa Chu Kang\" is not Balestier"
+    },
+    {
       "id": 3057,
       "name": "Tulip",
       "breedLabel": "Doxiepoo",
@@ -1231,13 +1206,6 @@
       "id": 3061,
       "name": "Basil",
       "breedLabel": "Cavapoo",
-      "location": "Choa Chu Kang",
-      "reason": "location \"Choa Chu Kang\" is not Balestier"
-    },
-    {
-      "id": 3036,
-      "name": "Lilo",
-      "breedLabel": "Corgi X",
       "location": "Choa Chu Kang",
       "reason": "location \"Choa Chu Kang\" is not Balestier"
     },
@@ -1566,7 +1534,7 @@
   ],
   "excludedByLocation": {
     "(blank)": 282,
-    "Choa Chu Kang": 124,
+    "Choa Chu Kang": 127,
     "Choa Chu Kang Area": 11,
     "MacPherson": 65,
     "Katong": 35,

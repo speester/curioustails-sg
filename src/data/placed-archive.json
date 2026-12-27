@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-26T06:19:55.183Z",
+    "at": "2026-12-27T06:08:00.967Z",
     "listed": [
       {
         "id": 3019,
@@ -11,19 +11,6 @@
         "gender": "Male",
         "age": "4 months",
         "image": "3019-1-1d9bd261.webp",
-        "origin": "UK",
-        "sizeNote": null,
-        "crossLabel": "Mini Poodle",
-        "hdbApproved": true
-      },
-      {
-        "id": 3020,
-        "breed": "toy-poodle",
-        "name": "Taylor",
-        "color": "Apricot",
-        "gender": "Male",
-        "age": "4 months",
-        "image": "3020-1-c55f5dcf.webp",
         "origin": "UK",
         "sizeNote": null,
         "crossLabel": "Mini Poodle",
@@ -41,23 +28,46 @@
         "sizeNote": null,
         "crossLabel": null,
         "hdbApproved": true
-      },
-      {
-        "id": 3031,
-        "breed": "bichon-frise",
-        "name": "Nova",
-        "color": "White",
-        "gender": "Female",
-        "age": "3 months",
-        "image": "3031-1-b36311af.webp",
-        "origin": "Australia",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
       }
     ]
   },
   "pups": [
+    {
+      "id": 3031,
+      "breed": "bichon-frise",
+      "name": "Nova",
+      "color": "White",
+      "gender": "Female",
+      "age": "3 months",
+      "image": "3031-1-b36311af.webp",
+      "origin": "Australia",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-27",
+      "lastListed": "2026-12-26",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
+    {
+      "id": 3020,
+      "breed": "toy-poodle",
+      "name": "Taylor",
+      "color": "Apricot",
+      "gender": "Male",
+      "age": "4 months",
+      "image": "3020-1-c55f5dcf.webp",
+      "origin": "UK",
+      "sizeNote": null,
+      "crossLabel": "Mini Poodle",
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-27",
+      "lastListed": "2026-12-26",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3042,
       "breed": "maltipoo",
@@ -1717,7 +1727,7 @@
     {
       "id": 2606,
       "breed": "cavapoo",
-      "status": "placed",
+      "status": "expired",
       "placedAt": "2026-08-28",
       "lastListed": "2026-08-27",
       "source": "git-history",
@@ -1725,7 +1735,7 @@
       "color": "Apricot",
       "gender": "Female",
       "age": "3 months",
-      "image": "2606-1-97f453b7.webp",
+      "image": null,
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,

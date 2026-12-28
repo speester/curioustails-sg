@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-27T06:08:00.968Z",
+  "syncedAt": "2026-12-28T07:03:32.014Z",
   "breeds": {
     "bichon-frise": {
       "available": [],
@@ -94,7 +94,7 @@
           "name": null,
           "color": "Apricot",
           "gender": "Male",
-          "age": "9 months",
+          "age": "10 months",
           "dob": null,
           "images": [
             "2410-2-a479d256.webp"
@@ -114,7 +114,7 @@
           "name": null,
           "color": "Apricot",
           "gender": "Male",
-          "age": "9 months",
+          "age": "10 months",
           "dob": null,
           "images": [
             "2409-2-37373b36.webp"
@@ -134,7 +134,7 @@
           "name": null,
           "color": "Apricot",
           "gender": "Male",
-          "age": "9 months",
+          "age": "10 months",
           "dob": null,
           "images": [
             "2408-2-7b3cf76d.webp"
@@ -744,7 +744,7 @@
           "name": "Smokey",
           "color": "Red",
           "gender": "Male",
-          "age": "3 months",
+          "age": "4 months",
           "dob": null,
           "images": [
             "2950-2-530b139a.webp"
@@ -985,7 +985,7 @@
           "name": "Bowie",
           "color": "Cream",
           "gender": "Female",
-          "age": "3 months",
+          "age": "4 months",
           "dob": null,
           "images": [
             "2952-2-0376f96b.webp"
@@ -1004,28 +1004,6 @@
     }
   },
   "other": [
-    {
-      "id": 3029,
-      "name": "Cocoa",
-      "color": "Tri Color",
-      "gender": "Male",
-      "age": "2 months",
-      "dob": "2026-09-27",
-      "images": [
-        "3029-1-a630486f.webp",
-        "3029-2-fe489a80.webp"
-      ],
-      "price": 3088,
-      "image": "3029-1-a630486f.webp",
-      "location": "Balestier Area",
-      "origin": "Local",
-      "sizeNote": null,
-      "crossLabel": null,
-      "hdbApproved": true,
-      "video": null,
-      "bookHref": "https://cal.com/puppy-singapore/appointment?puppyid=3029",
-      "breedLabel": "Corgi X"
-    },
     {
       "id": 3055,
       "name": "Dobby",
@@ -1076,7 +1054,6 @@
     }
   ],
   "unmapped": [
-    "Corgi X",
     "Doxiepoo"
   ],
   "excluded": [
@@ -1497,6 +1474,13 @@
       "id": 2680,
       "name": "Fudge",
       "breedLabel": "Poochon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2681,
+      "name": "Skye",
+      "breedLabel": "Cavachon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
     }

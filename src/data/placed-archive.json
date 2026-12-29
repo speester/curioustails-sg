@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-28T07:03:32.010Z",
+    "at": "2026-12-29T07:28:42.613Z",
     "listed": [
       {
         "id": 3019,
@@ -1709,7 +1709,7 @@
     {
       "id": 2589,
       "breed": "cavapoo",
-      "status": "placed",
+      "status": "expired",
       "placedAt": "2026-08-30",
       "lastListed": "2026-08-29",
       "source": "git-history",
@@ -1717,7 +1717,7 @@
       "color": "Apricot",
       "gender": "Male",
       "age": "3 months",
-      "image": "2589-1-589599af.webp",
+      "image": null,
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,

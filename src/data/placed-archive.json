@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-30T06:54:50.467Z",
+    "at": "2026-12-31T06:57:06.536Z",
     "listed": [
       {
         "id": 3019,
@@ -15,23 +15,28 @@
         "sizeNote": null,
         "crossLabel": "Mini Poodle",
         "hdbApproved": true
-      },
-      {
-        "id": 3018,
-        "breed": "toy-poodle",
-        "name": "Buddy",
-        "color": "Apricot",
-        "gender": "Female",
-        "age": "3 months",
-        "image": "3018-1-b383fcfe.webp",
-        "origin": "Local",
-        "sizeNote": null,
-        "crossLabel": null,
-        "hdbApproved": true
       }
     ]
   },
   "pups": [
+    {
+      "id": 3018,
+      "breed": "toy-poodle",
+      "name": "Buddy",
+      "color": "Apricot",
+      "gender": "Female",
+      "age": "3 months",
+      "image": "3018-1-b383fcfe.webp",
+      "origin": "Local",
+      "sizeNote": null,
+      "crossLabel": null,
+      "hdbApproved": true,
+      "status": "placed",
+      "placedAt": "2026-12-31",
+      "lastListed": "2026-12-30",
+      "source": "sync",
+      "evidence": "sold-overlay"
+    },
     {
       "id": 3031,
       "breed": "bichon-frise",
@@ -1691,7 +1696,7 @@
     {
       "id": 2659,
       "breed": "bichon-frise",
-      "status": "withdrawn",
+      "status": "expired",
       "placedAt": "2026-09-01",
       "lastListed": "2026-08-31",
       "source": "git-history",
@@ -1699,7 +1704,7 @@
       "color": "White",
       "gender": "Male",
       "age": "3 months",
-      "image": "2659-1-128f17ee.webp",
+      "image": null,
       "origin": "Australia",
       "sizeNote": null,
       "crossLabel": null,

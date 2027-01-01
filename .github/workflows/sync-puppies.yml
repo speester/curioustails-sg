@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       min_in_stock_breeds:
-        description: 'Abort if fewer than N breeds come back in stock (0 disables the guard)'
+        description: 'Below N breeds in stock, publish only if the sheet was read whole (0 disables the guard)'
         required: false
         default: '1'
 

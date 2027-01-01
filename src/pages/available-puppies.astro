@@ -44,7 +44,9 @@ const syncedAt = new Date(data.syncedAt).toLocaleDateString('en-SG', {
 const imported = importedPups();
 
 const title = 'Available Puppies in Singapore | Curious Tails';
-const description = `Every puppy at Curious Tails right now: ${totalPups} puppies across ${breedCount} breeds, with prices, gender and age. AVS licensed, Balestier. WhatsApp us for photos.`;
+const description = totalPups === 0
+  ? "Puppies from Curious Tails, an AVS licensed shop in Balestier. WhatsApp us the breed you want and we'll send photos, all-in prices and timing."
+  : `Every puppy at Curious Tails right now: ${totalPups} puppies across ${breedCount} breeds, with prices, gender and age. AVS licensed, Balestier. WhatsApp us for photos.`;
 
 const schemas = [
   webPageSchema({
@@ -71,9 +73,14 @@ const schemas = [
       Available <span class="text-[var(--color-coral-500)]">Puppies</span> in Singapore
     </h1>
     <p class="mt-4 max-w-[65ch] text-lg leading-relaxed text-[var(--color-cream-700)]">
-      {totalPups} puppies across {breedCount} breeds are with us right now at our AVS licensed
-      Balestier shop, each with its all-in price, gender and age. Litters move fast - tap any puppy to
-      WhatsApp us for its latest photos, video and health records, or to book a viewing.
+      {totalPups === 0 ? (
+        <>Litters at our AVS licensed Balestier shop move fast, so this list changes daily. WhatsApp us
+        the breed you want and we'll send photos, prices and timing{imported.length > 0 ? ', or reserve one of the puppies arriving soon below' : ''}.</>
+      ) : (
+        <>{totalPups} puppies across {breedCount} breeds are with us right now at our AVS licensed
+        Balestier shop, each with its all-in price, gender and age. Litters move fast - tap any puppy to
+        WhatsApp us for its latest photos, video and health records, or to book a viewing.</>
+      )}
     </p>
     <div class="mt-6 flex flex-wrap gap-3">
       <a
@@ -132,7 +139,7 @@ const schemas = [
     </div>
   )}
 
-  {inStock.length === 0 && otherPups.length === 0 && <AvailabilityCta breedName="Puppy" standalone />}
+  {inStock.length === 0 && otherPups.length === 0 && <AvailabilityCta standalone />}
 
   {/* Imported reservations sit below the local grid (T23, copy deck §2).
       The chip bar only exists when there is at least one imported pup to show;
@@ -140,6 +147,8 @@ const schemas = [
       No-JS fallback: every group stays visible and the buttons do nothing. */}
   {imported.length > 0 && (
     <>
+      {/* With nothing local there is nothing to filter, and "In the shop now" would empty the page. */}
+      {totalPups > 0 && (
       <div class="mx-auto max-w-[1400px] px-5 sm:px-8 pt-4">
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter puppies by availability">
           <button
@@ -168,6 +177,7 @@ const schemas = [
           </button>
         </div>
       </div>
+      )}
       <ImportedPuppies context="site" id="arriving-soon" />
     </>
   )}

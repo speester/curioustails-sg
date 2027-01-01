@@ -10,6 +10,7 @@ import TestimonialWall from '../components/TestimonialWall.astro';
 import PuppyMatchSwiper from '../components/PuppyMatchSwiper.astro';
 import ValueBundle from '../components/ValueBundle.astro';
 import ListingGrid from '../components/ListingGrid.astro';
+import AvailabilityCta from '../components/AvailabilityCta.astro';
 import DefBox from '../components/DefBox.astro';
 import Tabs from '../components/Tabs.astro';
 import StatStrip from '../components/StatStrip.astro';
@@ -384,7 +385,9 @@ const schemas = [
 
   <TestimonialWall count={24} />
 
+  {/* On a day no puppy is at Balestier there is no grid to show: ask for the breed instead. */}
   <div id="puppies" class="scroll-mt-40">
+    {homePups.length === 0 ? <AvailabilityCta standalone /> : (<>
     <ListingGrid
       heading="Puppies for Sale in Singapore, Available Right Now"
       headingAccent="Available Right Now"
@@ -394,6 +397,7 @@ const schemas = [
     <p class="mx-auto max-w-[1400px] px-5 sm:px-8 -mt-6 pb-4 text-sm leading-relaxed text-[var(--color-cream-600)]">
       <a href={whatsappLink('Hi! The puppy I liked is gone. Can you find me a similar one?')} class="underline underline-offset-2 text-[var(--color-accent-hover)]">{SIMILAR_PUPPY_LINE}</a>
     </p>
+    </>)}
   </div>
 
   <StarterKitMarquee />

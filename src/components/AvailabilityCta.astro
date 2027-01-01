@@ -1,14 +1,29 @@
 ---
 // Conversion block shown whenever a breed has no live stock: sits under the
 // "Recently placed" grid (or stands alone when there are no cards at all).
+// Without a breedName it speaks for the whole shop: the home page and
+// /available-puppies/ use that on a day no puppy is at Balestier.
 import { site, whatsappLink } from '../data/site';
 
 interface Props {
-  breedName: string;
+  breedName?: string;
   standalone?: boolean; // render its own <section> spacing (no grid above it)
 }
 const { breedName, standalone = false } = Astro.props;
-const message = `Hi! I'm looking for a ${breedName} puppy. Could you let me know the latest availability, with photos and prices for the next litter?`;
+const message = breedName
+  ? `Hi! I'm looking for a ${breedName} puppy. Could you let me know the latest availability, with photos and prices for the next litter?`
+  : `Hi! I'm looking for a puppy. Could you let me know what is available, with photos and prices?`;
+const copy = breedName
+  ? {
+      eyebrow: `No ${breedName} puppies in stock today`,
+      heading: `Contact us for the latest ${breedName} availability`,
+      body: `${breedName} litters at our Balestier shop are small and usually reserved within days, often before this page catches up. Tell us what you're after and we'll WhatsApp you current photos, prices and timing for the next ${breedName} puppies, plus similar breeds available now.`,
+    }
+  : {
+      eyebrow: 'Looking for a puppy?',
+      heading: "Tell us the breed, and we'll help you find your puppy",
+      body: "Litters at our Balestier shop are small and usually reserved within days, often before this page catches up. Tell us the breed you're after and we'll WhatsApp you current photos, prices and timing.",
+    };
 ---
 
 <div
@@ -21,15 +36,13 @@ const message = `Hi! I'm looking for a ${breedName} puppy. Could you let me know
     <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
       <div class="max-w-[60ch]">
         <p class="text-xs font-bold uppercase text-[var(--color-coral-600)]" style="letter-spacing: 0.08em;">
-          No {breedName} puppies in stock today
+          {copy.eyebrow}
         </p>
         <h2 class="mt-2 text-2xl font-[family-name:var(--font-heading)] font-semibold text-[var(--color-cream-900)]">
-          Contact us for the latest {breedName} availability
+          {copy.heading}
         </h2>
         <p class="mt-2 text-base leading-relaxed text-[var(--color-cream-700)]">
-          {breedName} litters at our Balestier shop are small and usually reserved within days, often
-          before this page catches up. Tell us what you're after and we'll WhatsApp you current photos,
-          prices and timing for the next {breedName} puppies, plus similar breeds available now.
+          {copy.body}
         </p>
       </div>
       <div class="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">

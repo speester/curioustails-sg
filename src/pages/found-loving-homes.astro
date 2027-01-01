@@ -95,7 +95,7 @@ const schemas = [
         href="/available-puppies/"
         class="clay-btn clay-press inline-flex items-center justify-center gap-2 bg-[var(--color-accent)] px-6 py-3 text-sm font-bold text-white transition-transform hover:bg-[var(--color-accent-hover)]"
       >
-        See {inStock === 1 ? 'the puppy' : `the ${inStock} puppies`} available now
+        {inStock === 0 ? 'See how to find your puppy' : inStock === 1 ? 'See the puppy available now' : `See the ${inStock} puppies available now`}
       </a>
       <a
         href={similarPuppyLink()}

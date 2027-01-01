@@ -174,6 +174,7 @@ async function fetchAllRows() {
     JSON.stringify({ ...JSON.parse(Buffer.from(OPTIONS, 'base64').toString('utf8')), pagination: { enabled: true, itemsPerPage: 300 } }),
   ).toString('base64');
   const rows = [];
+  let totalRows = 0;
   let page = 1;
   for (;;) {
     const query = Buffer.from(
@@ -195,6 +196,7 @@ feed HTTP ${res.status}; retry ${attempt} in ${wait / 1000}s
     }
     const json = await res.json();
     const batch = json.table?.rows ?? [];
+    totalRows = Math.max(totalRows, json.totalRows ?? 0);
     if (batch.length === 0) break;
     rows.push(...batch);
     process.stdout.write(`
@@ -204,7 +206,7 @@ feed: ${rows.length}/${json.totalRows} rows`);
     await new Promise((r) => setTimeout(r, 400));
   }
   process.stdout.write('\n');
-  return rows;
+  return { rows, totalRows };
 }
 
 // ---- overlay detection ------------------------------------------------------
@@ -391,7 +393,7 @@ function normalize(row) {
 }
 
 // ---- main -------------------------------------------------------------------
-const rows = await fetchAllRows();
+const { rows, totalRows } = await fetchAllRows();
 await mkdir(ASSET_DIR, { recursive: true });
 
 const allPups = rows.map(normalize);
@@ -624,6 +626,8 @@ const out = {
   unmapped: [...summary.unmapped.keys()].sort(),
   excluded,
   excludedByLocation,
+  // What was actually read, so feed:check can tell an empty shop from a broken read.
+  source: { rows: rows.length, totalRows, liveRows: Math.min(rows.length, AVAILABLE_ROWS) },
 };
 await writeFile(DATA_FILE, JSON.stringify(out, null, 2) + '\n');
 await writeFile(ARCHIVE_FILE, JSON.stringify(archiveOut, null, 2) + '\n');

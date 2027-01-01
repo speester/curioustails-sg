@@ -38,11 +38,6 @@ const canonicalURL = new URL(canonicalPathname, site.domain);
 const ogImageURL = new URL(ogImage ?? defaultOgImage.src, site.domain);
 // Dimensions are only known for the bundled default image.
 const ogImageSize = ogImage ? undefined : { width: defaultOgImage.width, height: defaultOgImage.height };
-// Red bar. The closure notice ends at build time: the daily sync builds each morning,
-// so the 2 Jan 2027 build puts the opening hours back.
-const noticeText = Date.now() < Date.parse('2027-01-02T00:00:00+08:00')
-  ? 'Closed from 30 Dec - 1 Jan'
-  : 'Open Daily 11am - 6pm. Closed on Monday.';
 ---
 
 <!doctype html>
@@ -199,8 +194,8 @@ const noticeText = Date.now() < Date.parse('2027-01-02T00:00:00+08:00')
     <PawPrint class="h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-[var(--color-coral-400)] drop-shadow-[0_2px_2px_rgba(0,0,0,0.12)]" />
   </div>
   <a href="/available-puppies/" class="sticky top-0 z-sticky flex h-7 sm:h-9 items-center justify-center whitespace-nowrap bg-[#c8102e] px-3 text-center text-xs sm:text-sm leading-none font-semibold text-white underline-offset-2 hover:underline">
-    <span class="sm:hidden">{noticeText}</span>
-    <span class="hidden sm:inline">{noticeText}</span>
+    <span class="sm:hidden">Open Daily 11am - 6pm. Closed on Monday.</span>
+    <span class="hidden sm:inline">Open Daily 11am - 6pm. Closed on Monday.</span>
   </a>
   <Header />
   <main id="main">

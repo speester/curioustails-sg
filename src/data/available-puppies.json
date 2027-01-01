@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-31T06:57:06.537Z",
+  "syncedAt": "2027-01-01T15:32:02.554Z",
   "breeds": {
     "bichon-frise": {
       "available": [],
@@ -1414,13 +1414,6 @@
       "reason": "location \"Serangoon\" is not Balestier"
     },
     {
-      "id": 2656,
-      "name": "Sakura",
-      "breedLabel": "Corgi",
-      "location": "Katong",
-      "reason": "location \"Katong\" is not Balestier"
-    },
-    {
       "id": 2515,
       "name": "Zara",
       "breedLabel": "Japanese Spitz",
@@ -1468,6 +1461,13 @@
       "breedLabel": "Poochon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
+    },
+    {
+      "id": 2680,
+      "name": "Fudge",
+      "breedLabel": "Poochon",
+      "location": "Serangoon",
+      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {
@@ -1484,5 +1484,10 @@
     "Serangoon Garden": 126,
     "MacPherson Area": 20,
     "Lavender": 10
+  },
+  "source": {
+    "rows": 1271,
+    "totalRows": 1271,
+    "liveRows": 66
   }
 }

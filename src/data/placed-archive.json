@@ -1,7 +1,7 @@
 {
   "_note": "Written by scripts/sync-puppies.mjs, never rebuilt from scratch: puppies that left the available list. status: placed (sold evidence, shown under \"Puppies That Found Their Loving Homes\"), withdrawn (no evidence, never shown), expired (past retention). placedAt = the day the sync first saw it gone (SGT); lastListed = the last day it was listed. Do not hand-edit; to mark a sale, add the id to sold-overrides.json and re-run the sync.",
   "lastSync": {
-    "at": "2026-12-31T06:57:06.536Z",
+    "at": "2027-01-01T15:32:02.553Z",
     "listed": [
       {
         "id": 3019,
@@ -1678,7 +1678,7 @@
     {
       "id": 2581,
       "breed": "maltipoo",
-      "status": "placed",
+      "status": "expired",
       "placedAt": "2026-09-02",
       "lastListed": "2026-09-01",
       "source": "git-history",
@@ -1686,7 +1686,7 @@
       "color": "Apricot",
       "gender": "Male",
       "age": "3 months",
-      "image": "2581-1-625e1f62.webp",
+      "image": null,
       "origin": "Local",
       "sizeNote": null,
       "crossLabel": null,

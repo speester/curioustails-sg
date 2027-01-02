@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2027-01-01T15:32:02.554Z",
+  "syncedAt": "2027-01-02T06:51:38.762Z",
   "breeds": {
     "bichon-frise": {
       "available": [],
@@ -9,7 +9,7 @@
           "name": "Nova",
           "color": "White",
           "gender": "Female",
-          "age": "3 months",
+          "age": "4 months",
           "dob": null,
           "images": [
             "3031-2-4a0de121.webp"
@@ -29,7 +29,7 @@
           "name": "Beau",
           "color": "White",
           "gender": "Male",
-          "age": "3 months",
+          "age": "4 months",
           "dob": null,
           "images": [
             "3030-2-b40fa4f9.webp"
@@ -1162,6 +1162,13 @@
       "reason": "location \"Choa Chu Kang Area\" is not Balestier"
     },
     {
+      "id": 3079,
+      "name": "Jin",
+      "breedLabel": "Golden Retriever",
+      "location": "Eng Kong",
+      "reason": "location \"Eng Kong\" is not Balestier"
+    },
+    {
       "id": 3078,
       "name": "Tay Tay",
       "breedLabel": "Golden Retriever",
@@ -1461,20 +1468,13 @@
       "breedLabel": "Poochon",
       "location": "Serangoon",
       "reason": "location \"Serangoon\" is not Balestier"
-    },
-    {
-      "id": 2680,
-      "name": "Fudge",
-      "breedLabel": "Poochon",
-      "location": "Serangoon",
-      "reason": "location \"Serangoon\" is not Balestier"
     }
   ],
   "excludedByLocation": {
     "(blank)": 282,
     "Choa Chu Kang": 131,
     "Choa Chu Kang Area": 11,
-    "Eng Kong": 29,
+    "Eng Kong": 30,
     "Joo Chiat": 116,
     "MacPherson": 65,
     "Katong": 35,
@@ -1486,8 +1486,8 @@
     "Lavender": 10
   },
   "source": {
-    "rows": 1271,
-    "totalRows": 1271,
+    "rows": 1272,
+    "totalRows": 1272,
     "liveRows": 66
   }
 }
